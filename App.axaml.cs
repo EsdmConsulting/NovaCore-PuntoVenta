@@ -29,6 +29,25 @@ public partial class App
             AjustePantalla.Registrar();
 
 
+            // Abierto desde adentro del .zip: puede ser una versión
+            // anterior. Se avisa y se cierra (no se deja vender así).
+            if (NovaCoreESDM.Services.Api.RevisionVersionService.CarpetaTemporal() is not null)
+            {
+                var aviso =
+                    new NovaCoreESDM.Views.Comun.AvisoWindow(
+                        "Extrae el punto de venta primero",
+                        NovaCoreESDM.Services.Api.RevisionVersionService.MensajeCarpetaTemporal);
+
+                aviso.Closed += (_, _) => desktop.Shutdown();
+
+                desktop.MainWindow = aviso;
+                aviso.Show();
+
+                base.OnFrameworkInitializationCompleted();
+                return;
+            }
+
+
             var splashWindow =
                 new SplashWindow();
 
