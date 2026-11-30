@@ -43,7 +43,11 @@ public partial class LoginWindow : Window
         InitializeComponent();
 
         // La versión de pruebas lo dice en el título (no confundirla con producción).
-        Title += NovaCoreESDM.Services.Api.AmbienteServidor.SufijoTitulo;
+        Title += NovaCoreESDM.Services.Api.AmbienteServidor.SufijoTitulo +
+                 " · " + NovaCoreESDM.Services.Api.VersionApp.Texto;
+
+        // Versión a la vista: así se sabe si se abrió un ejecutable viejo.
+        TextoPie.Text += " · " + NovaCoreESDM.Services.Api.VersionApp.Texto;
 
 
         _viewModel =

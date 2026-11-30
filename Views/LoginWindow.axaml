@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:api="using:NovaCoreESDM.Services.Api"
         xmlns:vm="using:NovaCoreESDM.ViewModels"
         xmlns:controls="using:NovaCoreESDM.Controls"
         x:Class="NovaCoreESDM.Views.LoginWindow"
@@ -467,7 +468,7 @@
                         Padding="10,4"
                         CornerRadius="999"
                         Background="#EEF2F6">
-                    <TextBlock Text="v0.1.0"
+                    <TextBlock Text="{x:Static api:VersionApp.Etiqueta}"
                                Foreground="#64748B"
                                FontSize="11"
                                FontWeight="SemiBold"/>
@@ -853,6 +854,7 @@
                   Margin="48,0,40,28">
 
                 <TextBlock Grid.Column="0"
+                           x:Name="TextoPie"
                            Text="© Grupo Luis Fer · Desarrollado por ESDM Consulting"
                            Foreground="#94A3B8"
                            FontSize="11"

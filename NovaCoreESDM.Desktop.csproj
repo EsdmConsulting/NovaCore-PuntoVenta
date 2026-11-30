@@ -20,9 +20,9 @@
         </Description>
 
         <!-- Versionado -->
-        <Version>0.1.0</Version>
-        <AssemblyVersion>0.1.0.0</AssemblyVersion>
-        <FileVersion>0.1.0.0</FileVersion>
+        <Version>1.0.0</Version>
+        <AssemblyVersion>1.0.0.0</AssemblyVersion>
+        <FileVersion>1.0.0.0</FileVersion>
 
         <!-- Ícono del ejecutable de Windows -->
         <ApplicationIcon>Assets/Brand/esdm-app-icon-2.ico</ApplicationIcon>
@@ -72,6 +72,11 @@
         <PackageReference Include="SkiaSharp" Version="3.119.4" />
 
         <PackageReference Include="System.IO.Ports" Version="10.0.0" />
+    </ItemGroup>
+
+    <!-- Fecha de compilación: se ve en el título y en el login (Services/Api/VersionApp.cs). -->
+    <ItemGroup>
+        <AssemblyMetadata Include="FechaCompilacion" Value="$([System.DateTime]::Now.ToString('yyyy-MM-dd HH:mm'))" />
     </ItemGroup>
 
     <!-- Puente del lector BBVA: proyecto Java aparte (PuenteBBVA/README.md). -->

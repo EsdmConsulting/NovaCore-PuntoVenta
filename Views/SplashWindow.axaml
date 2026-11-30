@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:api="using:NovaCoreESDM.Services.Api"
         x:Class="NovaCoreESDM.Views.SplashWindow"
         Title="Grupo Luis Fer - Punto de Venta"
         Width="880"
@@ -313,7 +314,7 @@
                                    LetterSpacing="1.6"/>
                     </Border>
                     <TextBlock Grid.Column="1"
-                               Text="v0.1.0"
+                               Text="{x:Static api:VersionApp.Etiqueta}"
                                Foreground="#6B7A8C"
                                FontSize="11"
                                FontWeight="SemiBold"
