@@ -292,6 +292,14 @@ public partial class LoginWindow : Window
             PosSession.NombreCaja =
                 configuracion.NombreCaja;
 
+            // Bodega(s) de la caja: si la config guardada no las tiene
+            // (caja asignada con una versión anterior) se consultan y guardan.
+            await _terminalConfigurationService.ObtenerNombreUnidadAsync();
+
+            PosSession.NombreBodegas =
+                (await _terminalConfigurationService.ObtenerConfiguracionAsync())
+                    ?.BodegasNombre ?? string.Empty;
+
 
             Console.WriteLine(
                 "====================================");

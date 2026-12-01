@@ -198,16 +198,33 @@ public class ReimpresionService
     {
         var venta = data.Venta!;
 
+        // Completa el nombre de la unidad si la config guardada no lo tiene.
+        await _terminalConfiguracion.ObtenerNombreUnidadAsync();
+
         var terminal =
             await _terminalConfiguracion.ObtenerConfiguracionAsync();
 
         // Unidad y caja: solo las conocemos por nombre si la venta
         // se hizo en ESTA caja/unidad; si no, mostramos su número.
-        var unidad =
+        // Lo que se imprime bajo el logo es el origen de los productos:
+        // bodega(s) de la venta; si el servidor no las manda, las de esta
+        // caja (si es la misma unidad); si no, el nombre de la unidad.
+        var mismaUnidad =
             terminal is not null &&
-            terminal.IdUnidadOperativa == venta.IdUnidadOperativa
-                ? terminal.UnidadCodigo
-                : string.Empty;
+            terminal.IdUnidadOperativa == venta.IdUnidadOperativa;
+
+        var unidad =
+            !string.IsNullOrWhiteSpace(venta.BodegasNombre)
+                ? venta.BodegasNombre!
+                : mismaUnidad && !string.IsNullOrWhiteSpace(terminal!.BodegasNombre)
+                    ? terminal.BodegasNombre!
+                    : !string.IsNullOrWhiteSpace(venta.UnidadNombre)
+                        ? venta.UnidadNombre!
+                        : mismaUnidad
+                            ? (!string.IsNullOrWhiteSpace(terminal!.UnidadNombre)
+                                ? terminal.UnidadNombre
+                                : terminal.UnidadCodigo)
+                            : string.Empty;
 
         var caja =
             terminal is not null &&
@@ -251,7 +268,7 @@ public class ReimpresionService
             Fecha = ParsearFechaHora(venta.Fecha, venta.Hora),
 
             Caja = caja,
-            Cajero = venta.UsuarioRegistro ?? string.Empty,
+            Cajero = NombreCajero(venta),
 
             Productos = productos,
 
@@ -270,6 +287,25 @@ public class ReimpresionService
             ReimpresoPor = autorizadoPor,
             FechaReimpresion = DateTime.Now
         };
+    }
+
+
+    // El servidor solo manda el correo en usuario_registro. Preferimos un
+    // nombre si el servidor lo manda; si la venta es del usuario en sesión
+    // usamos su nombre registrado; en último caso, el correo.
+    private static string NombreCajero(VentaCancelacionDetalle venta)
+    {
+        if (!string.IsNullOrWhiteSpace(venta.NombreUsuario))
+            return venta.NombreUsuario!;
+
+        if (venta.IdUsuario > 0 &&
+            venta.IdUsuario == PosSession.IdUsuario &&
+            !string.IsNullOrWhiteSpace(PosSession.NombreUsuario))
+        {
+            return PosSession.NombreUsuario;
+        }
+
+        return venta.UsuarioRegistro ?? string.Empty;
     }
 
 

@@ -14,6 +14,9 @@ public class TerminalConfiguration
 
     public string UnidadNombre { get; set; } = string.Empty;
 
+    // Bodega(s) de donde toma productos. null = aún no consultado.
+    public string? BodegasNombre { get; set; }
+
     public string CodigoCaja { get; set; } = string.Empty;
 
     public string NombreCaja { get; set; } = string.Empty;

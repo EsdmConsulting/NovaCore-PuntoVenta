@@ -42,6 +42,10 @@ public static class PosSession
     public static string NombreCaja { get; set; }
         = string.Empty;
 
+    // Bodega(s) de donde esta caja toma sus productos.
+    public static string NombreBodegas { get; set; }
+        = string.Empty;
+
 
     public static bool TieneTurnoActivo =>
         IdTurno > 0;
@@ -68,6 +72,7 @@ public static class PosSession
         IdTurno = 0;
         CodigoCaja = string.Empty;
         NombreCaja = string.Empty;
+        NombreBodegas = string.Empty;
     }
 
 

@@ -22,6 +22,10 @@ public class Caja
     [JsonPropertyName("unidad_nombre")]
     public string UnidadNombre { get; set; } = string.Empty;
 
+    // Bodega(s) de donde el punto de venta toma sus productos.
+    [JsonPropertyName("bodegas_nombre")]
+    public string BodegasNombre { get; set; } = string.Empty;
+
     [JsonPropertyName("codigo")]
     public string Codigo { get; set; } = string.Empty;
 

@@ -67,6 +67,9 @@ public partial class SeleccionarCajaWindow : Window
                 UnidadNombre =
                     caja.UnidadNombre,
 
+                BodegasNombre =
+                    caja.BodegasNombre,
+
                 CodigoCaja =
                     caja.Codigo,
 

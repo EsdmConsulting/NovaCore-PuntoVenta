@@ -1046,7 +1046,14 @@ public partial class VentasViewModel
         {
             Empresa = "GRUPO LUISFER",
             Sistema = "ESDM",
-            UnidadOperativa = configuracion?.UnidadCodigo ?? string.Empty,
+            // Origen: bodega(s) guardadas; si no, nombre de la unidad, si no, código.
+            // (sin conexión no se puede consultar: usa lo guardado)
+            UnidadOperativa =
+                !string.IsNullOrWhiteSpace(configuracion?.BodegasNombre)
+                    ? configuracion!.BodegasNombre!
+                    : !string.IsNullOrWhiteSpace(configuracion?.UnidadNombre)
+                        ? configuracion!.UnidadNombre
+                        : configuracion?.UnidadCodigo ?? string.Empty,
             FolioTicket = folioImpreso,
             Uuid = venta.Uuid,
             Fecha = venta.FechaCobro ?? DateTime.Now,

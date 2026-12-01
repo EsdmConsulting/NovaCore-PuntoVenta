@@ -382,6 +382,18 @@ public class VentaCancelacionDetalle
     [JsonPropertyName("usuario_registro")]
     public string? UsuarioRegistro { get; set; }
 
+    /// <summary>Nombre del cajero (opcional: solo si el backend lo manda).</summary>
+    [JsonPropertyName("nombre_usuario")]
+    public string? NombreUsuario { get; set; }
+
+    /// <summary>Nombre de la unidad operativa de la venta.</summary>
+    [JsonPropertyName("unidad_nombre")]
+    public string? UnidadNombre { get; set; }
+
+    /// <summary>Bodega(s) de origen de los productos de la venta.</summary>
+    [JsonPropertyName("bodegas_nombre")]
+    public string? BodegasNombre { get; set; }
+
     [JsonPropertyName("id_usuario_cancelacion")]
     public int? IdUsuarioCancelacion { get; set; }
 
@@ -390,7 +402,7 @@ public class VentaCancelacionDetalle
 
     [JsonPropertyName("fecha_cancelacion")]
     public string? FechaCancelacion { get; set; }
-    
+
     [JsonPropertyName("motivo_cancelacion")]
     public string? MotivoCancelacion { get; set; }
 
