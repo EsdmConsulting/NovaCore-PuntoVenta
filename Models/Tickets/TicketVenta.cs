@@ -115,11 +115,10 @@ public class TicketVenta
     // QR POR DEFECTO
     // =========================================================
 
-    // Mismo destino que el QR del ticket de venta: la Plataforma LuisFer
-    // (producción), donde el cliente entra a facturar. Antes la reimpresión
-    // apuntaba a una página del servidor de pruebas.
+    // Destino del QR de todos los tickets (venta, sin conexión y
+    // reimpresión): el portal donde el cliente factura su compra.
     public const string UrlPlataforma =
-        "https://grupoluisfer.com/";
+        "https://grupoluisfer.com/portal-de-facturacion";
 
 
     // =========================================================

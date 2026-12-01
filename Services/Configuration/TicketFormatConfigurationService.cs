@@ -106,6 +106,11 @@ public class TicketFormatConfigurationService
         formato.MensajeFinal ??= string.Empty;
         formato.TextoQr ??= string.Empty;
 
+        // El texto anterior del QR hablaba de "Plataforma LuisFer": ahora
+        // el QR lleva directo al portal de facturación.
+        if (string.Equals(formato.TextoQr.Trim(), "Escanea para ingresar a Plataforma LuisFer y Facturar", StringComparison.OrdinalIgnoreCase))
+            formato.TextoQr = new TicketFormatConfiguration().TextoQr;
+
         return formato;
     }
 }

@@ -40,7 +40,7 @@ public class TicketFormatConfiguration
     public bool MostrarQr { get; set; } = true;
 
     public string TextoQr { get; set; } =
-        "Escanea para ingresar a Plataforma LuisFer y Facturar";
+        "Escanea para facturar tu compra";
 
     public int LineasEnBlancoAlFinal { get; set; } = 3;
 

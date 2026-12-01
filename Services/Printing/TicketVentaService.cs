@@ -302,7 +302,6 @@ public class TicketVentaService
         {
             Centrar(bytes);
             AgregarLogo(bytes);
-            AgregarTexto(bytes, "\n");
         }
 
 
@@ -324,8 +323,6 @@ public class TicketVentaService
             AgregarTexto(bytes, ticket.UnidadOperativa + "\n");
         }
 
-        AgregarTexto(bytes, "\n");
-
 
         // =====================================================
         // AVISO DE REIMPRESIÓN
@@ -346,8 +343,6 @@ public class TicketVentaService
 
             if (!string.IsNullOrWhiteSpace(ticket.ReimpresoPor))
                 AgregarTexto(bytes, $"Autorizo: {ticket.ReimpresoPor}\n");
-
-            AgregarTexto(bytes, "\n");
         }
 
 
@@ -375,31 +370,20 @@ public class TicketVentaService
         Negrita(bytes, true);
         AgregarTexto(bytes, "PRODUCTOS\n");
         Negrita(bytes, false);
-        AgregarTexto(bytes, "\n");
 
+        // Compacto: el nombre en un renglón y debajo, con sangría,
+        // "cantidad presentación x precio" con el importe a la derecha.
         foreach (var producto in ticket.Productos)
         {
-            AgregarTexto(bytes, $"{producto.Producto}\n");
-
-            if (!string.IsNullOrWhiteSpace(producto.Presentacion))
-                AgregarTexto(bytes, $"{producto.Presentacion}\n");
-
-            var cantidad =
-                producto.Cantidad.ToString(
-                    "0.##",
-                    CultureInfo.InvariantCulture);
-
-            var izquierda =
-                $"{cantidad} x ${producto.PrecioUnitario:N2}";
-
-            AgregarTexto(
+            AgregarLineaProducto(
                 bytes,
-                AlinearDosColumnas(
-                    izquierda,
-                    $"${producto.Importe:N2}",
-                    ancho));
-
-            AgregarTexto(bytes, "\n");
+                producto.Producto,
+                producto.Presentacion,
+                producto.Cantidad,
+                producto.PrecioUnitario,
+                producto.Importe,
+                ancho,
+                negativo: false);
         }
 
 
@@ -414,31 +398,21 @@ public class TicketVentaService
             Negrita(bytes, true);
             AgregarTexto(bytes, "PRODUCTOS CANCELADOS\n");
             Negrita(bytes, false);
-            AgregarTexto(bytes, "\n");
 
             foreach (var cancelado in ticket.ProductosCancelados)
             {
-                AgregarTexto(bytes, $"{cancelado.Producto}\n");
-
-                if (!string.IsNullOrWhiteSpace(cancelado.Presentacion))
-                    AgregarTexto(bytes, $"{cancelado.Presentacion}\n");
-
-                var cantidad =
-                    cancelado.Cantidad.ToString(
-                        "0.##",
-                        CultureInfo.InvariantCulture);
-
-                AgregarTexto(
+                AgregarLineaProducto(
                     bytes,
-                    AlinearDosColumnas(
-                        $"-{cantidad} x ${cancelado.PrecioUnitario:N2}",
-                        $"-${cancelado.Importe:N2}",
-                        ancho));
+                    cancelado.Producto,
+                    cancelado.Presentacion,
+                    cancelado.Cantidad,
+                    cancelado.PrecioUnitario,
+                    cancelado.Importe,
+                    ancho,
+                    negativo: true);
 
                 if (!string.IsNullOrWhiteSpace(cancelado.Autorizo))
-                    AgregarTexto(bytes, $"Autorizo: {cancelado.Autorizo}\n");
-
-                AgregarTexto(bytes, "\n");
+                    AgregarTexto(bytes, $"  Autorizo: {cancelado.Autorizo}\n");
             }
         }
 
@@ -556,20 +530,18 @@ public class TicketVentaService
 
         Separador(bytes, ancho);
         Centrar(bytes);
-        AgregarTexto(bytes, "\n");
 
         if (!string.IsNullOrWhiteSpace(formato.MensajeFinal))
         {
             Negrita(bytes, true);
             AgregarTexto(bytes, formato.MensajeFinal + "\n");
             Negrita(bytes, false);
-            AgregarTexto(bytes, "\n");
         }
 
         foreach (var linea in formato.Pie)
             AgregarTexto(bytes, linea + "\n");
 
-        AgregarTexto(bytes, $"Ticket:\n{ticket.FolioTicket}\n\n");
+        AgregarTexto(bytes, $"Ticket: {ticket.FolioTicket}\n\n");
 
 
         // =====================================================
@@ -580,7 +552,7 @@ public class TicketVentaService
             !string.IsNullOrWhiteSpace(ticket.ContenidoQr))
         {
             if (!string.IsNullOrWhiteSpace(formato.TextoQr))
-                AgregarTexto(bytes, formato.TextoQr + "\n\n");
+                AgregarTexto(bytes, formato.TextoQr + "\n");
 
             AgregarQr(bytes, ticket.ContenidoQr);
 
@@ -588,7 +560,7 @@ public class TicketVentaService
            /*  if (!string.IsNullOrWhiteSpace(formato.TextoAviso))
                 AgregarTexto(bytes, formato.TextoAviso + "\n\n"); */
 
-            AgregarTexto(bytes, "\n\n");
+            AgregarTexto(bytes, "\n");
         }
 
 
@@ -599,7 +571,7 @@ public class TicketVentaService
         if (!string.IsNullOrWhiteSpace(ticket.Uuid))
         {
             Centrar(bytes);
-            AgregarTexto(bytes, $"FOLIO:\n{ticket.Uuid}\n\n");
+            AgregarTexto(bytes, $"FOLIO:\n{ticket.Uuid}\n");
         }
 
 
@@ -897,6 +869,71 @@ public class TicketVentaService
                 0x45,
                 activa ? (byte)0x01 : (byte)0x00
             });
+    }
+
+
+    /// <summary>
+    /// Un producto en dos renglones:
+    ///   MAIZENA NATURAL 95GR
+    ///     1 Kilogramo x $15.00                $15.00
+    /// Si el nombre ya trae la presentación al final ("… - Kilogramo") no
+    /// se repite. Lo que venga después de la presentación (" - PROMO …")
+    /// va en un tercer renglón.
+    /// </summary>
+    private static void AgregarLineaProducto(
+        List<byte> bytes,
+        string? nombre,
+        string? presentacion,
+        decimal cantidad,
+        decimal precioUnitario,
+        decimal importe,
+        int ancho,
+        bool negativo)
+    {
+        nombre = (nombre ?? string.Empty).Trim();
+        presentacion = (presentacion ?? string.Empty).Trim();
+
+        var basePresentacion = presentacion;
+        var extra = string.Empty;
+        var corte = presentacion.IndexOf(" - ", StringComparison.Ordinal);
+
+        if (corte > 0)
+        {
+            basePresentacion = presentacion[..corte].Trim();
+            extra = presentacion[(corte + 3)..].Trim();
+        }
+
+        if (basePresentacion.Length > 0 &&
+            nombre.EndsWith(" - " + basePresentacion, StringComparison.OrdinalIgnoreCase))
+        {
+            nombre = nombre[..^(basePresentacion.Length + 3)].TrimEnd();
+        }
+
+        AgregarTexto(bytes, nombre + "\n");
+
+        // Por peso con 3 decimales (0.250 = 250 gramos); por pieza sin decimales.
+        var textoCantidad =
+            cantidad == decimal.Truncate(cantidad)
+                ? cantidad.ToString("0", CultureInfo.InvariantCulture)
+                : cantidad.ToString("0.000", CultureInfo.InvariantCulture);
+
+        var signo = negativo ? "-" : string.Empty;
+
+        var izquierda = basePresentacion.Length > 0
+            ? $"  {signo}{textoCantidad} {basePresentacion} x ${precioUnitario:N2}"
+            : $"  {signo}{textoCantidad} x ${precioUnitario:N2}";
+
+        var derecha = $"{signo}${importe:N2}";
+
+        // Si la presentación es muy larga y no cabe con el importe, se
+        // quita del renglón para que siempre se lean cantidad y precio.
+        if (Sanitizar(izquierda).Length + Sanitizar(derecha).Length + 1 > ancho)
+            izquierda = $"  {signo}{textoCantidad} x ${precioUnitario:N2}";
+
+        AgregarTexto(bytes, AlinearDosColumnas(izquierda, derecha, ancho));
+
+        if (extra.Length > 0)
+            AgregarTexto(bytes, $"  {extra}\n");
     }
 
 
