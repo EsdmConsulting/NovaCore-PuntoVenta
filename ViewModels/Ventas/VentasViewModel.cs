@@ -2023,11 +2023,10 @@ public async Task CargarVentaActualAsync()
         SaldoActual =
             venta.Saldo;
         
-        // =========================================================
-// RECUPERAR VENTA PAGADA PENDIENTE DE FINALIZAR
-// =========================================================
-
-        if (
+        // Venta ya pagada que quedó pendiente de finalizar: primero se
+        // cargan sus productos (para el ticket y para que la pantalla
+        // muestre la venta real) y al final se intenta terminarla.
+        var pagadaPendienteDeFinalizar =
             venta.Estado.Equals(
                 "BORRADOR",
                 StringComparison.OrdinalIgnoreCase
@@ -2037,56 +2036,7 @@ public async Task CargarVentaActualAsync()
             &&
             venta.MontoPagado >= venta.Total
             &&
-            venta.Saldo <= 0
-        )
-        {
-            Console.WriteLine(
-                "====================================");
-
-            Console.WriteLine(
-                "VENTA PAGADA PENDIENTE DE FINALIZAR");
-
-            Console.WriteLine(
-                $"ID Venta: {venta.Id}");
-
-            Console.WriteLine(
-                $"Total: {venta.Total}");
-
-            Console.WriteLine(
-                $"Pagado: {venta.MontoPagado}");
-
-            Console.WriteLine(
-                $"Saldo: {venta.Saldo}");
-
-            Console.WriteLine(
-                "Intentando finalizar automáticamente...");
-
-            Console.WriteLine(
-                "====================================");
-
-
-            var finalizada =
-                await FinalizarVentaAsync();
-
-
-            if (finalizada)
-            {
-                Console.WriteLine(
-                    "Venta pendiente recuperada y finalizada correctamente.");
-
-                return;
-            }
-
-
-            // Si falla otra vez, NO cobramos de nuevo
-            // y tampoco permitimos modificar el carrito.
-            MensajeError =
-                string.IsNullOrWhiteSpace(MensajeError)
-                    ? "La venta ya está pagada, pero está pendiente de finalizar. Intente nuevamente."
-                    : MensajeError;
-
-            return;
-        }
+            venta.Saldo <= 0;
         
         
         
@@ -2215,6 +2165,60 @@ public async Task CargarVentaActualAsync()
         }
 
         ActualizarTotales();
+
+        // =========================================================
+        // RECUPERAR VENTA PAGADA PENDIENTE DE FINALIZAR
+        // =========================================================
+
+        if (pagadaPendienteDeFinalizar)
+        {
+            Console.WriteLine(
+                "====================================");
+
+            Console.WriteLine(
+                "VENTA PAGADA PENDIENTE DE FINALIZAR");
+
+            Console.WriteLine(
+                $"ID Venta: {venta.Id}");
+
+            Console.WriteLine(
+                $"Total: {venta.Total}");
+
+            Console.WriteLine(
+                $"Pagado: {venta.MontoPagado}");
+
+            Console.WriteLine(
+                $"Saldo: {venta.Saldo}");
+
+            Console.WriteLine(
+                "Intentando finalizar automáticamente...");
+
+            Console.WriteLine(
+                "====================================");
+
+
+            var finalizada =
+                await FinalizarVentaAsync();
+
+
+            if (finalizada)
+            {
+                Console.WriteLine(
+                    "Venta pendiente recuperada y finalizada correctamente.");
+
+                return;
+            }
+
+
+            // Si falla otra vez, NO cobramos de nuevo
+            // y tampoco permitimos modificar el carrito.
+            MensajeError =
+                string.IsNullOrWhiteSpace(MensajeError)
+                    ? "La venta ya está pagada, pero está pendiente de finalizar. Intente nuevamente."
+                    : MensajeError;
+
+            return;
+        }
     }
     catch (Exception ex)
     {
@@ -3585,11 +3589,12 @@ public async Task<bool> FinalizarVentaAsync()
         )
         {
             MensajeError =
-                string.IsNullOrWhiteSpace(
-                    resultado.Msg
-                )
-                    ? "No fue posible finalizar la venta."
-                    : resultado.Msg;
+                MensajeNoSeTermino(
+                    string.IsNullOrWhiteSpace(
+                        resultado.Msg
+                    )
+                        ? "No fue posible finalizar la venta."
+                        : resultado.Msg);
 
             return false;
         }
@@ -3770,11 +3775,35 @@ public async Task<bool> FinalizarVentaAsync()
     catch (Exception ex)
     {
         MensajeError =
-            $"No fue posible finalizar la venta: {ex.Message}";
+            MensajeNoSeTermino(
+                $"No fue posible finalizar la venta: {ex.Message}");
 
         return false;
     }
 }
+
+
+/// <summary>
+/// Si la venta ya tiene dinero registrado y no se pudo terminar, se dice que
+/// NO se vuelva a cobrar y cómo reintentar, junto con la razón del servidor.
+/// </summary>
+private string MensajeNoSeTermino(string razon) =>
+    MontoPagadoActual > 0 && SaldoPendiente <= 0
+        ? $"El pago de ${MontoPagadoActual:N2} ya quedó registrado: NO lo vuelvas a cobrar. " +
+          $"La venta no se pudo terminar: {razon} Corrige eso y presiona COBRAR (F10) para terminarla."
+        : razon;
+
+
+/// <summary>
+/// Venta ya pagada que no se pudo terminar (el servidor la rechazó al
+/// finalizar): COBRAR vuelve a intentar terminarla en lugar de no hacer nada.
+/// </summary>
+public bool EsVentaPagadaSinTerminar =>
+    HayVentaActiva &&
+    !EsVentaSinConexion &&
+    !VentaFinalizadaCorrectamente &&
+    MontoPagadoActual > 0 &&
+    SaldoPendiente <= 0;
 
 
 

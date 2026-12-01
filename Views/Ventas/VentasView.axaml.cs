@@ -981,6 +981,14 @@ public partial class VentasView : UserControl
             // FLUJO DE COBRO
             // =========================================================
 
+            // Ya pagada pero no se pudo terminar: se reintenta terminarla
+            // (no se vuelve a cobrar). Si falla, el mensaje dice por qué.
+            if (_viewModel.EsVentaPagadaSinTerminar)
+            {
+                await _viewModel.FinalizarVentaAsync();
+                return;
+            }
+
             // Cobro dividido: qué método se usó en la vuelta anterior y
             // cuánto estaba pagado antes, para anotarlo en la lista.
             string? metodoAnterior = null;
