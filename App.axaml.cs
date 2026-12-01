@@ -63,6 +63,11 @@ public partial class App
             NovaCoreESDM.Services.Offline.VentasPendientesService.Iniciar();
 
 
+            // Revisa si hay versión nueva del punto de venta (al abrir y cada
+            // 2 horas), la descarga por detrás y la instala sola en el login.
+            NovaCoreESDM.Views.Comun.InstaladorActualizacion.Escuchar();
+
+
             DispatcherTimer.RunOnce(
                 () =>
                 {

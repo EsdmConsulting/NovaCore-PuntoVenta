@@ -86,6 +86,9 @@ public partial class LoginWindow : Window
 
         Opened += async (_, _) =>
         {
+            // Versión nueva ya descargada: se instala aquí, con nadie trabajando.
+            await NovaCoreESDM.Views.Comun.InstaladorActualizacion.IntentarAsync(this);
+
             CampoUsuario.Focus();
 
             try
