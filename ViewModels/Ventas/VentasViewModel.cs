@@ -4453,12 +4453,33 @@ private async Task DisminuirCantidadConPermisoAsync(
      */
     
     
+/// <summary>
+/// Una venta con un pago ya registrado no se puede cancelar como carrito ni
+/// quitarle productos (el servidor lo impide para no perder el dinero que ya
+/// entró). Se le dice al cajero qué hacer, con los importes.
+/// </summary>
+private string MensajeVentaConPago() =>
+    SaldoPendiente > 0
+        ? $"Esta venta ya tiene ${MontoPagadoActual:N2} pagados. Cobra lo que falta (${SaldoPendiente:N2}) con COBRAR (F10) para terminarla. " +
+          "Si el cliente ya no la quiere, termínala y cancélala desde Cancelaciones."
+        : $"Esta venta ya está pagada (${MontoPagadoActual:N2}). Termínala con COBRAR (F10). " +
+          "Si el cliente ya no la quiere, cancélala después desde Cancelaciones.";
+
+
 [RelayCommand]
 private async Task EliminarProductoAsync(
     DetalleVenta? detalle)
 {
     if (detalle is null)
         return;
+
+    // Con un pago registrado el servidor no deja quitar productos: se avisa
+    // antes de pedir la autorización del administrador.
+    if (MontoPagadoActual > 0 && HayVentaActiva)
+    {
+        MensajeError = MensajeVentaConPago();
+        return;
+    }
 
     if (detalle.EstaSincronizando ||
         detalle.IdDetalle <= 0 ||
@@ -4855,6 +4876,17 @@ private async Task CancelarVentaAsync()
 
     if (EstaProcesandoVenta)
         return;
+
+
+    // Ya tiene un pago registrado en el servidor: no se puede borrar como
+    // carrito. Se explica qué hacer (antes salía el texto técnico del servidor).
+    if (!EsVentaSinConexion &&
+        ConexionService.EstaEnLinea &&
+        MontoPagadoActual > 0)
+    {
+        MensajeError = MensajeVentaConPago();
+        return;
+    }
 
 
     if (EsVentaSinConexion)
