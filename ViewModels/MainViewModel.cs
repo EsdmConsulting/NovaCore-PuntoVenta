@@ -201,6 +201,17 @@ public partial class MainViewModel : ViewModelBase
         PosSession.TieneTurnoActivo;
 
 
+    // "Bodega: BODEGA 14" (vacío si no se conoce).
+    public string BodegaActual =>
+        string.IsNullOrWhiteSpace(PosSession.NombreBodegas)
+            ? string.Empty
+            : $"Bodega: {PosSession.NombreBodegas}";
+
+
+    public bool TieneBodega =>
+        !string.IsNullOrWhiteSpace(PosSession.NombreBodegas);
+
+
     public string CajaActual =>
         string.IsNullOrWhiteSpace(PosSession.NombreCaja)
             ? string.IsNullOrWhiteSpace(PosSession.CodigoCaja)

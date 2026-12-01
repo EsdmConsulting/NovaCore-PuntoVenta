@@ -46,6 +46,17 @@ public class FinalizarVentaData
     public string CodigoUnidadOperativa { get; set; }
         = string.Empty;
 
+    // Nombre de la unidad operativa ("Mascotas", "Tierra Colorada"...).
+    [JsonPropertyName("nombre_unidad_operativa")]
+    public string NombreUnidadOperativa { get; set; }
+        = string.Empty;
+
+    // Bodega(s) de donde salen los productos (origen). Es lo que va
+    // debajo del logo del ticket.
+    [JsonPropertyName("nombre_bodegas")]
+    public string NombreBodegas { get; set; }
+        = string.Empty;
+
     [JsonPropertyName("id_caja")]
     public int IdCaja { get; set; }
 

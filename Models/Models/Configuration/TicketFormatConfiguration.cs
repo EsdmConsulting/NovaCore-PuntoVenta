@@ -20,9 +20,9 @@ public class TicketFormatConfiguration
 
     public bool MostrarLogo { get; set; } = true;
 
-    // Líneas en negritas, centradas, debajo del logo.
-    public List<string> Encabezado { get; set; } =
-        new() { "GRUPO LUISFER", "ESDM" };
+    // Líneas en negritas, centradas, debajo del logo. Vacío por defecto:
+    // el logo ya dice Grupo Luisfer y debajo va el nombre de la unidad operativa.
+    public List<string> Encabezado { get; set; } = new();
 
     public bool MostrarUnidadOperativa { get; set; } = true;
 

@@ -512,6 +512,9 @@ private async Task EstablecerTurnoActivoAsync(
     PosSession.NombreCaja =
         configuracion.NombreCaja;
 
+    PosSession.NombreBodegas =
+        configuracion.BodegasNombre ?? string.Empty;
+
     PosSession.IdTurno =
         idTurno;
 

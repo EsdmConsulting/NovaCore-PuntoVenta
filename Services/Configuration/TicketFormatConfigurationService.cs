@@ -95,6 +95,13 @@ public class TicketFormatConfigurationService
             Math.Clamp(formato.AnchoCaracteres, 24, 64);
 
         formato.Encabezado ??= new();
+
+        // Los ticket-format.json ya guardados traen "GRUPO LUISFER" / "ESDM"
+        // del formato anterior: se ignoran para que salga la unidad operativa.
+        formato.Encabezado.RemoveAll(l =>
+            string.Equals(l?.Trim(), "GRUPO LUISFER", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(l?.Trim(), "ESDM", StringComparison.OrdinalIgnoreCase));
+
         formato.Pie ??= new();
         formato.MensajeFinal ??= string.Empty;
         formato.TextoQr ??= string.Empty;

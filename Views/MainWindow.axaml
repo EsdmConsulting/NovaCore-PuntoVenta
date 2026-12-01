@@ -561,6 +561,13 @@
                                                    FontWeight="SemiBold"
                                                    MaxWidth="160"
                                                    TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding BodegaActual}"
+                                                   Foreground="#64748B"
+                                                   FontSize="11"
+                                                   MaxWidth="160"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   IsVisible="{Binding TieneBodega}"
+                                                   ToolTip.Tip="{Binding BodegaActual}"/>
                                         <StackPanel Orientation="Horizontal" Spacing="5">
                                             <Ellipse Width="6" Height="6"
                                                      Fill="#22C55E"

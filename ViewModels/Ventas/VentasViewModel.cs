@@ -3635,6 +3635,17 @@ public async Task<bool> FinalizarVentaAsync()
         // CONSTRUIR TICKET
         // =====================================================
 
+        // Origen que se imprime bajo el logo: bodega(s) de donde salen los
+        // productos; si no se conocen, el nombre de la unidad operativa.
+        var nombreUnidadTicket =
+            !string.IsNullOrWhiteSpace(resultado.Data.NombreBodegas)
+                ? resultado.Data.NombreBodegas
+                : await _terminalConfigurationService
+                    .ObtenerOrigenTicketAsync();
+
+        if (string.IsNullOrWhiteSpace(nombreUnidadTicket))
+            nombreUnidadTicket = resultado.Data.NombreUnidadOperativa;
+
         var ticket =
             new TicketVenta
             {
@@ -3644,8 +3655,12 @@ public async Task<bool> FinalizarVentaAsync()
                 Sistema =
                     "ESDM",
 
+                // Nombre de la unidad operativa (ej. "Tierra Colorada");
+                // si no se conoce, el código que devolvió el servidor.
                 UnidadOperativa =
-                    resultado.Data.CodigoUnidadOperativa,
+                    !string.IsNullOrWhiteSpace(nombreUnidadTicket)
+                        ? nombreUnidadTicket
+                        : resultado.Data.CodigoUnidadOperativa,
 
                 FolioTicket =
                     resultado.Data.FolioTicket,
