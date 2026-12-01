@@ -105,6 +105,7 @@ public class TicketFormatConfigurationService
         formato.Pie ??= new();
         formato.MensajeFinal ??= string.Empty;
         formato.TextoQr ??= string.Empty;
+        formato.TextoAvisoQr ??= new TicketFormatConfiguration().TextoAvisoQr;
 
         // El texto anterior del QR hablaba de "Plataforma LuisFer": ahora
         // el QR lleva directo al portal de facturación.

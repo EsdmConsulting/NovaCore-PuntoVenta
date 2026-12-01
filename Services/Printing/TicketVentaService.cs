@@ -556,9 +556,13 @@ public class TicketVentaService
 
             AgregarQr(bytes, ticket.ContenidoQr);
 
-
-           /*  if (!string.IsNullOrWhiteSpace(formato.TextoAviso))
-                AgregarTexto(bytes, formato.TextoAviso + "\n\n"); */
+            // Plazo para facturar, en un solo renglón justo debajo del QR.
+            if (!string.IsNullOrWhiteSpace(formato.TextoAvisoQr))
+            {
+                Negrita(bytes, true);
+                AgregarTexto(bytes, formato.TextoAvisoQr + "\n");
+                Negrita(bytes, false);
+            }
 
             AgregarTexto(bytes, "\n");
         }

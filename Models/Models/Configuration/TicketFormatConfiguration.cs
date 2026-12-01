@@ -42,6 +42,10 @@ public class TicketFormatConfiguration
     public string TextoQr { get; set; } =
         "Escanea para facturar tu compra";
 
+    // Un renglón debajo del QR: el plazo para facturar.
+    public string TextoAvisoQr { get; set; } =
+        "Tienes 24 horas para facturar tu compra";
+
     public int LineasEnBlancoAlFinal { get; set; } = 3;
 
     public bool CortarPapel { get; set; } = true;
