@@ -119,7 +119,7 @@ public class TicketVenta
     // (producción), donde el cliente entra a facturar. Antes la reimpresión
     // apuntaba a una página del servidor de pruebas.
     public const string UrlPlataforma =
-        "https://plataformaluisfer.com/Plataforma_LuisFer/auth/login";
+        "https://grupoluisfer.com/";
 
 
     // =========================================================
