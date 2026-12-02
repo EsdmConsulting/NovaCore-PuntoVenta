@@ -366,14 +366,14 @@ public partial class SeleccionarPrecioWindow : Window
         });
     }
 
-    /// <summary>Mismas reglas que el servidor (_precios_unidad.php); null = el nombre sirve.</summary>
+    /// <summary>Mismas reglas que el servidor (_precios_unidad.php, máximo 20 letras); null = el nombre sirve.</summary>
     private string? MotivoNombreNoValido(string nombre)
     {
         if (nombre.Length == 0)
             return "Escribe el nombre del precio nuevo (por ejemplo: PRECIO FERIA).";
 
-        if (nombre.Length < 2 || nombre.Length > 30)
-            return "El nombre del precio debe tener de 2 a 30 letras.";
+        if (nombre.Length < 2 || nombre.Length > 20)
+            return "El nombre del precio debe tener de 2 a 20 letras.";
 
         if (!NombreValido.IsMatch(nombre))
             return "El nombre solo puede llevar letras, números, espacios, punto, guion o diagonal.";

@@ -140,7 +140,7 @@
                                      Grid.Column="0"
                                      Classes="campo"
                                      PlaceholderText="Nombre (ej. PRECIO FERIA)"
-                                     MaxLength="30"
+                                     MaxLength="20"
                                      IsEnabled="False"/>
                             <TextBox x:Name="TxtPrecioNuevo"
                                      Grid.Column="1"
