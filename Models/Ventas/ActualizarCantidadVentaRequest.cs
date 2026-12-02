@@ -115,6 +115,28 @@ public class ActualizarCantidadVentaRequest
     [JsonPropertyName("autorizado")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? Autorizado { get; set; }
+
+
+    // ---------------------------------------------------------
+    // PRECIOS DE LA SUCURSAL (SQL 160)
+    // ---------------------------------------------------------
+    //
+    // crear_precio_unidad = true: crea (o cambia el importe de)
+    //   un precio con nombre TipoPrecio que solo existe en la
+    //   sucursal de la venta, con PrecioUnitario como importe.
+    //
+    // predeterminado: true/false = dejar o no el precio elegido
+    //   como el precio con el que entra el producto en las cajas
+    //   de la sucursal. null = no se envía (el servidor lo deja).
+    // ---------------------------------------------------------
+
+    [JsonPropertyName("crear_precio_unidad")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? CrearPrecioUnidad { get; set; }
+
+    [JsonPropertyName("predeterminado")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Predeterminado { get; set; }
 }
 
 

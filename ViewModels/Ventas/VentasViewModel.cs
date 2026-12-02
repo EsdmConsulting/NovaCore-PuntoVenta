@@ -1421,6 +1421,22 @@ public async Task<bool> ProcesarCodigoEscaneadoAsync(
 private static decimal ObtenerPrecioCatalogoPresentacion(
     PresentacionProducto presentacion)
 {
+    // Provisional hasta que responda el servidor: el predeterminado de la
+    // sucursal (SQL 160) si viene en la copia del catálogo; si no, MENUDEO.
+    var tipoSucursal = presentacion.TipoPrecioPredeterminado?.Trim();
+
+    if (!string.IsNullOrEmpty(tipoSucursal))
+    {
+        var precioSucursal =
+            presentacion.Precios?.FirstOrDefault(p =>
+                string.Equals(p.TipoPrecio, tipoSucursal, StringComparison.OrdinalIgnoreCase) && p.Precio > 0) ??
+            presentacion.PreciosUnidad?.FirstOrDefault(p =>
+                string.Equals(p.TipoPrecio, tipoSucursal, StringComparison.OrdinalIgnoreCase) && p.Precio > 0);
+
+        if (precioSucursal is not null)
+            return precioSucursal.Precio;
+    }
+
     var precioMenudeo = presentacion.Precios?
         .FirstOrDefault(p =>
             string.Equals(p.TipoPrecio, "MENUDEO", StringComparison.OrdinalIgnoreCase)
@@ -3317,7 +3333,9 @@ public async Task<bool> FinalizarVentaCreditoAsync()
 public async Task<bool> EstablecerPrecioManualAsync(
     DetalleVenta detalle,
     string tipoPrecio,
-    decimal? precioPersonalizado = null
+    decimal? precioPersonalizado = null,
+    bool crearPrecioUnidad = false,
+    bool? predeterminado = null
     )
 {
     if (detalle is null)
@@ -3366,7 +3384,9 @@ public async Task<bool> EstablecerPrecioManualAsync(
                     IdVentaActual,
                     detalle.IdDetalle,
                     tipoPrecio,
-                    precioPersonalizado);
+                    precioPersonalizado,
+                    crearPrecioUnidad,
+                    predeterminado);
 
 
         if (resultado.Res != 1)

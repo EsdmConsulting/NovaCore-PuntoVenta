@@ -548,7 +548,7 @@ public partial class VentasViewModel
             return false;
         }
 
-        var precio = PrecioMenudeoLocal(
+        var precio = PrecioPredeterminadoLocal(
             nuevoDetalle.Producto.Id,
             nuevoDetalle.Producto.IdPresentacion);
 
@@ -570,10 +570,10 @@ public partial class VentasViewModel
         }
 
         nuevoDetalle.IdDetalle = _siguienteIdDetalleLocal++;
-        nuevoDetalle.Producto.Precio = precio.Value;
-        nuevoDetalle.PrecioUnitario = precio.Value;
+        nuevoDetalle.Producto.Precio = precio.Value.Precio;
+        nuevoDetalle.PrecioUnitario = precio.Value.Precio;
         nuevoDetalle.PrecioAutomatico = true;
-        nuevoDetalle.TipoPrecioAplicado = "MENUDEO";
+        nuevoDetalle.TipoPrecioAplicado = precio.Value.Tipo;
         nuevoDetalle.TiposDisponibles = new List<TipoPrecioDisponible>();
         nuevoDetalle.TieneErrorSincronizacion = false;
         nuevoDetalle.EstaSincronizando = false;
@@ -635,10 +635,11 @@ public partial class VentasViewModel
     // =========================================================
 
     /// <summary>
-    /// Precio MENUDEO vigente hoy según la copia del catálogo; es el mismo
-    /// precio que pone el servidor a una línea nueva.
+    /// Precio con el que entra una línea nueva según la copia del catálogo; es
+    /// el mismo que pone el servidor: el predeterminado de la sucursal (SQL 160,
+    /// del catálogo o creado en la sucursal) si sigue vigente; si no, MENUDEO.
     /// </summary>
-    private decimal? PrecioMenudeoLocal(int idProducto, int idPresentacion)
+    private (string Tipo, decimal Precio)? PrecioPredeterminadoLocal(int idProducto, int idPresentacion)
     {
         var presentacion = _productosCatalogoCompleto
             .FirstOrDefault(p => p.Id == idProducto)?
@@ -648,10 +649,35 @@ public partial class VentasViewModel
         if (presentacion is null)
             return null;
 
+        var tipo = presentacion.TipoPrecioPredeterminado?.Trim();
+
+        if (!string.IsNullOrEmpty(tipo) &&
+            !string.Equals(tipo, "MENUDEO", StringComparison.OrdinalIgnoreCase))
+        {
+            // El catálogo tiene prioridad, igual que en el servidor.
+            var precioTipo =
+                PrecioVigenteLocal(presentacion, tipo) ??
+                (presentacion.PreciosUnidad ?? new List<PrecioProducto>())
+                    .FirstOrDefault(p => string.Equals(p.TipoPrecio?.Trim(), tipo, StringComparison.OrdinalIgnoreCase) && p.Precio > 0)?
+                    .Precio;
+
+            if (precioTipo is not null)
+                return (tipo, precioTipo.Value);
+        }
+
+        var menudeo = PrecioVigenteLocal(presentacion, "MENUDEO");
+
+        return menudeo is null ? null : ("MENUDEO", menudeo.Value);
+    }
+
+
+    /// <summary>Precio vigente hoy de un tipo del catálogo en la copia local.</summary>
+    private static decimal? PrecioVigenteLocal(PresentacionProducto presentacion, string tipo)
+    {
         var hoy = DateTime.Today;
 
         var vigente = presentacion.Precios
-            .Where(p => string.Equals(p.TipoPrecio?.Trim(), "MENUDEO", StringComparison.OrdinalIgnoreCase))
+            .Where(p => string.Equals(p.TipoPrecio?.Trim(), tipo, StringComparison.OrdinalIgnoreCase))
             .Where(p => p.Estatus != 3 && p.Precio > 0)
             .Where(p => !DateTime.TryParse(p.FechaInicio, out var inicio) || inicio.Date <= hoy)
             .Where(p => string.IsNullOrWhiteSpace(p.FechaFin) ||

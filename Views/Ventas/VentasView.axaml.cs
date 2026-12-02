@@ -791,7 +791,8 @@ public partial class VentasView : UserControl
 
             var window =
                 new SeleccionarPrecioWindow(
-                    detalle
+                    detalle,
+                    _viewModel.IdVentaActual
                 );
 
 
@@ -824,7 +825,9 @@ public partial class VentasView : UserControl
                     .EstablecerPrecioManualAsync(
                         detalle,
                         resultado.TipoPrecio,
-                        resultado.PrecioPersonalizado
+                        resultado.PrecioPersonalizado,
+                        resultado.CrearPrecioUnidad,
+                        resultado.Predeterminado
                     );
 
             if (cambiado)

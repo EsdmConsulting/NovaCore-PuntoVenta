@@ -9,9 +9,14 @@ namespace NovaCoreESDM.Services.Precios;
 
 public class PreciosPresentacionService
 {
+    /// <param name="idVenta">
+    /// Venta de la línea: el servidor agrega los precios creados en la
+    /// sucursal de esa venta y su predeterminado (SQL 160). 0 = solo catálogo.
+    /// </param>
     public async Task<PrecioPresentacionResponse> ObtenerConfiguracionAsync(
         int idPresentacion,
-        decimal? cantidad = null)
+        decimal? cantidad = null,
+        int idVenta = 0)
     {
         try
         {
@@ -36,6 +41,9 @@ public class PreciosPresentacionService
 
                 url += $"&cantidad={cantidadTexto}";
             }
+
+            if (idVenta > 0)
+                url += $"&id_venta={idVenta}";
 
             var response =
                 await ApiClient.Http.GetAsync(url);

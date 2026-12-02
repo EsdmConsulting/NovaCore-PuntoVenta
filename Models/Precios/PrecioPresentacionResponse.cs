@@ -49,6 +49,16 @@ public class PrecioPresentacionData
 
     [JsonPropertyName("siguiente_nivel")]
     public SiguienteNivelPresentacion? SiguienteNivel { get; set; }
+
+    // Precios por sucursal (SQL 160). Con id_venta en la consulta.
+
+    /// <summary>Con qué tipo entra la presentación en las cajas de la sucursal (MENUDEO si no hay otro).</summary>
+    [JsonPropertyName("tipo_precio_predeterminado")]
+    public string? TipoPrecioPredeterminado { get; set; }
+
+    /// <summary>false si el servidor todavía no tiene el SQL 160 (no se ofrece crear precios).</summary>
+    [JsonPropertyName("puede_crear_precios")]
+    public bool PuedeCrearPrecios { get; set; }
 }
 
 public class PresentacionPrecioInfo
@@ -125,6 +135,10 @@ public class ReglaPrecioPresentacion
 
 public class TipoPrecioPresentacion
 {
+    /// <summary>CATALOGO (tm_productos_precios) o UNIDAD (creado en la sucursal, SQL 160).</summary>
+    [JsonPropertyName("origen")]
+    public string? Origen { get; set; }
+
     [JsonPropertyName("id_regla")]
     public int IdRegla { get; set; }
 

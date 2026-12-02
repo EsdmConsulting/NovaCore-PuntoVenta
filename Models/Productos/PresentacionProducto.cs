@@ -29,6 +29,15 @@ public class PresentacionProducto
     [JsonPropertyName("Precios")]
     public List<PrecioProducto> Precios { get; set; } = new();
 
+    // Precios por sucursal (SQL 160): los creados en la sucursal de la caja
+    // y con qué tipo entra esta presentación (null = MENUDEO). Los usa el
+    // modo sin conexión para cobrar igual que el servidor.
+    [JsonPropertyName("PreciosUnidad")]
+    public List<PrecioProducto> PreciosUnidad { get; set; } = new();
+
+    [JsonPropertyName("TipoPrecioPredeterminado")]
+    public string? TipoPrecioPredeterminado { get; set; }
+
     // Inventario de la presentación (lo usa el modo sin conexión).
     [JsonPropertyName("TieneInventarioConfigurado")]
     public bool TieneInventarioConfigurado { get; set; }

@@ -935,7 +935,9 @@ public async Task<ActualizarCantidadVentaResponse>
         int idVenta,
         int idDetalle,
         string tipoPrecio,
-        decimal? precioPersonalizado = null)
+        decimal? precioPersonalizado = null,
+        bool crearPrecioUnidad = false,
+        bool? predeterminado = null)
 {
     if (string.IsNullOrWhiteSpace(
             tipoPrecio))
@@ -953,7 +955,9 @@ public async Task<ActualizarCantidadVentaResponse>
         new ActualizarCantidadVentaRequest
         {
             TipoPrecio = tipoPrecio.Trim(),
-            PrecioUnitario = precioPersonalizado
+            PrecioUnitario = precioPersonalizado,
+            CrearPrecioUnidad = crearPrecioUnidad ? true : null,
+            Predeterminado = predeterminado
         };
 
 

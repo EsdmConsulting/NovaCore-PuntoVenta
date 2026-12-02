@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 using Avalonia.Controls;
@@ -16,18 +17,33 @@ using NovaCoreESDM.Services.Precios;
 
 namespace NovaCoreESDM.Views.Ventas;
 
+/// <summary>
+/// Elegir el precio de una línea (con autorización de administrador, CHG-0004).
+///
+/// Precios por sucursal (SQL 160 en el servidor):
+///  · Además de los precios del catálogo salen los que se crearon en esta
+///    sucursal, y se pueden crear nuevos con nombre propio.
+///  · El precio elegido se queda, si está marcada la casilla, como el precio
+///    con el que entra ese producto en todas las cajas de la sucursal.
+///  · "Otro" es solo para esta venta y nunca queda predeterminado.
+/// </summary>
 public partial class SeleccionarPrecioWindow : Window
 {
+    private static readonly string[] NombresReservados = { "MENUDEO", "ESPECIAL", "PROMOCION", "OTRO" };
+    private static readonly Regex NombreValido = new(@"^[A-Z0-9ÁÉÍÓÚÜÑ][A-Z0-9ÁÉÍÓÚÜÑ .\-/]*$");
+
     private readonly DetalleVenta _detalle;
+    private readonly int _idVenta;
     private readonly PreciosPresentacionService _preciosService;
     private readonly List<OpcionPrecioViewModel> _opciones = new();
     private bool _normalizandoPrecio;
 
-    public SeleccionarPrecioWindow(DetalleVenta detalle)
+    public SeleccionarPrecioWindow(DetalleVenta detalle, int idVenta)
     {
         InitializeComponent();
 
         _detalle = detalle;
+        _idVenta = idVenta;
         _preciosService = new PreciosPresentacionService();
 
         Opened += OnOpened;
@@ -55,7 +71,8 @@ public partial class SeleccionarPrecioWindow : Window
 
             var resultado = await _preciosService.ObtenerConfiguracionAsync(
                 _detalle.Producto.IdPresentacion,
-                _detalle.Cantidad);
+                _detalle.Cantidad,
+                _idVenta);
 
             if (resultado.Res != 1 || resultado.Data is null)
             {
@@ -80,14 +97,31 @@ public partial class SeleccionarPrecioWindow : Window
                 return;
             }
 
+            var predeterminado = string.IsNullOrWhiteSpace(data.TipoPrecioPredeterminado)
+                ? "MENUDEO"
+                : data.TipoPrecioPredeterminado.Trim();
+
             _opciones.Clear();
 
             foreach (var tipo in data.TiposDisponibles)
             {
+                var esPredeterminado = string.Equals(tipo.TipoPrecio, predeterminado, StringComparison.OrdinalIgnoreCase);
+                var esDeSucursal = string.Equals(tipo.Origen, "UNIDAD", StringComparison.OrdinalIgnoreCase);
+
+                var detalle = (esPredeterminado, esDeSucursal) switch
+                {
+                    (true, true) => "Creado en esta sucursal · Entra con este precio",
+                    (true, false) => "Entra con este precio en esta sucursal",
+                    (false, true) => "Creado en esta sucursal",
+                    _ => string.Empty
+                };
+
                 _opciones.Add(new OpcionPrecioViewModel
                 {
                     TipoPrecio = tipo.TipoPrecio,
                     Precio = tipo.Precio,
+                    EsDeSucursal = esDeSucursal,
+                    Detalle = detalle,
                     IsSelected = string.Equals(
                         _detalle.TipoPrecioAplicado,
                         tipo.TipoPrecio,
@@ -95,25 +129,30 @@ public partial class SeleccionarPrecioWindow : Window
                 });
             }
 
-            // Si no hay un precio previamente seleccionado, se usa MENUDEO por defecto.
+            // Sin selección previa: el predeterminado de la sucursal (o MENUDEO).
             if (!_opciones.Any(x => x.IsSelected))
             {
-                var menudeo = _opciones.FirstOrDefault(
-                    x => string.Equals(
-                        x.TipoPrecio,
-                        "MENUDEO",
-                        StringComparison.OrdinalIgnoreCase));
+                var inicial =
+                    _opciones.FirstOrDefault(x => string.Equals(x.TipoPrecio, predeterminado, StringComparison.OrdinalIgnoreCase)) ??
+                    _opciones.FirstOrDefault(x => string.Equals(x.TipoPrecio, "MENUDEO", StringComparison.OrdinalIgnoreCase));
 
-                if (menudeo is not null)
-                    menudeo.IsSelected = true;
+                if (inicial is not null)
+                    inicial.IsSelected = true;
             }
 
             ChkOtro.IsChecked = false;
             TxtPrecioOtro.Text = string.Empty;
             TxtPrecioOtro.IsEnabled = false;
 
+            // Crear precios y dejar predeterminado solo si el servidor ya lo permite (SQL 160).
+            CardNuevo.IsVisible = data.PuedeCrearPrecios;
+            CardPredeterminado.IsVisible = data.PuedeCrearPrecios;
+            ChkNuevo.IsChecked = false;
+            ActualizarCamposNuevo();
+
             ListaPrecios.ItemsSource = _opciones;
             BtnAplicar.IsEnabled = true;
+            ActualizarPredeterminado();
         }
         catch (Exception ex)
         {
@@ -132,6 +171,8 @@ public partial class SeleccionarPrecioWindow : Window
 
         ChkOtro.IsChecked = false;
         TxtPrecioOtro.IsEnabled = false;
+        ChkNuevo.IsChecked = false;
+        ActualizarCamposNuevo();
 
         foreach (var opcion in _opciones)
         {
@@ -141,7 +182,8 @@ public partial class SeleccionarPrecioWindow : Window
                 StringComparison.OrdinalIgnoreCase);
         }
 
-        Console.WriteLine($"PRECIO SELECCIONADO: {tipoPrecio}");
+        OcultarError();
+        ActualizarPredeterminado();
     }
 
     private void ChkOtro_Click(object? sender, RoutedEventArgs e)
@@ -154,16 +196,64 @@ public partial class SeleccionarPrecioWindow : Window
             foreach (var opcion in _opciones)
                 opcion.IsSelected = false;
 
+            ChkNuevo.IsChecked = false;
+            ActualizarCamposNuevo();
             TxtPrecioOtro.Focus();
         }
+
+        OcultarError();
+        ActualizarPredeterminado();
     }
 
-    private void TxtPrecioOtro_TextChanged(object? sender, TextChangedEventArgs e)
+    private void ChkNuevo_Click(object? sender, RoutedEventArgs e)
     {
-        if (_normalizandoPrecio || TxtPrecioOtro.Text is null)
+        if (ChkNuevo.IsChecked == true)
+        {
+            foreach (var opcion in _opciones)
+                opcion.IsSelected = false;
+
+            ChkOtro.IsChecked = false;
+            TxtPrecioOtro.IsEnabled = false;
+        }
+
+        ActualizarCamposNuevo();
+
+        if (ChkNuevo.IsChecked == true)
+            TxtNombreNuevo.Focus();
+
+        OcultarError();
+        ActualizarPredeterminado();
+    }
+
+    private void ActualizarCamposNuevo()
+    {
+        var activo = ChkNuevo.IsChecked == true;
+        TxtNombreNuevo.IsEnabled = activo;
+        TxtPrecioNuevo.IsEnabled = activo;
+        CardNuevo.Classes.Set("seleccionada", activo);
+        CardOtro.Classes.Set("seleccionada", ChkOtro.IsChecked == true);
+    }
+
+    /// <summary>"Otro" es solo para esta venta: no puede quedar predeterminado.</summary>
+    private void ActualizarPredeterminado()
+    {
+        var esOtro = ChkOtro.IsChecked == true;
+
+        CardOtro.Classes.Set("seleccionada", esOtro);
+        ChkPredeterminado.IsEnabled = !esOtro;
+
+        TxtNotaPredeterminado.Text = esOtro
+            ? "El precio «Otro» es solo para esta venta; no cambia el precio de la sucursal."
+            : "Así ya no hay que pedir la contraseña en cada venta. Se puede cambiar otra vez con autorización.";
+    }
+
+    /// <summary>Solo números y un punto decimal en los campos de precio.</summary>
+    private void TxtPrecio_TextChanged(object? sender, TextChangedEventArgs e)
+    {
+        if (_normalizandoPrecio || sender is not TextBox caja || caja.Text is null)
             return;
 
-        var textoOriginal = TxtPrecioOtro.Text;
+        var textoOriginal = caja.Text;
         var limpio = new System.Text.StringBuilder();
         var tienePunto = false;
 
@@ -184,31 +274,31 @@ public partial class SeleccionarPrecioWindow : Window
         if (!string.Equals(textoOriginal, textoLimpio, StringComparison.Ordinal))
         {
             _normalizandoPrecio = true;
-            var posicion = TxtPrecioOtro.CaretIndex;
-            TxtPrecioOtro.Text = textoLimpio;
-            TxtPrecioOtro.CaretIndex = Math.Min(posicion, textoLimpio.Length);
+            var posicion = caja.CaretIndex;
+            caja.Text = textoLimpio;
+            caja.CaretIndex = Math.Min(posicion, textoLimpio.Length);
             _normalizandoPrecio = false;
         }
 
-        if (ChkOtro.IsChecked == true)
-        {
-            TxtError.IsVisible = false;
-            TxtError.Text = string.Empty;
-        }
+        OcultarError();
     }
 
-private void OnAplicarClick(object? sender, RoutedEventArgs e)
+    private static bool LeerPrecio(string? texto, out decimal precio) =>
+        decimal.TryParse(
+            texto?.Trim(),
+            NumberStyles.AllowDecimalPoint,
+            CultureInfo.InvariantCulture,
+            out precio) &&
+        precio > 0;
+
+    private bool DejarPredeterminado =>
+        CardPredeterminado.IsVisible && ChkPredeterminado.IsChecked == true;
+
+    private void OnAplicarClick(object? sender, RoutedEventArgs e)
     {
         if (ChkOtro.IsChecked == true)
         {
-            var textoPrecio = TxtPrecioOtro.Text?.Trim();
-
-            if (!decimal.TryParse(
-                    textoPrecio,
-                    NumberStyles.AllowDecimalPoint,
-                    CultureInfo.InvariantCulture,
-                    out var precioOtro) ||
-                precioOtro <= 0)
+            if (!LeerPrecio(TxtPrecioOtro.Text, out var precioOtro))
             {
                 MostrarError("Ingresa un precio especial mayor que cero.");
                 TxtPrecioOtro.Focus();
@@ -219,6 +309,37 @@ private void OnAplicarClick(object? sender, RoutedEventArgs e)
             {
                 TipoPrecio = "ESPECIAL",
                 PrecioPersonalizado = precioOtro
+            });
+            return;
+        }
+
+        if (ChkNuevo.IsChecked == true)
+        {
+            var nombre = Regex.Replace(TxtNombreNuevo.Text ?? string.Empty, @"\s+", " ").Trim()
+                .ToUpper(CultureInfo.GetCultureInfo("es-MX"));
+
+            var motivo = MotivoNombreNoValido(nombre);
+
+            if (motivo is not null)
+            {
+                MostrarError(motivo);
+                TxtNombreNuevo.Focus();
+                return;
+            }
+
+            if (!LeerPrecio(TxtPrecioNuevo.Text, out var precioNuevo))
+            {
+                MostrarError("Escribe el precio nuevo (mayor que cero).");
+                TxtPrecioNuevo.Focus();
+                return;
+            }
+
+            Close(new SeleccionPrecioResultado
+            {
+                TipoPrecio = nombre,
+                PrecioPersonalizado = precioNuevo,
+                CrearPrecioUnidad = true,
+                Predeterminado = DejarPredeterminado
             });
             return;
         }
@@ -240,14 +361,43 @@ private void OnAplicarClick(object? sender, RoutedEventArgs e)
         Close(new SeleccionPrecioResultado
         {
             TipoPrecio = seleccion.TipoPrecio,
-            PrecioPersonalizado = null
+            PrecioPersonalizado = null,
+            Predeterminado = CardPredeterminado.IsVisible ? DejarPredeterminado : null
         });
+    }
+
+    /// <summary>Mismas reglas que el servidor (_precios_unidad.php); null = el nombre sirve.</summary>
+    private string? MotivoNombreNoValido(string nombre)
+    {
+        if (nombre.Length == 0)
+            return "Escribe el nombre del precio nuevo (por ejemplo: PRECIO FERIA).";
+
+        if (nombre.Length < 2 || nombre.Length > 30)
+            return "El nombre del precio debe tener de 2 a 30 letras.";
+
+        if (!NombreValido.IsMatch(nombre))
+            return "El nombre solo puede llevar letras, números, espacios, punto, guion o diagonal.";
+
+        if (NombresReservados.Contains(nombre))
+            return $"El nombre {nombre} ya lo usa el sistema. Elige otro nombre.";
+
+        // Uno de la sucursal con el mismo nombre se actualiza; uno del catálogo no se puede repetir.
+        if (_opciones.Any(o => !o.EsDeSucursal && string.Equals(o.TipoPrecio, nombre, StringComparison.OrdinalIgnoreCase)))
+            return $"El precio {nombre} ya existe: elígelo de la lista o usa otro nombre.";
+
+        return null;
     }
 
     private void MostrarError(string mensaje)
     {
         TxtError.Text = mensaje;
         TxtError.IsVisible = true;
+    }
+
+    private void OcultarError()
+    {
+        TxtError.IsVisible = false;
+        TxtError.Text = string.Empty;
     }
 }
 
@@ -256,6 +406,14 @@ public partial class OpcionPrecioViewModel : ObservableObject
 {
     public string TipoPrecio { get; set; } = string.Empty;
     public decimal Precio { get; set; }
+
+    /// <summary>Precio creado en esta sucursal (no viene del catálogo).</summary>
+    public bool EsDeSucursal { get; set; }
+
+    /// <summary>"Creado en esta sucursal", "Entra con este precio…".</summary>
+    public string Detalle { get; set; } = string.Empty;
+
+    public bool TieneDetalle => !string.IsNullOrEmpty(Detalle);
 
     [ObservableProperty]
     private bool _isSelected;
@@ -267,6 +425,15 @@ public class SeleccionPrecioResultado
 {
     public string? TipoPrecio { get; set; }
 
-    // Se llena únicamente cuando se selecciona "Otro".
+    // "Otro" (ESPECIAL) o el importe del precio nuevo.
     public decimal? PrecioPersonalizado { get; set; }
+
+    /// <summary>true = crear (o cambiar el importe de) un precio de la sucursal con el nombre TipoPrecio.</summary>
+    public bool CrearPrecioUnidad { get; set; }
+
+    /// <summary>
+    /// true/false = dejar (o no) este precio como predeterminado de la sucursal.
+    /// null = no se pregunta (servidor sin SQL 160): el servidor decide.
+    /// </summary>
+    public bool? Predeterminado { get; set; }
 }
