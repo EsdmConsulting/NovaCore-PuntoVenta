@@ -54,6 +54,14 @@ public partial class SeleccionarPrecioWindow : Window
 
     private async void OnOpened(object? sender, EventArgs e)
     {
+        // Nunca más alta que la pantalla (deja aire para la barra de tareas).
+        var pantalla = Screens.ScreenFromWindow(this) ?? Screens.Primary;
+        if (pantalla is not null)
+        {
+            var alto = pantalla.WorkingArea.Height / pantalla.Scaling;
+            MaxHeight = Math.Max(420, alto - 40);
+        }
+
         await CargarConfiguracionAsync();
     }
 
@@ -153,6 +161,13 @@ public partial class SeleccionarPrecioWindow : Window
             ListaPrecios.ItemsSource = _opciones;
             BtnAplicar.IsEnabled = true;
             ActualizarPredeterminado();
+
+            // Ya con la lista puesta, la ventana se queda de ese tamaño: así
+            // escribir el nombre o el precio no la vuelve a medir completa
+            // (en Mac y en cajas modestas se sentía lento al teclear).
+            Avalonia.Threading.Dispatcher.UIThread.Post(
+                () => SizeToContent = SizeToContent.Manual,
+                Avalonia.Threading.DispatcherPriority.Background);
         }
         catch (Exception ex)
         {
@@ -396,6 +411,11 @@ public partial class SeleccionarPrecioWindow : Window
 
     private void OcultarError()
     {
+        // Se llama en cada tecla: si ya está oculto no se toca (evita
+        // volver a medir la ventana al escribir).
+        if (!TxtError.IsVisible)
+            return;
+
         TxtError.IsVisible = false;
         TxtError.Text = string.Empty;
     }

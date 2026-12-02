@@ -11,13 +11,16 @@
     WindowStartupLocation="CenterOwner"
     Background="#F4F6F8">
 
-    <StackPanel>
+    <!-- La lista (fila *) se encoge con scroll si la pantalla es baja
+         (cajas de 1366x768, laptops): los botones siempre se ven. -->
+    <Grid RowDefinitions="Auto,*,Auto,Auto">
 
         <!-- ===================================================== -->
         <!-- ENCABEZADO                                            -->
         <!-- ===================================================== -->
 
-        <Border Padding="28,22,28,18"
+        <Border Grid.Row="0"
+                Padding="28,22,28,18"
                 BorderBrush="#E2E8F0"
                 BorderThickness="0,0,0,1">
             <Border.Background>
@@ -58,7 +61,8 @@
         <!-- PRECIOS                                               -->
         <!-- ===================================================== -->
 
-        <ScrollViewer MaxHeight="400"
+        <ScrollViewer Grid.Row="1"
+                      MaxHeight="400"
                       VerticalScrollBarVisibility="Auto">
 
             <StackPanel Margin="28,18,28,14" Spacing="8">
@@ -104,7 +108,9 @@
 
                 <!-- Precio libre solo para esta venta -->
                 <Border x:Name="CardOtro" Classes="opcion">
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                    <!-- Columnas de ancho fijo: al escribir, el campo no cambia de
+                         tamaño y no se reacomoda toda la ventana en cada tecla. -->
+                    <Grid ColumnDefinitions="*,200" ColumnSpacing="12">
                         <CheckBox x:Name="ChkOtro"
                                   Grid.Column="0"
                                   VerticalAlignment="Center"
@@ -135,7 +141,8 @@
                             </StackPanel>
                         </CheckBox>
 
-                        <Grid ColumnDefinitions="3*,2*" ColumnSpacing="10">
+                        <!-- Ancho fijo (ver "Otro"): escribir no reacomoda la ventana. -->
+                        <Grid ColumnDefinitions="282,180" ColumnSpacing="10">
                             <TextBox x:Name="TxtNombreNuevo"
                                      Grid.Column="0"
                                      Classes="campo"
@@ -157,7 +164,7 @@
 
 
         <!-- Siempre visible (fuera del scroll) -->
-        <StackPanel Margin="28,0,28,14" Spacing="8">
+        <StackPanel Grid.Row="2" Margin="28,0,28,14" Spacing="8">
 
             <!-- Predeterminado de la sucursal -->
             <Border x:Name="CardPredeterminado"
@@ -204,7 +211,8 @@
         <!-- BOTONES                                               -->
         <!-- ===================================================== -->
 
-        <Border Background="White"
+        <Border Grid.Row="3"
+                Background="White"
                 BorderBrush="#EAEEF2"
                 BorderThickness="0,1,0,0"
                 Padding="28,14,28,20">
@@ -222,7 +230,7 @@
             </Grid>
         </Border>
 
-    </StackPanel>
+    </Grid>
 
 
     <!-- ========================================================= -->
