@@ -806,7 +806,7 @@
                                                                FontWeight="SemiBold"
                                                                TextWrapping="Wrap"/>
                                                     <StackPanel Orientation="Horizontal" Spacing="8">
-                                                        <TextBlock Text="{Binding Producto.NombrePresentacion}"
+                                                        <TextBlock Text="{Binding TextoPresentacion}"
                                                                    Foreground="#0B6B33"
                                                                    FontSize="12"
                                                                    FontWeight="SemiBold"
@@ -859,10 +859,28 @@
                                                                FontWeight="SemiBold"/>
                                                 </Border>
 
-                                                <Border Classes="dato">
+                                                <Border Classes="dato"
+                                                        IsVisible="{Binding !MuestraContenido}">
                                                     <TextBlock Text="{Binding Producto.FactorConversion, StringFormat='Factor {0}'}"
                                                                Foreground="#64748B"/>
                                                 </Border>
+
+                                                <!-- Caja, Bulto…: cuánto contiene SOLO este renglón (sin contraseña) -->
+                                                <Button Padding="8,2"
+                                                        Margin="0,0,6,6"
+                                                        MinHeight="0"
+                                                        CornerRadius="6"
+                                                        BorderThickness="1"
+                                                        FontSize="11"
+                                                        Classes.modificado="{Binding ContenidoModificado}"
+                                                        Classes="contenido"
+                                                        ToolTip.Tip="Cambiar cuánto contiene (solo esta venta)"
+                                                        IsVisible="{Binding MuestraContenido}"
+                                                        IsEnabled="{Binding PuedeCambiarContenido}"
+                                                        Command="{ReflectionBinding DataContext.CambiarContenidoCommand, ElementName=VentasRoot}"
+                                                        CommandParameter="{Binding}">
+                                                    <TextBlock Text="{Binding TextoContenido, StringFormat='{}{0} ✎'}"/>
+                                                </Button>
 
                                                 <Border Classes="dato" Background="#EAF7EF">
                                                     <TextBlock Text="{Binding TextoMaximoLinea}"
@@ -1549,6 +1567,21 @@
 
         <Style Selector="Border.dato TextBlock">
             <Setter Property="FontSize" Value="11"/>
+        </Style>
+
+        <!-- «Contiene: 10 KG ✎» (naranja si el renglón no trae lo del catálogo) -->
+        <Style Selector="Button.contenido">
+            <Setter Property="Background" Value="#F8FAFC"/>
+            <Setter Property="BorderBrush" Value="#CBD5E1"/>
+            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <Style Selector="Button.contenido.modificado">
+            <Setter Property="Background" Value="#FFF4E5"/>
+            <Setter Property="BorderBrush" Value="#F59E0B"/>
+            <Setter Property="Foreground" Value="#9A3412"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
 
         <!-- Control de cantidad -->

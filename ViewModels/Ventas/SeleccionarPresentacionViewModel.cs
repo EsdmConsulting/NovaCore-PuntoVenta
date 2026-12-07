@@ -35,15 +35,23 @@ public partial class SeleccionarPresentacionViewModel : ViewModelBase
     public SeleccionarPresentacionViewModel(
         ProductoCatalogo producto,
         string unidadCodigo,
-        int idPresentacionExcluida = 0)
+        int idPresentacionExcluida = 0,
+        string? tipoPrecioRenglon = null)
     {
         Producto =
             producto;
+
+        _tipoPrecioRenglon =
+            tipoPrecioRenglon;
 
         CargarPresentaciones(
             unidadCodigo,
             idPresentacionExcluida);
     }
+
+
+    /// <summary>Al cambiar presentación: el tipo de precio que ya tiene el renglón.</summary>
+    private readonly string? _tipoPrecioRenglon;
 
 
     // =========================================================
@@ -88,9 +96,17 @@ public partial class SeleccionarPresentacionViewModel : ViewModelBase
              */
 
 
-            var precioVisual =
-                ObtenerPrecioVisual(
-                    presentacion);
+            // Precio que realmente se cobrará al agregarla (misma regla que
+            // el servidor), no el más bajo de todas las listas.
+            var aplicable =
+                PrecioAplicable.Resolver(
+                    presentacion,
+                    _tipoPrecioRenglon);
+
+            var otros =
+                PrecioAplicable.Otros(
+                    presentacion,
+                    aplicable?.Tipo);
 
 
             Presentaciones.Add(
@@ -115,7 +131,17 @@ public partial class SeleccionarPresentacionViewModel : ViewModelBase
                         presentacion.EsBase,
 
                     Precio =
-                        precioVisual,
+                        aplicable?.Precio ?? 0m,
+
+                    TipoPrecio =
+                        aplicable?.Tipo ?? string.Empty,
+
+                    TextoOtrosPrecios =
+                        otros.Count == 0
+                            ? string.Empty
+                            : "Otros: " + string.Join(
+                                " · ",
+                                otros.Select(o => $"{PrecioAplicable.NombreTipo(o.Tipo)} ${o.Precio:N2}")),
 
                     /*
                      * Permitimos seleccionar la presentación.
@@ -183,47 +209,6 @@ public partial class SeleccionarPresentacionViewModel : ViewModelBase
         PresentacionConfirmada?.Invoke(
             PresentacionSeleccionada);
     }
-
-
-    // =========================================================
-    // PRECIO VISUAL PROVISIONAL
-    // =========================================================
-
-    private static decimal ObtenerPrecioVisual(
-        PresentacionProducto presentacion)
-    {
-        /*
-         * Este método NO resuelve el precio comercial.
-         *
-         * Solamente intenta evitar que el selector muestre
-         * $0.00 cuando el catálogo ya trae algún precio
-         * activo.
-         *
-         * No buscamos ningún nombre de tipo:
-         *
-         * MENUDEO
-         * MAYOREO
-         * DISTRIBUIDOR
-         * etc.
-         *
-         * Tampoco asumimos una jerarquía.
-         */
-
-
-        var precio =
-            presentacion.Precios?
-                .Where(p =>
-                    p.Estatus != 3
-                    &&
-                    p.Precio > 0)
-                .OrderByDescending(
-                    p => p.FechaInicio)
-                .FirstOrDefault();
-
-
-        return precio?.Precio
-               ?? 0m;
-    }
 }
 
 
@@ -265,6 +250,17 @@ public partial class PresentacionVentaItem : ObservableObject
      */
     public decimal Precio { get; set; }
 
+    /// <summary>Tipo de precio con el que entra (MENUDEO, el predeterminado…).</summary>
+    public string TipoPrecio { get; set; }
+        = string.Empty;
+
+    /// <summary>«Otros: Mayoreo $3,350.00 · Bodegas $2,703.20» (vacío si no hay).</summary>
+    public string TextoOtrosPrecios { get; set; }
+        = string.Empty;
+
+    public bool TieneOtrosPrecios =>
+        TextoOtrosPrecios.Length > 0;
+
 
     /*
      * Se conserva para no romper los bindings actuales.
@@ -289,6 +285,8 @@ public partial class PresentacionVentaItem : ObservableObject
 
     public string TextoPrecio =>
         Precio > 0
-            ? $"Desde ${Precio:N2}"
+            ? string.IsNullOrWhiteSpace(TipoPrecio)
+                ? $"${Precio:N2}"
+                : $"${Precio:N2} · {PrecioAplicable.NombreTipo(TipoPrecio)}"
             : "Precio al agregar";
 }

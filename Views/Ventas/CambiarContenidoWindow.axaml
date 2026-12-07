@@ -1,0 +1,85 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="NovaCoreESDM.Views.Ventas.CambiarContenidoWindow"
+        Title="Cambiar contenido"
+        Icon="/Assets/Brand/esdm-app-icon.ico"
+        Width="440"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        ShowInTaskbar="False"
+        Background="White">
+
+    <StackPanel Margin="28,24" Spacing="14">
+
+        <StackPanel Spacing="4">
+            <TextBlock Text="CAMBIAR CONTENIDO"
+                       Foreground="#16A34A"
+                       FontSize="11"
+                       FontWeight="Bold"
+                       LetterSpacing="1.4"/>
+            <TextBlock x:Name="ProductoTextBlock"
+                       Foreground="#0F172A"
+                       FontSize="18"
+                       FontWeight="Bold"
+                       TextWrapping="Wrap"/>
+            <TextBlock x:Name="DescripcionTextBlock"
+                       Foreground="#64748B"
+                       FontSize="13"
+                       TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+            <TextBox x:Name="ContenidoTextBox"
+                     Height="48"
+                     FontSize="20"
+                     FontWeight="SemiBold"
+                     VerticalContentAlignment="Center"
+                     Watermark="Ej. 8"/>
+            <TextBlock x:Name="UnidadTextBlock"
+                       Grid.Column="1"
+                       Foreground="#334155"
+                       FontSize="18"
+                       FontWeight="Bold"
+                       VerticalAlignment="Center"/>
+        </Grid>
+
+        <TextBlock x:Name="PrecioTextBlock"
+                   Foreground="#0B6B33"
+                   FontSize="13"
+                   FontWeight="SemiBold"
+                   TextWrapping="Wrap"/>
+
+        <TextBlock x:Name="ErrorTextBlock"
+                   Foreground="#B91C1C"
+                   FontSize="13"
+                   TextWrapping="Wrap"
+                   IsVisible="False"/>
+
+        <TextBlock Text="Solo cambia en esta venta; el catálogo del producto no se modifica. Queda registrado quién lo cambió."
+                   Foreground="#94A3B8"
+                   FontSize="11"
+                   TextWrapping="Wrap"/>
+
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10" Margin="0,6,0,0">
+            <Button x:Name="CatalogoButton"
+                    Content="Como en catálogo"
+                    Padding="12,8"
+                    Click="Catalogo_Click"/>
+            <Button Grid.Column="2"
+                    Content="Cancelar"
+                    Padding="16,8"
+                    IsCancel="True"
+                    Click="Cancelar_Click"/>
+            <Button Grid.Column="3"
+                    Content="Guardar"
+                    Padding="18,8"
+                    IsDefault="True"
+                    Background="#16A34A"
+                    Foreground="White"
+                    FontWeight="Bold"
+                    Click="Aceptar_Click"/>
+        </Grid>
+
+    </StackPanel>
+</Window>

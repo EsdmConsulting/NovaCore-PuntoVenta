@@ -782,6 +782,29 @@ public async Task<ActualizarCantidadVentaResponse>
         });
 
 
+// =========================================================
+// CAMBIAR CUÁNTO CONTIENE EL RENGLÓN (solo esta venta)
+// =========================================================
+//
+// PUT con solo factor_conversion: el servidor ajusta el precio en
+// proporción, vuelve a apartar y deja registro (sin contraseña).
+// 422 en la presentación base o valor inválido; 409 en promoción.
+// =========================================================
+
+public async Task<ActualizarCantidadVentaResponse>
+    CambiarContenidoAsync(
+        int idVenta,
+        int idDetalle,
+        decimal factorConversion) =>
+    await ActualizarDetalleAsync(
+        idVenta,
+        idDetalle,
+        new CambiarContenidoVentaRequest
+        {
+            FactorConversion = factorConversion
+        });
+
+
 private async Task<ActualizarCantidadVentaResponse>
     ActualizarDetalleAsync<TRequest>(
         int idVenta,

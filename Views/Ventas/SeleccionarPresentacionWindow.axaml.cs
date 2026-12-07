@@ -22,7 +22,8 @@ public partial class SeleccionarPresentacionWindow : Window
     public SeleccionarPresentacionWindow(
         ProductoCatalogo producto,
         string unidadCodigo,
-        int idPresentacionActual = 0)
+        int idPresentacionActual = 0,
+        string? tipoPrecioRenglon = null)
     {
         AvaloniaXamlLoader.Load(this);
 
@@ -30,7 +31,8 @@ public partial class SeleccionarPresentacionWindow : Window
             new SeleccionarPresentacionViewModel(
                 producto,
                 unidadCodigo,
-                idPresentacionActual);
+                idPresentacionActual,
+                tipoPrecioRenglon);
 
         if (idPresentacionActual > 0)
         {

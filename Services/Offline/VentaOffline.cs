@@ -129,6 +129,13 @@ public sealed class LineaVentaOffline
     public string Categoria { get; set; } = string.Empty;
     public decimal Cantidad { get; set; }
     public decimal FactorConversion { get; set; } = 1m;
+
+    /// <summary>El cajero cambió cuánto contiene (el servidor usa FactorConversion).</summary>
+    public bool FactorModificado { get; set; }
+
+    /// <summary>«8 KG» para el ticket cuando FactorModificado.</summary>
+    public string TextoContenido { get; set; } = string.Empty;
+
     public decimal PrecioUnitario { get; set; }
     public string TipoPrecio { get; set; } = "MENUDEO";
 

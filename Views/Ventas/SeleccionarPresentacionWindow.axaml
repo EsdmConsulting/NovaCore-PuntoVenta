@@ -244,6 +244,15 @@
                                                FontSize="11"
                                                HorizontalAlignment="Right"/>
 
+                                    <TextBlock Text="{Binding TextoOtrosPrecios}"
+                                               IsVisible="{Binding TieneOtrosPrecios}"
+                                               Foreground="#94A3B8"
+                                               FontSize="11"
+                                               MaxWidth="320"
+                                               TextWrapping="Wrap"
+                                               TextAlignment="Right"
+                                               HorizontalAlignment="Right"/>
+
                                 </StackPanel>
 
                             </Grid>

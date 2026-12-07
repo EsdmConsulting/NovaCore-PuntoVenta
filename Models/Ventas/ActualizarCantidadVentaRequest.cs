@@ -156,6 +156,18 @@ public class CambiarPresentacionVentaRequest
 }
 
 
+/// <summary>
+/// PUT productos/{detalle} para cambiar cuánto contiene el renglón (Caja de
+/// 8 KG en vez de 10), solo en esta venta y sin contraseña. Va SIN
+/// tipo_precio: con él, el servidor lo toma como cambio de precio.
+/// </summary>
+public class CambiarContenidoVentaRequest
+{
+    [JsonPropertyName("factor_conversion")]
+    public decimal FactorConversion { get; set; }
+}
+
+
 // =============================================================
 // RESPONSE
 // =============================================================
@@ -194,6 +206,26 @@ public class ActualizarCantidadVentaData
 
     [JsonPropertyName("inventario")]
     public InventarioCantidadActualizado? Inventario { get; set; }
+
+    /// <summary>Solo al cambiar el contenido del renglón (factor_conversion).</summary>
+    [JsonPropertyName("contenido")]
+    public ContenidoLineaActualizado? Contenido { get; set; }
+}
+
+
+public class ContenidoLineaActualizado
+{
+    [JsonPropertyName("factor_linea")]
+    public decimal FactorLinea { get; set; }
+
+    [JsonPropertyName("factor_catalogo")]
+    public decimal FactorCatalogo { get; set; }
+
+    [JsonPropertyName("modificado")]
+    public bool Modificado { get; set; }
+
+    [JsonPropertyName("cambio_registrado")]
+    public bool CambioRegistrado { get; set; }
 }
 
 

@@ -47,6 +47,13 @@ public partial class Producto : ObservableObject
     /// El renglón cambió de presentación (misma línea, otro empaque):
     /// actualiza los datos y avisa a la pantalla.
     /// </summary>
+    /// <summary>Cuánto contiene el renglón (solo esta venta; el catálogo no cambia).</summary>
+    public void CambiarContenido(decimal factorConversion)
+    {
+        FactorConversion = factorConversion > 0 ? factorConversion : 1m;
+        OnPropertyChanged(nameof(FactorConversion));
+    }
+
     public void CambiarPresentacion(
         int idPresentacion,
         string nombrePresentacion,

@@ -181,7 +181,75 @@ public partial class DetalleVenta : ObservableObject
          * siempre MENUDEO.
          */
         PrecioUnitario = producto.Precio;
+
+        // Contenido del renglón (Caja de 8 KG en vez de 10): la pantalla
+        // se entera cuando cambia el factor o la presentación.
+        Producto.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(Producto.FactorConversion) or nameof(Producto.NombrePresentacion))
+                NotificarContenido();
+        };
     }
+
+
+    // =========================================================
+    // CONTENIDO DEL RENGLÓN (factor solo para esta venta)
+    // =========================================================
+    //
+    // Caja, Bulto, etc.: el cajero puede cambiar cuánto contiene SOLO
+    // en este renglón (sin contraseña; el servidor deja registro). El
+    // catálogo no cambia. Producto.FactorConversion es el del renglón.
+    // =========================================================
+
+    /// <summary>Factor de la presentación en el catálogo (0 = no se conoce).</summary>
+    [ObservableProperty]
+    private decimal _factorCatalogo;
+
+    /// <summary>Unidad de la presentación base (KG, PZA…) para «Contiene: 10 KG».</summary>
+    [ObservableProperty]
+    private string _unidadBase = string.Empty;
+
+    /// <summary>La base siempre contiene 1: no se puede cambiar.</summary>
+    [ObservableProperty]
+    private bool _esPresentacionBase = true;
+
+    /// <summary>El renglón contiene distinto a lo que dice el catálogo.</summary>
+    public bool ContenidoModificado =>
+        FactorCatalogo > 0m && Producto.FactorConversion != FactorCatalogo;
+
+    /// <summary>Se muestra «Contiene: …» (presentaciones que no son la base).</summary>
+    public bool MuestraContenido =>
+        !EsPresentacionBase && FactorCatalogo > 0m;
+
+    public bool PuedeCambiarContenido =>
+        MuestraContenido && !EstaSincronizando && !EsPromocion;
+
+    public string TextoContenido =>
+        $"Contiene: {FormatoContenido(Producto.FactorConversion)}";
+
+    /// <summary>«Caja (8 KG)» cuando el contenido no es el del catálogo.</summary>
+    public string TextoPresentacion =>
+        ContenidoModificado
+            ? $"{Producto.NombrePresentacion} ({FormatoContenido(Producto.FactorConversion)})"
+            : Producto.NombrePresentacion;
+
+    public string FormatoContenido(decimal factor) =>
+        $"{factor.ToString("0.###", System.Globalization.CultureInfo.CurrentCulture)} {UnidadBase}".Trim();
+
+    public void NotificarContenido()
+    {
+        OnPropertyChanged(nameof(ContenidoModificado));
+        OnPropertyChanged(nameof(MuestraContenido));
+        OnPropertyChanged(nameof(PuedeCambiarContenido));
+        OnPropertyChanged(nameof(TextoContenido));
+        OnPropertyChanged(nameof(TextoPresentacion));
+    }
+
+    partial void OnFactorCatalogoChanged(decimal value) => NotificarContenido();
+
+    partial void OnUnidadBaseChanged(string value) => NotificarContenido();
+
+    partial void OnEsPresentacionBaseChanged(bool value) => NotificarContenido();
 
 
     // =========================================================
@@ -349,6 +417,9 @@ public partial class DetalleVenta : ObservableObject
             nameof(PuedeCambiarPresentacion));
 
         OnPropertyChanged(
+            nameof(PuedeCambiarContenido));
+
+        OnPropertyChanged(
             nameof(PuedeRegalar));
     }
 
@@ -391,6 +462,9 @@ public partial class DetalleVenta : ObservableObject
 
         OnPropertyChanged(
             nameof(PuedeCambiarPresentacion));
+
+        OnPropertyChanged(
+            nameof(PuedeCambiarContenido));
 
         OnPropertyChanged(
             nameof(PuedeRegalar));

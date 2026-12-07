@@ -3613,7 +3613,7 @@ public async Task<bool> FinalizarVentaAsync()
                             // CHG-0005: la pieza de promoción se identifica en el ticket.
                             Presentacion =
                                 !detalle.EsPromocion
-                                    ? detalle.Producto.NombrePresentacion
+                                    ? detalle.TextoPresentacion
                                     : !string.IsNullOrWhiteSpace(detalle.PromocionNombre)
                                         ? $"{detalle.Producto.NombrePresentacion} - PROMO {detalle.PromocionNombre}"
                                         : detalle.PrecioUnitario <= 0m

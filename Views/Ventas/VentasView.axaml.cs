@@ -132,6 +132,9 @@ public partial class VentasView : UserControl
                 _viewModel.SolicitarCambioPresentacion -=
                     OnSolicitarCambioPresentacion;
 
+                _viewModel.SolicitarCambioContenido -=
+                    OnSolicitarCambioContenido;
+
                 _viewModel.SolicitarEditarCantidad -=
                     OnSolicitarEditarCantidad;
 
@@ -178,6 +181,9 @@ public partial class VentasView : UserControl
 
             _viewModel.SolicitarCambioPresentacion +=
                 OnSolicitarCambioPresentacion;
+
+            _viewModel.SolicitarCambioContenido +=
+                OnSolicitarCambioContenido;
 
             _viewModel.SolicitarEditarCantidad +=
                 OnSolicitarEditarCantidad;
@@ -420,6 +426,35 @@ public partial class VentasView : UserControl
     // CAMBIAR PRESENTACIÓN DE UN RENGLÓN
     // =========================================================
 
+    // CUÁNTO CONTIENE EL RENGLÓN (Caja de 8 KG en vez de 10)
+    private async void OnSolicitarCambioContenido(DetalleVenta detalle)
+    {
+        if (_viewModel is null ||
+            TopLevel.GetTopLevel(this) is not Window parentWindow)
+            return;
+
+        try
+        {
+            var ventana = new CambiarContenidoWindow(
+                detalle.Producto.Nombre,
+                detalle.Producto.NombrePresentacion,
+                detalle.Producto.FactorConversion,
+                detalle.FactorCatalogo,
+                detalle.UnidadBase,
+                detalle.PrecioUnitario);
+
+            var aceptado = await ventana.ShowDialog<bool>(parentWindow);
+
+            if (aceptado)
+                await _viewModel.CambiarContenidoRenglonAsync(detalle, ventana.ContenidoSeleccionado);
+        }
+        catch (Exception ex)
+        {
+            _viewModel.MensajeError = $"No fue posible cambiar el contenido: {ex.Message}";
+        }
+    }
+
+
     private async void OnSolicitarCambioPresentacion(
         DetalleVenta detalle,
         ProductoCatalogo producto)
@@ -440,7 +475,11 @@ public partial class VentasView : UserControl
                 new SeleccionarPresentacionWindow(
                     producto,
                     configuracion?.UnidadCodigo ?? string.Empty,
-                    detalle.Producto.IdPresentacion);
+                    detalle.Producto.IdPresentacion,
+                    // Al cambiar se conserva el tipo del renglón (o MENUDEO).
+                    string.IsNullOrWhiteSpace(detalle.TipoPrecioAplicado)
+                        ? "MENUDEO"
+                        : detalle.TipoPrecioAplicado);
 
             var resultado =
                 await selector.ShowDialog<bool>(parentWindow);

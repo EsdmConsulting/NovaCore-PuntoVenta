@@ -64,6 +64,8 @@ public partial class VentasViewModel
         detalle.TieneVariasPresentaciones =
             producto?.Presentaciones is { } presentaciones &&
             presentaciones.Count(p => p is not null && p.Estatus == 1) > 1;
+
+        MarcarContenidoCatalogo(detalle);
     }
 
 
@@ -167,6 +169,8 @@ public partial class VentasViewModel
 
             detalle.UnidadMedida = presentacion.UnidadMedida;
 
+            MarcarContenidoCatalogo(detalle);
+
             AplicarActualizacionDetalle(detalle, resultado);
         }
         catch (Exception ex)
@@ -263,6 +267,8 @@ public partial class VentasViewModel
         detalle.PrecioAutomatico = true;
         detalle.TipoPrecioAplicado = tipo;
         detalle.IdPrecioAplicado = null;
+
+        MarcarContenidoCatalogo(detalle);
 
         ActualizarLimiteLocal(detalle);
         GuardarBorradorLocal();

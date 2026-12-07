@@ -464,6 +464,8 @@ public static class VentasPendientesService
                 id_presentacion = l.IdPresentacion,
                 cantidad_comercial = l.Cantidad,
                 factor_conversion = l.FactorConversion,
+                // Sin la bandera, el servidor usa el factor del catálogo.
+                factor_modificado = l.FactorModificado,
                 precio_unitario = l.PrecioUnitario,
                 tipo_precio = l.TipoPrecio,
                 descripcion_snapshot = $"{l.Nombre} - {l.NombrePresentacion}"

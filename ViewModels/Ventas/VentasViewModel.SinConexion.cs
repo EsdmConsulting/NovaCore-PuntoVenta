@@ -301,6 +301,8 @@ public partial class VentasViewModel
                 Categoria = d.Producto.Categoria,
                 Cantidad = d.Cantidad,
                 FactorConversion = d.Producto.FactorConversion,
+                FactorModificado = d.ContenidoModificado,
+                TextoContenido = d.ContenidoModificado ? d.FormatoContenido(d.Producto.FactorConversion) : string.Empty,
                 PrecioUnitario = d.PrecioUnitario,
                 TipoPrecio = string.IsNullOrWhiteSpace(d.TipoPrecioAplicado) ? "MENUDEO" : d.TipoPrecioAplicado!
             })
@@ -505,6 +507,21 @@ public partial class VentasViewModel
                         DescuentoPorcentaje = 0,
                         DescripcionSnapshot = $"{linea.Nombre} - {linea.NombrePresentacion}"
                     });
+
+                // Caja que traía otro contenido: el servidor la agrega con el
+                // del catálogo y aquí se le pone el capturado (precio en proporción).
+                if (agregado.Res == 1 && agregado.Data is not null && linea.FactorModificado)
+                {
+                    var contenido = await _ventasService.CambiarContenidoAsync(
+                        idServidor,
+                        agregado.Data.IdDetalle,
+                        linea.FactorConversion);
+
+                    if (contenido.Res == 1)
+                        continue;
+
+                    agregado = new AgregarProductoVentaResponse { Res = 0, Msg = contenido.Msg };
+                }
 
                 if (agregado.Res == 1 && agregado.Data is not null)
                     continue;
@@ -1160,7 +1177,9 @@ public partial class VentasViewModel
             {
                 Producto = l.Nombre,
                 Presentacion = !string.Equals(l.TipoPrecio, DetalleVenta.TipoPrecioPromocion, StringComparison.OrdinalIgnoreCase)
-                    ? l.NombrePresentacion
+                    ? (l.FactorModificado && !string.IsNullOrWhiteSpace(l.TextoContenido)
+                        ? $"{l.NombrePresentacion} ({l.TextoContenido})"
+                        : l.NombrePresentacion)
                     : l.PrecioUnitario <= 0m
                         ? $"{l.NombrePresentacion} - PROMOCION (GRATIS)"
                         : $"{l.NombrePresentacion} - PROMOCION",
