@@ -24,6 +24,9 @@ public class TerminalConfiguration
     public string? NumeroTerminal { get; set; }
 
     public string SerieTicket { get; set; } = string.Empty;
+
+    /// <summary>La caja solo vende (se actualiza con internet desde api/pos/cajas).</summary>
+    public bool SoloVende { get; set; }
     
     public int? IdTurnoActivo { get; set; }
 }

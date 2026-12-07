@@ -186,6 +186,108 @@ public class TicketVentaService
 
 
     // =========================================================
+    // PASE A CAJA (caja que solo vende)
+    // =========================================================
+
+    public sealed class DatosPase
+    {
+        public string NumeroPase { get; set; } = string.Empty;
+        public string CodigoPase { get; set; } = string.Empty;
+        public string CajaDestino { get; set; } = string.Empty;
+        public string CajaOrigen { get; set; } = string.Empty;
+        public string Vendedor { get; set; } = string.Empty;
+        public string Cliente { get; set; } = string.Empty;
+        public decimal Total { get; set; }
+        public DateTime Fecha { get; set; } = DateTime.Now;
+        public List<TicketVentaDetalle> Productos { get; set; } = new();
+    }
+
+
+    /// <summary>
+    /// Lo que se lleva el cliente para pagar en otra caja: número grande,
+    /// caja donde paga, total y código de barras (se escanea en la caja que
+    /// cobra). No es un ticket de venta.
+    /// </summary>
+    public async Task<bool> ImprimirPaseAsync(DatosPase d)
+    {
+        var formato = _formatoService.Obtener();
+        var ancho = formato.AnchoCaracteres;
+        var bytes = new List<byte>();
+
+        bytes.AddRange(new byte[] { 0x1B, 0x40 });
+
+        Centrar(bytes);
+        Negrita(bytes, true);
+        foreach (var linea in formato.Encabezado)
+            AgregarTexto(bytes, linea + "\n");
+        Negrita(bytes, false);
+
+        AgregarTexto(bytes, "\nPASE A CAJA\n");
+
+        // Número del pase en tamaño 3x.
+        bytes.AddRange(new byte[] { 0x1D, 0x21, 0x22 });
+        Negrita(bytes, true);
+        AgregarTexto(bytes, $"{d.NumeroPase}\n");
+        Negrita(bytes, false);
+        bytes.AddRange(new byte[] { 0x1D, 0x21, 0x00 });
+
+        // Caja donde paga y total, en doble tamaño.
+        bytes.AddRange(new byte[] { 0x1D, 0x21, 0x11 });
+        AgregarTexto(bytes, $"PAGUE EN {d.CajaDestino}\n");
+        AgregarTexto(bytes, $"${d.Total:N2}\n");
+        bytes.AddRange(new byte[] { 0x1D, 0x21, 0x00 });
+
+        // Código de barras CODE128 con el texto abajo.
+        if (!string.IsNullOrWhiteSpace(d.CodigoPase))
+        {
+            var datos = System.Text.Encoding.ASCII.GetBytes("{B" + d.CodigoPase.Trim().ToUpperInvariant());
+
+            AgregarTexto(bytes, "\n");
+            bytes.AddRange(new byte[] { 0x1D, 0x68, 80 });   // alto
+            bytes.AddRange(new byte[] { 0x1D, 0x77, 2 });    // ancho del módulo
+            bytes.AddRange(new byte[] { 0x1D, 0x48, 2 });    // texto debajo
+            bytes.AddRange(new byte[] { 0x1D, 0x6B, 73, (byte)datos.Length });
+            bytes.AddRange(datos);
+            AgregarTexto(bytes, "\n");
+        }
+
+        Izquierda(bytes);
+        Separador(bytes, ancho);
+        AgregarTexto(bytes, AlinearDosColumnas("Fecha:", d.Fecha.ToString("dd/MM/yyyy HH:mm"), ancho));
+        AgregarTexto(bytes, AlinearDosColumnas("Vendio:", $"{d.CajaOrigen}", ancho));
+        if (!string.IsNullOrWhiteSpace(d.Vendedor))
+            AgregarTexto(bytes, AlinearDosColumnas("Atendio:", d.Vendedor, ancho));
+        if (!string.IsNullOrWhiteSpace(d.Cliente))
+            AgregarTexto(bytes, AlinearDosColumnas("Cliente:", d.Cliente, ancho));
+        Separador(bytes, ancho);
+
+        foreach (var producto in d.Productos)
+        {
+            var cantidad = producto.Cantidad == decimal.Truncate(producto.Cantidad)
+                ? producto.Cantidad.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
+                : producto.Cantidad.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture);
+
+            AgregarTexto(bytes, AlinearDosColumnas($"{cantidad} {producto.Producto}", $"${producto.Importe:N2}", ancho));
+        }
+
+        SeparadorDoble(bytes, ancho);
+        Negrita(bytes, true);
+        AgregarTexto(bytes, AlinearDosColumnas("TOTAL A PAGAR:", $"${d.Total:N2}", ancho));
+        Negrita(bytes, false);
+
+        Centrar(bytes);
+        AgregarTexto(bytes, "\nEste pase NO es comprobante de pago.\nPresentelo en la caja indicada.\n");
+
+        AgregarTexto(bytes, new string('\n', Math.Max(0, formato.LineasEnBlancoAlFinal)));
+
+        if (formato.CortarPapel)
+            bytes.AddRange(new byte[] { 0x1D, 0x56, 0x01 });
+
+        return await _printerService.ImprimirAsync(bytes.ToArray(), $"Pase {d.NumeroPase}");
+    }
+
+
+    // =========================================================
     // COMPROBANTE DE DEVOLUCIÓN (CHG-0006)
     // =========================================================
 

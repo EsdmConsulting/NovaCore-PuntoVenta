@@ -1,0 +1,209 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="NovaCoreESDM.Views.CobroTickets.CancelarTicketEnviadoWindow"
+        Title="Cancelar ticket"
+        Icon="/Assets/Brand/esdm-app-icon.ico"
+        Width="500"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        ShowInTaskbar="False"
+        Background="#F4F6F8">
+
+    <Window.Styles>
+        <Style Selector="ToggleButton.motivo">
+            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="Margin" Value="0,0,8,8"/>
+            <Setter Property="CornerRadius" Value="999"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="ToggleButton.motivo:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#FFF5F5"/>
+            <Setter Property="BorderBrush" Value="#F5C2C2"/>
+            <Setter Property="Foreground" Value="#A3141E"/>
+        </Style>
+        <Style Selector="ToggleButton.motivo:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#FEE2E2"/>
+            <Setter Property="BorderBrush" Value="#DC2626"/>
+            <Setter Property="Foreground" Value="#991B1B"/>
+        </Style>
+
+        <Style Selector="Button.secundario">
+            <Setter Property="Height" Value="50"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.peligro">
+            <Setter Property="Height" Value="50"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Background" Value="#DC2626"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.peligro:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#B91C1C"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+    </Window.Styles>
+
+    <StackPanel>
+
+        <!-- Encabezado -->
+        <Border Background="White"
+                BorderBrush="#EAEEF2"
+                BorderThickness="0,0,0,1"
+                Padding="26,22,26,18">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                <Border Width="54" Height="54"
+                        CornerRadius="16"
+                        Background="#FEE2E2"
+                        VerticalAlignment="Center">
+                    <PathIcon Width="24" Height="24"
+                              Foreground="#DC2626"
+                              Data="M22 10V6c0-1.11-.9-2-2-2H4c-1.1 0-1.99.89-1.99 2v4c1.1 0 1.99.9 1.99 2s-.89 2-2 2v4c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2v-4c-1.1 0-2-.9-2-2s.9-2 2-2zm-2-1.46c-1.19.69-2 1.99-2 3.46s.81 2.77 2 3.46V18H4v-2.54c1.19-.69 2-1.99 2-3.46 0-1.48-.8-2.77-1.99-3.46L4 6h16v2.54z"/>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                    <TextBlock Text="CANCELAR TICKET ENVIADO"
+                               Foreground="#B91C1C"
+                               FontSize="11"
+                               FontWeight="Bold"
+                               LetterSpacing="1.4"/>
+                    <TextBlock Text="¿Por qué se cancela?"
+                               Foreground="#0F172A"
+                               FontSize="18"
+                               FontWeight="Bold"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <StackPanel Margin="26,18,26,22" Spacing="16">
+
+            <!-- Resumen del ticket -->
+            <Border Background="White"
+                    BorderBrush="#E6EAEE"
+                    BorderThickness="1"
+                    CornerRadius="16"
+                    Padding="14,12">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                    <Border Width="64" Height="52"
+                            CornerRadius="12"
+                            Background="#EAF7EF">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="PASE"
+                                       Foreground="#0B6B33"
+                                       FontSize="9"
+                                       FontWeight="Bold"
+                                       LetterSpacing="1.2"
+                                       HorizontalAlignment="Center"/>
+                            <TextBlock x:Name="PaseTextBlock"
+                                       Foreground="#0B6B33"
+                                       FontSize="20"
+                                       FontWeight="Bold"
+                                       HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                        <TextBlock x:Name="ClienteTextBlock"
+                                   Foreground="#0F172A"
+                                   FontSize="14"
+                                   FontWeight="Bold"
+                                   TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="DetalleTextBlock"
+                                   Foreground="#64748B"
+                                   FontSize="12"
+                                   TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                    <TextBlock x:Name="TotalTextBlock"
+                               Grid.Column="2"
+                               Foreground="#0F172A"
+                               FontSize="20"
+                               FontWeight="Bold"
+                               VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+
+            <!-- Motivos rápidos -->
+            <StackPanel Spacing="8">
+                <TextBlock Text="Motivo"
+                           Foreground="#334155"
+                           FontSize="13"
+                           FontWeight="SemiBold"/>
+                <WrapPanel x:Name="MotivosPanel">
+                    <ToggleButton Classes="motivo" Content="El cliente no pasó a pagar" Click="Motivo_Click"/>
+                    <ToggleButton Classes="motivo" Content="El cliente ya no lo quiso" Click="Motivo_Click"/>
+                    <ToggleButton Classes="motivo" Content="Error al capturar la venta" Click="Motivo_Click"/>
+                    <ToggleButton Classes="motivo" Content="Se volverá a vender" Click="Motivo_Click"/>
+                </WrapPanel>
+                <TextBox x:Name="MotivoTextBox"
+                         Height="46"
+                         FontSize="15"
+                         CornerRadius="12"
+                         VerticalContentAlignment="Center"
+                         MaxLength="200"
+                         Watermark="O escribe otro motivo"/>
+                <TextBlock x:Name="ErrorTextBlock"
+                           Text="Elige o escribe el motivo (mínimo 3 letras)."
+                           Foreground="#B91C1C"
+                           FontSize="12"
+                           IsVisible="False"/>
+            </StackPanel>
+
+            <!-- Aviso -->
+            <Border Background="#FFF7ED"
+                    BorderBrush="#FED7AA"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    Padding="12,10">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <PathIcon Width="16" Height="16"
+                              Foreground="#C2410C"
+                              VerticalAlignment="Top"
+                              Data="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>
+                    <TextBlock Grid.Column="1"
+                               Text="Se libera el inventario apartado y el ticket ya no se podrá cobrar. Queda registrado quién lo canceló y el motivo."
+                               Foreground="#9A3412"
+                               FontSize="12"
+                               TextWrapping="Wrap"/>
+                </Grid>
+            </Border>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <Button Classes="secundario"
+                        Content="No cancelar"
+                        IsCancel="True"
+                        Click="No_Click"/>
+                <Button Grid.Column="1"
+                        Classes="peligro"
+                        IsDefault="True"
+                        Click="Si_Click">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <PathIcon Width="14" Height="14"
+                                  Data="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+                        <TextBlock Text="Cancelar ticket" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </StackPanel>
+    </StackPanel>
+</Window>

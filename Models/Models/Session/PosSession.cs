@@ -47,6 +47,29 @@ public static class PosSession
         = string.Empty;
 
 
+    /// <summary>
+    /// La caja solo vende: no cobra, envía el ticket a otra caja de la
+    /// sucursal. Viene de la plataforma (api/pos/cajas, campo solo_vende).
+    /// </summary>
+    public static bool CajaSoloVende
+    {
+        get => _cajaSoloVende;
+        set
+        {
+            if (_cajaSoloVende == value)
+                return;
+
+            _cajaSoloVende = value;
+            CambioModoCaja?.Invoke();
+        }
+    }
+
+    private static bool _cajaSoloVende;
+
+    /// <summary>Cambió CajaSoloVende (la pantalla de ventas cambia COBRAR por «Enviar a cobro»).</summary>
+    public static event System.Action? CambioModoCaja;
+
+
     public static bool TieneTurnoActivo =>
         IdTurno > 0;
 
@@ -73,6 +96,7 @@ public static class PosSession
         CodigoCaja = string.Empty;
         NombreCaja = string.Empty;
         NombreBodegas = string.Empty;
+        CajaSoloVende = false;
     }
 
 

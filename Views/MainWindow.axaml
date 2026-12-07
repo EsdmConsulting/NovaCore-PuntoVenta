@@ -190,6 +190,24 @@
                         </Button>
 
 
+                        <!-- COBRO DE TICKETS (enviados por cajas que solo venden) -->
+                        <Button Classes="menuItem"
+                                Classes.active="{Binding EsCobroTickets}"
+                                IsVisible="{Binding EsCajaQueCobra}"
+                                Command="{Binding NavegarCommand}"
+                                CommandParameter="CobroTickets"
+                                ToolTip.Tip="Cobro de tickets enviados por otras cajas de la sucursal">
+                            <Grid ColumnDefinitions="Auto,*">
+                                <Border Classes="iconoMenu">
+                                    <PathIcon Data="M22 10V6c0-1.11-.9-2-2-2H4c-1.1 0-1.99.89-1.99 2v4c1.1 0 1.99.9 1.99 2s-.89 2-2 2v4c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2v-4c-1.1 0-2-.9-2-2s.9-2 2-2zm-2-1.46c-1.19.69-2 1.99-2 3.46s.81 2.77 2 3.46V18H4v-2.54c1.19-.69 2-1.99 2-3.46 0-1.48-.8-2.77-1.99-3.46L4 6h16v2.54z"/>
+                                </Border>
+                                <TextBlock Grid.Column="1"
+                                           Classes="etiqueta textoMenu"
+                                           Text="Cobro de tickets"/>
+                            </Grid>
+                        </Button>
+
+
                         <!-- PAGAR CRÉDITO (deshabilitado)
                         <Button Classes="menuItem"
                                 Classes.active="{Binding EsPagoCredito}"

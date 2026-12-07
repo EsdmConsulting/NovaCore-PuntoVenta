@@ -1,0 +1,315 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:models="using:NovaCoreESDM.Models.CobroTickets"
+        x:Class="NovaCoreESDM.Views.Ventas.EnviarCobroWindow"
+        Title="Enviar a otra caja"
+        Icon="/Assets/Brand/esdm-app-icon.ico"
+        Width="580"
+        SizeToContent="Height"
+        MaxHeight="720"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        ShowInTaskbar="False"
+        Background="#F4F6F8">
+
+    <Window.Styles>
+        <Style Selector="ListBoxItem">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        </Style>
+
+        <Style Selector="Border.cajaCobro">
+            <Setter Property="Padding" Value="14,12"/>
+            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E6EAEE"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="BorderBrush" Duration="0:0:0.12"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="ListBoxItem:pointerover Border.cajaCobro">
+            <Setter Property="BorderBrush" Value="#86D5A3"/>
+        </Style>
+        <Style Selector="ListBoxItem:selected Border.cajaCobro">
+            <Setter Property="Background" Value="#F3FBF6"/>
+            <Setter Property="BorderBrush" Value="#16A34A"/>
+            <Setter Property="BoxShadow" Value="0 0 0 4 #2216A34A"/>
+        </Style>
+
+        <!-- Palomita solo en la elegida -->
+        <Style Selector="Border.check">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+        <Style Selector="ListBoxItem:selected Border.check">
+            <Setter Property="IsVisible" Value="True"/>
+        </Style>
+
+        <Style Selector="Border.fila">
+            <Setter Property="Padding" Value="10,4"/>
+            <Setter Property="CornerRadius" Value="999"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+        </Style>
+        <Style Selector="Border.fila TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+
+        <Style Selector="Border.tecla">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Padding" Value="7,2"/>
+        </Style>
+        <Style Selector="Border.tecla TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#334155"/>
+        </Style>
+
+        <Style Selector="Button.secundario">
+            <Setter Property="Height" Value="50"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <Style Selector="Button.principal">
+            <Setter Property="Height" Value="50"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Background">
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                    <GradientStop Offset="0" Color="#22C55E"/>
+                    <GradientStop Offset="1" Color="#0E9A46"/>
+                </LinearGradientBrush>
+            </Setter>
+        </Style>
+        <Style Selector="Button.principal:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background">
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                    <GradientStop Offset="0" Color="#2BD268"/>
+                    <GradientStop Offset="1" Color="#11A84E"/>
+                </LinearGradientBrush>
+            </Setter>
+        </Style>
+        <Style Selector="Button.principal:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#CFE9D8"/>
+            <Setter Property="Foreground" Value="#F7FCF9"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <!-- Encabezado: total a cobrar en la otra caja -->
+        <Border Grid.Row="0"
+                Background="White"
+                BorderBrush="#EAEEF2"
+                BorderThickness="0,0,0,1"
+                Padding="26,22,26,18">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+                <Border Width="54" Height="54"
+                        CornerRadius="16"
+                        VerticalAlignment="Center">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                            <GradientStop Offset="0" Color="#3B82F6"/>
+                            <GradientStop Offset="1" Color="#1E4F8A"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <PathIcon Width="24" Height="24"
+                              Foreground="White"
+                              Data="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z"/>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                    <TextBlock Text="ENVIAR A OTRA CAJA"
+                               Foreground="#1E4F8A"
+                               FontSize="11"
+                               FontWeight="Bold"
+                               LetterSpacing="1.4"/>
+                    <TextBlock Text="¿En qué caja va a pagar el cliente?"
+                               Foreground="#0F172A"
+                               FontSize="18"
+                               FontWeight="Bold"/>
+                    <TextBlock x:Name="DetalleTextBlock"
+                               Foreground="#64748B"
+                               FontSize="13"
+                               TextWrapping="Wrap"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right">
+                    <TextBlock Text="TOTAL"
+                               Foreground="#94A3B8"
+                               FontSize="11"
+                               FontWeight="Bold"
+                               LetterSpacing="1.2"
+                               HorizontalAlignment="Right"/>
+                    <TextBlock x:Name="TotalTextBlock"
+                               Foreground="#0F172A"
+                               FontSize="26"
+                               FontWeight="Bold"
+                               HorizontalAlignment="Right"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Cajas con turno abierto -->
+        <ScrollViewer Grid.Row="1"
+                      MaxHeight="440"
+                      Margin="0,16,0,0"
+                      VerticalScrollBarVisibility="Auto">
+            <ListBox x:Name="CajasListBox"
+                     Background="Transparent"
+                     BorderThickness="0"
+                     Padding="22,4,22,4">
+                <ListBox.Resources>
+                    <SolidColorBrush x:Key="SystemControlHighlightListAccentLowBrush" Color="Transparent"/>
+                    <SolidColorBrush x:Key="SystemControlHighlightListAccentMediumBrush" Color="Transparent"/>
+                    <SolidColorBrush x:Key="SystemControlHighlightListAccentHighBrush" Color="Transparent"/>
+                    <SolidColorBrush x:Key="SystemControlHighlightListLowBrush" Color="Transparent"/>
+                    <SolidColorBrush x:Key="SystemControlHighlightListMediumBrush" Color="Transparent"/>
+                </ListBox.Resources>
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="models:CajaCobro">
+                        <Border Classes="cajaCobro">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+
+                                <!-- Ícono de caja con palomita -->
+                                <Panel Width="50" Height="50" VerticalAlignment="Center">
+                                    <Border CornerRadius="15">
+                                        <Border.Background>
+                                            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                                                <GradientStop Offset="0" Color="#22C55E"/>
+                                                <GradientStop Offset="1" Color="#0B8A3E"/>
+                                            </LinearGradientBrush>
+                                        </Border.Background>
+                                        <PathIcon Width="22" Height="22"
+                                                  Foreground="White"
+                                                  Data="M20 4H4v2h16V4zm1 10v-2l-1-5H4l-1 5v2h1v6h10v-6h4v6h2v-6h1zm-9 4H6v-4h6v4z"/>
+                                    </Border>
+                                    <Border Classes="check"
+                                            Width="20" Height="20"
+                                            CornerRadius="10"
+                                            Background="#0B8A3E"
+                                            BorderBrush="White"
+                                            BorderThickness="2"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Bottom"
+                                            Margin="0,0,-5,-5">
+                                        <PathIcon Width="9" Height="9"
+                                                  Foreground="White"
+                                                  Data="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+                                    </Border>
+                                </Panel>
+
+                                <!-- Caja y cajero -->
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="5">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Border Padding="8,2" CornerRadius="7" Background="#0F172A">
+                                            <TextBlock Text="{Binding Codigo}"
+                                                       Foreground="White"
+                                                       FontSize="13"
+                                                       FontWeight="Bold"/>
+                                        </Border>
+                                        <Border Padding="8,2"
+                                                CornerRadius="7"
+                                                Background="#EAF7EF"
+                                                IsVisible="{Binding EsSugerida}">
+                                            <TextBlock Text="Sugerida"
+                                                       Foreground="#0B6B33"
+                                                       FontSize="11"
+                                                       FontWeight="Bold"
+                                                       VerticalAlignment="Center"/>
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding Nombre}"
+                                               Foreground="#0F172A"
+                                               FontSize="15"
+                                               FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis"
+                                               ToolTip.Tip="{Binding Nombre}"/>
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <PathIcon Width="12" Height="12"
+                                                  Foreground="#94A3B8"
+                                                  Data="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                                        <TextBlock Text="{Binding TextoCajero}"
+                                                   Foreground="#64748B"
+                                                   FontSize="12"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <!-- Fila de la caja -->
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                    <Border Classes="fila" Background="#EAF7EF" IsVisible="{Binding FilaLibre}">
+                                        <TextBlock Text="Sin fila" Foreground="#0B6B33"/>
+                                    </Border>
+                                    <Border Classes="fila" Background="#FFF4E5" IsVisible="{Binding FilaMedia}">
+                                        <TextBlock Text="{Binding TextoPendientes}" Foreground="#9A3412"/>
+                                    </Border>
+                                    <Border Classes="fila" Background="#FEE2E2" IsVisible="{Binding FilaLarga}">
+                                        <TextBlock Text="{Binding TextoPendientes}" Foreground="#B91C1C"/>
+                                    </Border>
+                                </StackPanel>
+
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </ScrollViewer>
+
+        <!-- Pie -->
+        <StackPanel Grid.Row="2" Margin="26,6,26,22" Spacing="12">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
+                <Border Classes="tecla"><TextBlock Text="↑ ↓"/></Border>
+                <TextBlock Text="Elegir caja" Foreground="#64748B" FontSize="12" VerticalAlignment="Center"/>
+                <Border Classes="tecla" Margin="10,0,0,0"><TextBlock Text="Enter"/></Border>
+                <TextBlock Text="Enviar" Foreground="#64748B" FontSize="12" VerticalAlignment="Center"/>
+                <Border Classes="tecla" Margin="10,0,0,0"><TextBlock Text="Esc"/></Border>
+                <TextBlock Text="Cancelar" Foreground="#64748B" FontSize="12" VerticalAlignment="Center"/>
+            </StackPanel>
+            <Grid ColumnDefinitions="*,2*" ColumnSpacing="10">
+                <Button Classes="secundario"
+                        Content="Cancelar"
+                        IsCancel="True"
+                        Click="Cancelar_Click"/>
+                <Button x:Name="EnviarButton"
+                        Grid.Column="1"
+                        Classes="principal"
+                        IsDefault="True"
+                        IsEnabled="False"
+                        Click="Enviar_Click">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <PathIcon Width="16" Height="16"
+                                  Data="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/>
+                        <TextBlock x:Name="EnviarTextBlock"
+                                   Text="Enviar e imprimir pase"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </StackPanel>
+    </Grid>
+</Window>

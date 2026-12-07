@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Threading.Tasks;
 
@@ -295,6 +296,46 @@ public partial class CortesView
                 "Finaliza o elimina la venta antes de realizar el corte.");
 
             return;
+        }
+
+
+        // ========================================================
+        // TICKETS DE OTRAS CAJAS SIN COBRAR (solo aviso)
+        // ========================================================
+        //
+        // Siguen ligados a esta caja: el siguiente turno los ve en
+        // «Cobro de tickets».
+        // ========================================================
+
+        if (!NovaCoreESDM.Models.Session.PosSession.CajaSoloVende)
+        {
+            var cobroTickets =
+                new NovaCoreESDM.Services.CobroTickets.CobroTicketsService();
+
+            var enviadas =
+                await cobroTickets.ObtenerEnviadasAsync();
+
+            // Los que quedaron a medio cobrar (sin pagos) regresan a la
+            // lista, para que no se queden en el turno que se cierra.
+            if (enviadas.Ok && enviadas.Data is { } lista)
+            {
+                foreach (var ticket in lista.Where(t => t.EnCobro))
+                    await cobroTickets.DevolverAsync(ticket.IdVenta);
+            }
+
+            var pendientes = enviadas.Ok ? enviadas.Data?.Count ?? 0 : 0;
+
+            if (pendientes > 0)
+            {
+                await MostrarAvisoAsync(
+                    owner,
+                    "Tickets sin cobrar",
+                    (pendientes == 1
+                        ? "Queda 1 ticket enviado por otra caja sin cobrar.\n\n"
+                        : $"Quedan {pendientes} tickets enviados por otras cajas sin cobrar.\n\n") +
+                    "Siguen en esta caja para el siguiente turno («Cobro de tickets»). " +
+                    "Si los clientes ya se fueron, cancélalos ahí para liberar el inventario.");
+            }
         }
 
 

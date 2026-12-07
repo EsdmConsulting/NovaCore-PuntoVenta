@@ -53,6 +53,10 @@ public class Caja
     [JsonPropertyName("estatus")]
     public int Estatus { get; set; }
 
+    /// <summary>La caja solo vende: envía el ticket a otra caja de la sucursal para cobrarlo.</summary>
+    [JsonPropertyName("solo_vende")]
+    public bool SoloVende { get; set; }
+
     [JsonPropertyName("en_uso")]
     public bool EnUso { get; set; }
 

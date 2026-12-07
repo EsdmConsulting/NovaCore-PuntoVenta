@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -10,32 +13,47 @@ using CajaModel = NovaCoreESDM.Models.Caja.Caja;
 
 namespace NovaCoreESDM.ViewModels.Caja;
 
+/// <summary>
+/// Asignar una caja a este equipo en dos pasos: primero la sucursal
+/// (unidad operativa) y después sus cajas. En los dos hay buscador:
+/// «BODEGA PUN» deja lo que tenga BODEGA y PUN (sin importar acentos ni
+/// mayúsculas). Con una sola sucursal se pasa directo a sus cajas.
+/// </summary>
 public partial class SeleccionarCajaViewModel : ViewModelBase
 {
     private readonly CajasService _cajasService;
 
+    /// <summary>Todas las cajas que mandó el servidor.</summary>
+    private List<CajaModel> _todas = new();
+
+    /// <summary>Sucursales que se ven (ya filtradas por la búsqueda).</summary>
+    public ObservableCollection<UnidadCajas> Unidades { get; } = new();
+
+    /// <summary>Cajas de la sucursal elegida que se ven (ya filtradas).</summary>
     public ObservableCollection<CajaModel> Cajas { get; } = new();
 
 
     // =====================================================
-    // CAJA SELECCIONADA
+    // SELECCIÓN
     // =====================================================
+
+    [ObservableProperty]
+    private UnidadCajas? _unidadSeleccionada;
 
     [ObservableProperty]
     private CajaModel? _cajaSeleccionada;
 
+    /// <summary>Texto del buscador (sucursales en el paso 1, cajas en el 2).</summary>
+    [ObservableProperty]
+    private string _textoBusqueda = string.Empty;
+
 
     // =====================================================
-    // MENSAJES
+    // MENSAJES Y CARGA
     // =====================================================
 
     [ObservableProperty]
     private string _mensajeError = string.Empty;
-
-
-    // =====================================================
-    // ESTADO DE CARGA
-    // =====================================================
 
     [ObservableProperty]
     private bool _estaCargando;
@@ -45,19 +63,49 @@ public partial class SeleccionarCajaViewModel : ViewModelBase
     // PROPIEDADES CALCULADAS
     // =====================================================
 
+    /// <summary>Paso 2: ya se eligió la sucursal.</summary>
+    public bool EnPasoCajas => UnidadSeleccionada is not null;
+
+    public bool EnPasoUnidades => !EnPasoCajas;
+
+    /// <summary>«← Sucursales» solo si hay de dónde escoger.</summary>
+    public bool PuedeVolver => EnPasoCajas && TotalUnidades > 1;
+
+    public int TotalUnidades { get; private set; }
+
+    public string Titulo =>
+        EnPasoCajas ? "Selecciona una caja" : "Selecciona una sucursal";
+
+    public string Subtitulo =>
+        EnPasoCajas
+            ? $"{UnidadSeleccionada!.Nombre} · elige una caja disponible para este equipo."
+            : "Elige la sucursal (unidad operativa) donde está este equipo.";
+
+    public string TextoConteo =>
+        EnPasoCajas
+            ? $"{Cajas.Count} {(Cajas.Count == 1 ? "caja" : "cajas")}"
+            : $"{Unidades.Count} {(Unidades.Count == 1 ? "sucursal" : "sucursales")}";
+
+    public string MarcaAguaBusqueda =>
+        EnPasoCajas
+            ? "Buscar caja por nombre, código o terminal…"
+            : "Buscar sucursal, por ejemplo: BODEGA PUN";
+
     public bool PuedeContinuar =>
         CajaSeleccionada is not null &&
         !CajaSeleccionada.EnUso &&
         !EstaCargando;
 
-
-    public bool TieneCajas =>
-        Cajas.Count > 0;
-
+    public bool TieneCajas => _todas.Count > 0;
 
     public bool NoTieneCajas =>
+        !EstaCargando && _todas.Count == 0;
+
+    /// <summary>Hay datos pero la búsqueda no encontró nada.</summary>
+    public bool SinResultados =>
         !EstaCargando &&
-        Cajas.Count == 0;
+        _todas.Count > 0 &&
+        (EnPasoCajas ? Cajas.Count == 0 : Unidades.Count == 0);
 
 
     // =====================================================
@@ -75,27 +123,21 @@ public partial class SeleccionarCajaViewModel : ViewModelBase
     public event Action<CajaModel>? CajaConfirmada;
 
 
-    // =====================================================
-    // CONSTRUCTOR
-    // =====================================================
-
     public SeleccionarCajaViewModel()
     {
-        _cajasService =
-            new CajasService();
+        _cajasService = new CajasService();
     }
 
 
     // =====================================================
-    // CAMBIO DE CAJA SELECCIONADA
+    // CAMBIOS
     // =====================================================
 
     partial void OnCajaSeleccionadaChanged(CajaModel? value)
     {
         MensajeError = string.Empty;
 
-        if (value is not null &&
-            value.EnUso)
+        if (value is not null && value.EnUso)
         {
             MensajeError =
                 "Esta caja ya está siendo utilizada por otra terminal.";
@@ -105,18 +147,171 @@ public partial class SeleccionarCajaViewModel : ViewModelBase
     }
 
 
-    // =====================================================
-    // CAMBIO DE ESTADO DE CARGA
-    // =====================================================
-
-    partial void OnEstaCargandoChanged(
-        bool value)
+    partial void OnUnidadSeleccionadaChanged(UnidadCajas? value)
     {
-        OnPropertyChanged(
-            nameof(PuedeContinuar));
+        // Al cambiar de paso el buscador empieza vacío.
+        _ignorarBusqueda = true;
+        TextoBusqueda = string.Empty;
+        _ignorarBusqueda = false;
 
-        OnPropertyChanged(
-            nameof(NoTieneCajas));
+        CajaSeleccionada = null;
+
+        AplicarFiltro();
+        NotificarPaso();
+    }
+
+
+    private bool _ignorarBusqueda;
+
+    partial void OnTextoBusquedaChanged(string value)
+    {
+        if (!_ignorarBusqueda)
+            AplicarFiltro();
+    }
+
+
+    partial void OnEstaCargandoChanged(bool value)
+    {
+        OnPropertyChanged(nameof(PuedeContinuar));
+        OnPropertyChanged(nameof(NoTieneCajas));
+        OnPropertyChanged(nameof(SinResultados));
+    }
+
+
+    private void NotificarPaso()
+    {
+        OnPropertyChanged(nameof(EnPasoCajas));
+        OnPropertyChanged(nameof(EnPasoUnidades));
+        OnPropertyChanged(nameof(PuedeVolver));
+        OnPropertyChanged(nameof(Titulo));
+        OnPropertyChanged(nameof(Subtitulo));
+        OnPropertyChanged(nameof(TextoConteo));
+        OnPropertyChanged(nameof(MarcaAguaBusqueda));
+        OnPropertyChanged(nameof(SinResultados));
+        OnPropertyChanged(nameof(TieneCajas));
+        OnPropertyChanged(nameof(NoTieneCajas));
+    }
+
+
+    [RelayCommand]
+    private void VolverAUnidades()
+    {
+        if (TotalUnidades <= 1)
+            return;
+
+        UnidadSeleccionada = null;
+    }
+
+
+    // =====================================================
+    // FILTRO
+    // =====================================================
+
+    private void AplicarFiltro()
+    {
+        var palabras = Palabras(TextoBusqueda);
+
+        if (UnidadSeleccionada is null)
+        {
+            var unidades = AgruparUnidades(_todas)
+                .Where(u => Coincide(palabras, u.Nombre, u.Codigo, u.BodegasNombre))
+                .ToList();
+
+            Reemplazar(Unidades, unidades);
+            Cajas.Clear();
+        }
+        else
+        {
+            var seleccionada = CajaSeleccionada?.Id;
+
+            var cajas = _todas
+                .Where(c => c.IdUnidadOperativa == UnidadSeleccionada.IdUnidadOperativa)
+                .Where(c => Coincide(palabras, c.Nombre, c.Codigo, c.NumeroTerminal, c.BodegasNombre))
+                // Disponibles primero.
+                .OrderBy(c => c.EnUso)
+                .ThenBy(c => c.Nombre, StringComparer.CurrentCultureIgnoreCase)
+                .ToList();
+
+            Reemplazar(Cajas, cajas);
+
+            CajaSeleccionada = seleccionada is { } id
+                ? Cajas.FirstOrDefault(c => c.Id == id)
+                : null;
+        }
+
+        OnPropertyChanged(nameof(TextoConteo));
+        OnPropertyChanged(nameof(SinResultados));
+    }
+
+
+    private static void Reemplazar<T>(ObservableCollection<T> destino, List<T> nuevos)
+    {
+        destino.Clear();
+
+        foreach (var item in nuevos)
+            destino.Add(item);
+    }
+
+
+    private static List<UnidadCajas> AgruparUnidades(IEnumerable<CajaModel> cajas) =>
+        cajas
+            .GroupBy(c => c.IdUnidadOperativa)
+            .Select(g =>
+            {
+                var primera = g.First();
+
+                return new UnidadCajas
+                {
+                    IdUnidadOperativa = g.Key,
+                    Codigo = primera.UnidadCodigo,
+                    Nombre = string.IsNullOrWhiteSpace(primera.UnidadNombre)
+                        ? primera.UnidadCodigo
+                        : primera.UnidadNombre,
+                    BodegasNombre = primera.BodegasNombre,
+                    TotalCajas = g.Count(),
+                    Disponibles = g.Count(c => !c.EnUso)
+                };
+            })
+            .OrderBy(u => u.Nombre, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+
+
+    /// <summary>Palabras de la búsqueda, sin acentos y en mayúsculas.</summary>
+    private static string[] Palabras(string? texto) =>
+        Normalizar(texto)
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+
+    /// <summary>Todas las palabras aparecen en alguno de los campos.</summary>
+    private static bool Coincide(string[] palabras, params string?[] campos)
+    {
+        if (palabras.Length == 0)
+            return true;
+
+        var texto = Normalizar(string.Join(" ", campos.Where(c => !string.IsNullOrWhiteSpace(c))));
+
+        return palabras.All(texto.Contains);
+    }
+
+
+    private static string Normalizar(string? texto)
+    {
+        if (string.IsNullOrWhiteSpace(texto))
+            return string.Empty;
+
+        var descompuesto = texto.Normalize(NormalizationForm.FormD);
+        var sb = new StringBuilder(descompuesto.Length);
+
+        foreach (var c in descompuesto)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark)
+                continue;
+
+            // Guiones y similares cuentan como espacio («TIERRA-COLORADA»).
+            sb.Append(char.IsLetterOrDigit(c) ? char.ToUpperInvariant(c) : ' ');
+        }
+
+        return sb.ToString();
     }
 
 
@@ -151,17 +346,19 @@ public partial class SeleccionarCajaViewModel : ViewModelBase
     private bool _cargandoLista;
 
 
-    private async Task CargarListaAsync(bool silencioso)
+    private async Task CargarListaAsync(bool silencioso, bool conservarMensaje = false)
     {
         _cargandoLista = true;
 
         if (!silencioso)
         {
             EstaCargando = true;
-            MensajeError = string.Empty;
+
+            if (!conservarMensaje)
+                MensajeError = string.Empty;
         }
 
-        var idSeleccionada = CajaSeleccionada?.Id;
+        var mensaje = MensajeError;
 
         try
         {
@@ -174,7 +371,9 @@ public partial class SeleccionarCajaViewModel : ViewModelBase
             {
                 if (!silencioso)
                 {
-                    Cajas.Clear();
+                    _todas = new List<CajaModel>();
+                    UnidadSeleccionada = null;
+                    AplicarFiltro();
 
                     MensajeError =
                         string.IsNullOrWhiteSpace(
@@ -190,34 +389,44 @@ public partial class SeleccionarCajaViewModel : ViewModelBase
 
 
             // =================================================
-            // AGREGAMOS TODAS LAS CAJAS
+            // TODAS LAS CAJAS
             // =================================================
             //
-            // IMPORTANTE:
-            //
-            // NO filtramos las cajas con EnUso = true.
-            //
-            // Queremos que aparezcan en pantalla para que el
-            // usuario pueda ver que existen, pero se mostrarán
-            // en rojo y no podrán utilizarse.
+            // NO filtramos las cajas con EnUso = true: se ven en
+            // rojo para que el usuario sepa que existen, pero no
+            // se pueden utilizar.
             //
             // =================================================
 
-            Cajas.Clear();
+            _todas = resultado.Data?.ToList() ?? new List<CajaModel>();
 
-            foreach (var caja in resultado.Data)
+            var unidades = AgruparUnidades(_todas);
+
+            TotalUnidades = unidades.Count;
+
+            // Se conserva la sucursal elegida si sigue en la lista; con una
+            // sola sucursal se pasa directo a sus cajas.
+            var idUnidad = UnidadSeleccionada?.IdUnidadOperativa;
+
+            var unidad =
+                (idUnidad is { } id ? unidades.FirstOrDefault(u => u.IdUnidadOperativa == id) : null) ??
+                (unidades.Count == 1 ? unidades[0] : null);
+
+            if (unidad?.IdUnidadOperativa != UnidadSeleccionada?.IdUnidadOperativa)
             {
-                Cajas.Add(caja);
+                UnidadSeleccionada = unidad;
+            }
+            else
+            {
+                // Misma sucursal (o ninguna): se refresca la lista con la búsqueda actual.
+                AplicarFiltro();
+                NotificarPaso();
             }
 
+            if (conservarMensaje)
+                MensajeError = mensaje;
 
-            // Se conserva la caja marcada si sigue en la lista.
-            CajaSeleccionada = idSeleccionada is { } id
-                ? Cajas.FirstOrDefault(c => c.Id == id)
-                : null;
-
-
-            if (Cajas.Count == 0)
+            if (_todas.Count == 0)
             {
                 MensajeError =
                     "No existen cajas configuradas.";
@@ -248,12 +457,7 @@ public partial class SeleccionarCajaViewModel : ViewModelBase
             if (!silencioso)
                 EstaCargando = false;
 
-
-            OnPropertyChanged(
-                nameof(TieneCajas));
-
-            OnPropertyChanged(
-                nameof(NoTieneCajas));
+            NotificarPaso();
         }
     }
 
@@ -262,14 +466,9 @@ public partial class SeleccionarCajaViewModel : ViewModelBase
     // CONFIRMAR CAJA
     // =====================================================
     //
-    // Flujo:
-    //
-    // 1. Validar selección.
-    // 2. Validar que no esté ocupada.
-    // 3. Solicitar asignación al backend.
-    // 4. Backend cambia en_uso = TRUE.
-    // 5. Solamente si responde correctamente:
-    //      -> disparar CajaConfirmada.
+    // 1. Validar selección y que no esté ocupada.
+    // 2. Solicitar asignación al backend (en_uso = TRUE).
+    // 3. Solamente si responde correctamente: CajaConfirmada.
     //
     // =====================================================
 
@@ -279,11 +478,6 @@ public partial class SeleccionarCajaViewModel : ViewModelBase
         MensajeError =
             string.Empty;
 
-
-        // =================================================
-        // VALIDAR SELECCIÓN
-        // =================================================
-
         if (CajaSeleccionada is null)
         {
             MensajeError =
@@ -292,18 +486,7 @@ public partial class SeleccionarCajaViewModel : ViewModelBase
             return;
         }
 
-
-        // =================================================
-        // VALIDAR ESTADO LOCAL
-        // =================================================
-        //
-        // Esto evita intentar utilizar una caja que ya
-        // sabemos que está ocupada.
-        //
         // La validación definitiva sigue estando en PHP.
-        //
-        // =================================================
-
         if (CajaSeleccionada.EnUso)
         {
             MensajeError =
@@ -315,22 +498,15 @@ public partial class SeleccionarCajaViewModel : ViewModelBase
 
         EstaCargando = true;
 
+        var rechazada = false;
 
         try
         {
-            // =================================================
-            // INTENTAR ASIGNAR LA CAJA EN EL SERVIDOR
-            // =================================================
-
             var resultado =
                 await _cajasService
                     .AsignarCajaAsync(
                         CajaSeleccionada.Id);
 
-
-            // =================================================
-            // ASIGNACIÓN RECHAZADA
-            // =================================================
 
             if (resultado.Res != 1)
             {
@@ -342,60 +518,23 @@ public partial class SeleccionarCajaViewModel : ViewModelBase
 
                         : resultado.Msg;
 
-
-                // ---------------------------------------------
-                // Volvemos a consultar las cajas.
-                //
-                // Esto es especialmente importante si otra
-                // computadora tomó la caja unos segundos
-                // antes que nosotros.
-                // ---------------------------------------------
-
-                await RecargarCajasAsync();
+                // Otra computadora pudo tomarla unos segundos antes:
+                // se vuelve a consultar.
+                rechazada = true;
 
                 return;
             }
 
 
-            // =================================================
-            // ASIGNACIÓN CORRECTA
-            // =================================================
-            //
-            // Preferimos utilizar la caja devuelta por PHP
-            // porque ya contiene el estado definitivo:
-            //
-            //     en_uso = true
-            //
-            // Si por alguna razón el backend no regresara
-            // data, utilizamos la caja seleccionada.
-            //
-            // =================================================
-
+            // Preferimos la caja devuelta por PHP (estado definitivo).
             var cajaConfirmada =
                 resultado.Data ??
                 CajaSeleccionada;
 
-
             cajaConfirmada.EnUso =
                 true;
 
-
-            // =================================================
-            // NOTIFICAR A LA VENTANA
-            // =================================================
-            //
-            // Aquí continúa el flujo que ya tenías:
-            //
-            //     CajaConfirmada
-            //          ↓
-            //     guardar terminal-config.json
-            //          ↓
-            //     cerrar ventana
-            //          ↓
-            //     continuar al POS
-            //
-            // =================================================
-
+            // guardar terminal-config.json → cerrar → continuar al POS
             CajaConfirmada?.Invoke(
                 cajaConfirmada);
         }
@@ -406,7 +545,6 @@ public partial class SeleccionarCajaViewModel : ViewModelBase
 
             Console.WriteLine(ex);
 
-
             MensajeError =
                 "Ocurrió un error al asignar la caja.";
         }
@@ -414,61 +552,37 @@ public partial class SeleccionarCajaViewModel : ViewModelBase
         {
             EstaCargando = false;
         }
-    }
 
-
-    // =====================================================
-    // RECARGAR CAJAS
-    // =====================================================
-    //
-    // Se utiliza cuando el servidor rechaza una asignación.
-    //
-    // A diferencia de CargarCajasAsync(), este método no
-    // modifica EstaCargando porque se ejecuta dentro del
-    // proceso de confirmación.
-    //
-    // =====================================================
-
-    private async Task RecargarCajasAsync()
-    {
-        try
+        if (rechazada)
         {
-            var resultado =
-                await _cajasService
-                    .ObtenerCajasAsync();
+            // Quitar la selección borra el mensaje: se guarda y se repone.
+            var motivo = MensajeError;
+            CajaSeleccionada = null;
+            MensajeError = motivo;
 
-
-            if (resultado.Res != 1)
-            {
-                return;
-            }
-
-
-            Cajas.Clear();
-
-
-            foreach (var caja in resultado.Data)
-            {
-                Cajas.Add(caja);
-            }
-
-
-            CajaSeleccionada =
-                null;
-
-
-            OnPropertyChanged(
-                nameof(TieneCajas));
-
-            OnPropertyChanged(
-                nameof(NoTieneCajas));
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine(
-                "ERROR RECARGANDO CAJAS:");
-
-            Console.WriteLine(ex);
+            await CargarListaAsync(silencioso: false, conservarMensaje: true);
         }
     }
+}
+
+
+/// <summary>Sucursal (unidad operativa) con sus cajas, para el paso 1.</summary>
+public sealed class UnidadCajas
+{
+    public int IdUnidadOperativa { get; init; }
+
+    public string Codigo { get; init; } = string.Empty;
+
+    public string Nombre { get; init; } = string.Empty;
+
+    public string BodegasNombre { get; init; } = string.Empty;
+
+    public int TotalCajas { get; init; }
+
+    public int Disponibles { get; init; }
+
+    public bool TieneDisponibles => Disponibles > 0;
+
+    public string TextoCajas =>
+        $"{Disponibles} de {TotalCajas} {(TotalCajas == 1 ? "caja disponible" : "cajas disponibles")}";
 }

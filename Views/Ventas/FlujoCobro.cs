@@ -1,0 +1,1016 @@
+using Avalonia;
+using System;
+using System.Threading.Tasks;
+using System.Windows.Input;
+using CommunityToolkit.Mvvm.Input;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
+using Avalonia.Interactivity;
+using NovaCoreESDM.Models;
+using NovaCoreESDM.Models.Productos;
+using NovaCoreESDM.Models.Tickets;
+using NovaCoreESDM.Services.Configuration;
+using NovaCoreESDM.ViewModels.Ventas;
+using Avalonia.VisualTree;
+using NovaCoreESDM.Desktop.Services.MercadoPago;
+using NovaCoreESDM.Services.Offline;
+using NovaCoreESDM.Desktop.Views.MercadoPago;
+
+namespace NovaCoreESDM.Views.Ventas;
+
+/// <summary>
+/// Flujo de COBRAR de una venta (forma de pago, efectivo, tarjeta, terminal,
+/// transferencia, crédito, Mercado Pago, pagos divididos, entrega del
+/// ticket y confirmación). Lo usan Nueva venta y «Cobro de tickets» (para
+/// cobrar un ticket enviado sin salir de esa pantalla).
+/// </summary>
+public sealed class FlujoCobro
+{
+    private readonly VentasViewModel? _viewModel;
+    private readonly Func<Window?> _owner;
+    private readonly Action? _limpiarBuscadores;
+    private readonly Action? _alTerminar;
+    private readonly MercadoPagoService _mercadoPagoService = new();
+
+
+    /// <param name="alTerminar">Al cerrar el cobro (terminado o no): p. ej. dejar listo el escáner.</param>
+    public FlujoCobro(
+        VentasViewModel viewModel,
+        Func<Window?> owner,
+        Action? limpiarBuscadores = null,
+        Action? alTerminar = null)
+    {
+        _viewModel = viewModel;
+        _owner = owner;
+        _limpiarBuscadores = limpiarBuscadores;
+        _alTerminar = alTerminar;
+    }
+
+
+    /// <summary>Mientras esta pantalla cobra, el ViewModel le pide a ella el ticket y la confirmación.</summary>
+    public void Suscribir()
+    {
+        if (_viewModel is null)
+            return;
+
+        _viewModel.SolicitarEntregaTicket += EntregaTicketAsync;
+        _viewModel.SolicitarTelefonoWhatsApp += TelefonoWhatsAppAsync;
+        _viewModel.SolicitarConfirmacionVentaFinalizada += ConfirmacionVentaFinalizadaAsync;
+    }
+
+
+    public void Desuscribir()
+    {
+        if (_viewModel is null)
+            return;
+
+        _viewModel.SolicitarEntregaTicket -= EntregaTicketAsync;
+        _viewModel.SolicitarTelefonoWhatsApp -= TelefonoWhatsAppAsync;
+        _viewModel.SolicitarConfirmacionVentaFinalizada -= ConfirmacionVentaFinalizadaAsync;
+    }
+
+
+    public async Task CobrarAsync()
+    {
+        if (_viewModel is null)
+            return;
+
+
+        _viewModel.CobroEnCurso = true;
+
+        try
+        {
+            var owner =
+                _owner();
+
+
+            if (owner is null)
+            {
+                _viewModel.MensajeError =
+                    "No fue posible abrir la ventana de cobro.";
+
+                return;
+            }
+
+
+            // =========================================================
+            // FLUJO DE COBRO
+            // =========================================================
+
+            // Ya pagada pero no se pudo terminar: se reintenta terminarla
+            // (no se vuelve a cobrar). Si falla, el mensaje dice por qué.
+            if (_viewModel.EsVentaPagadaSinTerminar)
+            {
+                await _viewModel.FinalizarVentaAsync();
+                return;
+            }
+
+            // Cobro dividido: qué método se usó en la vuelta anterior y
+            // cuánto estaba pagado antes, para anotarlo en la lista.
+            string? metodoAnterior = null;
+            var pagadoAntes = _viewModel.MontoPagadoActual;
+
+            while (true)
+            {
+                if (metodoAnterior is not null &&
+                    _viewModel.MontoPagadoActual > pagadoAntes)
+                {
+                    _viewModel.AgregarPagoRegistrado(
+                        VentasViewModel.NombreMetodoPago(metodoAnterior),
+                        _viewModel.MontoPagadoActual - pagadoAntes);
+                }
+
+                metodoAnterior = null;
+                pagadoAntes = _viewModel.MontoPagadoActual;
+
+                var saldoACobrar =
+                    _viewModel.SaldoPendiente;
+
+                if (saldoACobrar <= 0 || _viewModel.VentaFinalizadaCorrectamente)
+                    return;
+
+                // =====================================================
+                // SELECTOR DE MÉTODO DE PAGO
+                // =====================================================
+
+                var ventana =
+                    new CobroWindow(
+                        saldoACobrar,
+                        _viewModel
+                    );
+
+
+                var resultado =
+                    await ventana
+                        .ShowDialog<bool>(
+                            owner
+                        );
+
+
+                // =====================================================
+                // CERRÓ / CANCELÓ TODO EL COBRO
+                // =====================================================
+
+                if (!resultado)
+                    return;
+
+
+                // =====================================================
+                // COBRO DIVIDIDO: SE COBRA SOLO LO ELEGIDO
+                // =====================================================
+                //
+                // Por defecto es todo lo que falta. Si el cajero puso
+                // menos, ese monto es el que se cobra con el método y
+                // el resto se cobra en la siguiente vuelta.
+                // =====================================================
+
+                saldoACobrar =
+                    Math.Min(
+                        saldoACobrar,
+                        ventana.MontoACobrar > 0
+                            ? ventana.MontoACobrar
+                            : saldoACobrar);
+
+                metodoAnterior =
+                    ventana.MetodoSeleccionado;
+
+
+                // =====================================================
+                // TARJETA: ELEGIR TERMINAL (MERCADO PAGO O EXTERNA)
+                // =====================================================
+
+                if (ventana.MetodoSeleccionado == "TARJETA")
+                {
+                    var sinConexion =
+                        _viewModel.EsVentaSinConexion ||
+                        !ConexionService.EstaEnLinea;
+
+                    var terminalesBancarias =
+                        new TerminalPagoConfigurationService()
+                            .ObtenerActivas();
+
+                    var selectorTerminal =
+                        new SeleccionarTerminalWindow(
+                            saldoACobrar,
+                            sinConexion,
+                            terminalesBancarias.Count > 0);
+
+                    // Regresó: vuelve al selector de método de pago.
+                    if (!await selectorTerminal.ShowDialog<bool>(owner))
+                        continue;
+
+                    if (selectorTerminal.TerminalSeleccionada == SeleccionarTerminalWindow.MercadoPago)
+                        ventana.MetodoSeleccionado = "TARJETA_MERCADOPAGO";
+
+
+                    // =================================================
+                    // TERMINAL BANCARIA DEL EQUIPO (MANUAL O DIRECTO)
+                    // =================================================
+                    //
+                    // Configuración > Terminales de cobro. El cobro
+                    // directo va por la red local, así que también
+                    // funciona sin internet (el pago se guarda en la caja).
+                    // =================================================
+
+                    if (selectorTerminal.TerminalSeleccionada == SeleccionarTerminalWindow.Bancaria)
+                    {
+                        if (await CobrarConTerminalBancariaAsync(
+                                owner,
+                                saldoACobrar,
+                                terminalesBancarias))
+                            continue;
+
+                        return;
+                    }
+                }
+
+                if (ventana.MetodoSeleccionado == "TARJETA")
+                {
+                    // Terminales de la caja (catálogo del ERP); vacía = como antes.
+                    var terminalesCaja =
+                        await _viewModel.ObtenerTerminalesBancariasAsync();
+
+                    var pagoTarjeta =
+                        new PagoTarjetaExternaWindow(
+                            saldoACobrar,
+                            _viewModel.EsVentaSinConexion ||
+                            !ConexionService.EstaEnLinea,
+                            terminalesCaja);
+
+                    var tarjetaCapturada =
+                        await pagoTarjeta.ShowDialog<bool>(owner);
+
+                    // Regresó: vuelve al selector de método de pago.
+                    if (!tarjetaCapturada)
+                        continue;
+
+                    var pagoRegistrado =
+                        await _viewModel.RegistrarPagoTarjetaExternaAsync(
+                            pagoTarjeta.Importe,
+                            pagoTarjeta.EsDebito,
+                            pagoTarjeta.Autorizacion,
+                            pagoTarjeta.UltimosDigitos,
+                            pagoTarjeta.Terminal);
+
+                    if (!pagoRegistrado)
+                        return;
+
+                    if (_viewModel.SaldoPendiente <= 0 || _viewModel.VentaFinalizadaCorrectamente)
+                        return;
+
+                    // Queda saldo (pago mixto): se sigue cobrando.
+                    continue;
+                }
+
+
+                // =====================================================
+                // SIN INTERNET: SOLO EFECTIVO O TARJETA
+                // =====================================================
+
+                if (
+                    ventana.MetodoSeleccionado != "EFECTIVO" &&
+                    ventana.MetodoSeleccionado != "CREDITO" &&
+                    (_viewModel.EsVentaSinConexion ||
+                     !ConexionService.EstaEnLinea)
+                )
+                {
+                    _viewModel.MensajeError =
+                        VentasViewModel.MensajeSoloEfectivo;
+
+                    return;
+                }
+
+
+                // =====================================================
+                // EFECTIVO
+                // =====================================================
+
+                if (
+                    ventana.MetodoSeleccionado ==
+                    "EFECTIVO"
+                )
+                {
+                    var pagoEfectivo =
+                        new PagoEfectivoWindow(
+                            saldoACobrar
+                        );
+
+
+                    var pagoConfirmado =
+                        await pagoEfectivo
+                            .ShowDialog<bool>(
+                                owner
+                            );
+
+
+                    // =================================================
+                    // CANCELÓ EFECTIVO
+                    // =================================================
+                    //
+                    // Regresamos al selector de método de pago.
+                    // =================================================
+
+                    if (!pagoConfirmado)
+                        continue;
+
+
+                    // =================================================
+                    // REGISTRAR PAGO
+                    // =================================================
+
+                    var pagoRegistrado =
+                        await _viewModel
+                            .RegistrarPagoEfectivoAsync(
+                                pagoEfectivo.ImporteAplicado,
+                                pagoEfectivo.CantidadRecibida,
+                                pagoEfectivo.Cambio
+                            );
+
+
+                    if (!pagoRegistrado)
+                        return;
+
+
+                    // =================================================
+                    // VALIDAR SI LA VENTA TERMINÓ O QUEDA SALDO
+                    // =================================================
+
+                    if (_viewModel.SaldoPendiente <= 0 || _viewModel.VentaFinalizadaCorrectamente)
+                        return;
+
+                    // Queda saldo restante (pago mixto) -> continuar cobrando
+                    continue;
+                }
+                
+                
+                // =====================================================
+                // TRANSFERENCIA
+                // =====================================================
+
+                if (
+                    ventana.MetodoSeleccionado ==
+                    "TRANSFERENCIA"
+                )
+                {
+                    // =================================================
+                    // VALIDAR VENTA
+                    // =================================================
+
+                    if (_viewModel.IdVentaActual <= 0)
+                    {
+                        _viewModel.MensajeError =
+                            "No existe una venta activa para cobrar.";
+
+                        return;
+                    }
+
+
+                    // =================================================
+                    // MOSTRAR DATOS PARA TRANSFERENCIA
+                    // =================================================
+
+                    var pagoTransferencia =
+                        new PagoTransferenciaWindow(
+                            saldoACobrar
+                        );
+
+
+                    var transferenciaConfirmada =
+                        await pagoTransferencia
+                            .ShowDialog<bool>(
+                                owner
+                            );
+
+
+                    // =================================================
+                    // CANCELÓ / REGRESÓ
+                    // =================================================
+                    //
+                    // Volvemos al selector de método de pago.
+                    // La venta continúa exactamente como estaba.
+                    // =================================================
+
+                    if (!transferenciaConfirmada)
+                        continue;
+
+// =================================================
+// REGISTRAR TRANSFERENCIA
+// =================================================
+
+                    var pagoRegistrado =
+                        await _viewModel
+                            .RegistrarPagoTransferenciaAsync(
+                                saldoACobrar
+                            );
+
+
+                    if (!pagoRegistrado)
+                    {
+                        /*
+                         * El ViewModel ya dejó el motivo en MensajeError.
+                         *
+                         * IMPORTANTE:
+                         * No intentamos registrar automáticamente
+                         * una segunda transferencia.
+                         */
+
+                        return;
+                    }
+
+
+                    // =================================================
+                    // VALIDAR SI LA VENTA TERMINÓ O QUEDA SALDO
+                    // =================================================
+
+                    if (_viewModel.SaldoPendiente <= 0 || _viewModel.VentaFinalizadaCorrectamente)
+                        return;
+
+                    // Queda saldo restante (pago mixto) -> continuar cobrando
+                    continue;
+                }
+
+
+                // =====================================================
+                // CRÉDITO
+                // =====================================================
+
+                if (
+                    ventana.MetodoSeleccionado ==
+                    "CREDITO"
+                )
+                {
+                    // =================================================
+                    // FINALIZAR VENTA A CRÉDITO
+                    // =================================================
+                    //
+                    // Este método:
+                    //
+                    // 1. Actualiza tipo_venta = CREDITO.
+                    // 2. Conserva al cliente seleccionado.
+                    // 3. Llama FinalizarVentaAsync().
+                    // 4. El backend vuelve a validar el crédito.
+                    // 5. Genera REMISIÓN PPD + CARGO.
+                    // 6. Descuenta inventario.
+                    // 7. Genera ticket.
+                    // =================================================
+
+                    var ventaCreditoFinalizada =
+                        await _viewModel
+                            .FinalizarVentaCreditoAsync();
+
+
+                    // =================================================
+                    // ERROR / RECHAZO
+                    // =================================================
+
+                    if (!ventaCreditoFinalizada)
+                    {
+                        /*
+                         * No hacemos retry automático.
+                         *
+                         * MensajeError contendrá el motivo
+                         * entregado por backend.
+                         */
+
+                        return;
+                    }
+
+
+                    // =================================================
+                    // VENTA A CRÉDITO TERMINADA
+                    // =================================================
+
+                    return;
+                }
+                
+                
+                // =====================================================
+                // TARJETA / MERCADO PAGO
+                // =====================================================
+
+                if (
+                    ventana.MetodoSeleccionado ==
+                    "TARJETA_MERCADOPAGO"
+                )
+                {
+                    // =================================================
+                    // VALIDAR VENTA
+                    // =================================================
+
+                    if (_viewModel.IdVentaActual <= 0)
+                    {
+                        _viewModel.MensajeError =
+                            "No existe una venta activa para cobrar.";
+
+                        return;
+                    }
+
+
+                    try
+                    {
+                        // =================================================
+                        // 1. CONSULTAR TERMINALES MERCADO PAGO
+                        // =================================================
+                       
+                        Console.WriteLine("====================================");
+                        Console.WriteLine("MP: CONSULTANDO TERMINALES...");
+                        Console.WriteLine($"ID VENTA: {_viewModel.IdVentaActual}");
+                        Console.WriteLine("====================================");
+                        
+
+                        var terminales =
+                            await _mercadoPagoService
+                                .ObtenerTerminalesAsync(
+                                    _viewModel.IdVentaActual
+                                );
+                        
+                        Console.WriteLine("====================================");
+                        Console.WriteLine("MP: RESPUESTA DE TERMINALES RECIBIDA");
+                        Console.WriteLine($"RES: {terminales.Res}");
+                        Console.WriteLine($"MSG: {terminales.Msg}");
+                        Console.WriteLine(
+                            $"TERMINALES: {terminales.Data?.Terminales.Count ?? 0}"
+                        );
+                        Console.WriteLine("====================================");
+
+
+                        if (
+                            terminales.Data is null
+                            ||
+                            terminales.Data.Terminales.Count == 0
+                        )
+                        {
+                            _viewModel.MensajeError =
+                                "No existen terminales Mercado Pago disponibles.";
+
+                            continue;
+                        }
+
+
+                        // =================================================
+                        // 2. DETERMINAR TERMINAL
+                        // =================================================
+
+                        var terminalSeleccionada =
+                            terminales.Data.Terminales.Count == 1
+                                ? terminales.Data.Terminales[0]
+                                : null;
+
+
+                        // =================================================
+                        // 3. SI HAY VARIAS → MOSTRAR SELECTOR
+                        // =================================================
+
+                        if (terminalSeleccionada is null)
+                        {
+                            var selectorTerminal =
+                                new MercadoPagoTerminalWindow(
+                                    saldoACobrar,
+                                    terminales
+                                );
+
+
+                            var terminalConfirmada =
+                                await selectorTerminal
+                                    .ShowDialog<bool>(
+                                        owner
+                                    );
+
+
+                            // Canceló selección de terminal.
+                            // Regresamos al selector Efectivo/Tarjeta/etc.
+                            if (!terminalConfirmada)
+                                continue;
+
+
+                            terminalSeleccionada =
+                                selectorTerminal
+                                    .TerminalSeleccionada;
+
+
+                            if (terminalSeleccionada is null)
+                            {
+                                _viewModel.MensajeError =
+                                    "No se seleccionó una terminal Mercado Pago.";
+
+                                continue;
+                            }
+                        }
+
+
+                        // =================================================
+                        // 4. ABRIR PROCESAMIENTO DE MERCADO PAGO
+                        // =================================================
+
+                        var pagoMercadoPago =
+                            new MercadoPagoPagoWindow(
+                                _viewModel.IdVentaActual,
+                                terminalSeleccionada.IdTpvBancaria,
+                                saldoACobrar,
+                                terminalSeleccionada.NombreVisual
+                            );
+
+
+                        await pagoMercadoPago
+                            .ShowDialog(
+                                owner
+                            );
+
+
+                        // =================================================
+                        // 5. OBTENER RESULTADO
+                        // =================================================
+
+                        var resultadoMercadoPago =
+                            pagoMercadoPago.Resultado;
+
+
+                        if (resultadoMercadoPago is null)
+                        {
+                            /*
+                             * No tenemos confirmación de pago.
+                             *
+                             * MUY IMPORTANTE:
+                             *
+                             * No registramos ningún pago aquí.
+                             * No finalizamos la venta.
+                             * No volvemos a cobrar automáticamente.
+                             */
+
+                            _viewModel.MensajeError =
+                                "No fue posible confirmar el resultado del pago con Mercado Pago.";
+
+                            return;
+                        }
+
+
+                        // =================================================
+                        // 6. REQUIERE CONCILIACIÓN
+                        // =================================================
+
+                        if (resultadoMercadoPago.RequiereConciliacion)
+                        {
+                            /*
+                             * Puede existir un pago real en Mercado Pago
+                             * cuyo estado local todavía no conocemos.
+                             *
+                             * NO permitir un segundo cobro automático.
+                             */
+
+                            _viewModel.MensajeError =
+                                string.IsNullOrWhiteSpace(
+                                    resultadoMercadoPago.Mensaje
+                                )
+                                    ? "El estado del pago requiere verificación. No vuelva a cobrar la venta."
+                                    : resultadoMercadoPago.Mensaje;
+
+                            return;
+                        }
+
+
+                        // =================================================
+                        // 7. PAGO APROBADO Y REGISTRADO
+                        // =================================================
+
+                        if (resultadoMercadoPago.PagoRegistrado)
+                        {
+                            /*
+                             * IMPORTANTE:
+                             *
+                             * estado_orden.php YA insertó el pago en:
+                             *
+                             * tr_pos_ventas_pagos
+                             *
+                             * Recargamos la venta actual para reflejar
+                             * el nuevo monto pagado y saldo en memoria.
+                             */
+
+                            await _viewModel
+                                .CargarVentaActualAsync();
+
+                            if (
+                                resultadoMercadoPago.PagoCompleto
+                                ||
+                                _viewModel.SaldoPendiente <= 0
+                            )
+                            {
+                                var finalizada =
+                                    await _viewModel
+                                        .FinalizarVentaAsync();
+
+                                if (!finalizada)
+                                {
+                                    /*
+                                     * El dinero YA fue cobrado.
+                                     *
+                                     * Si falla la finalización:
+                                     *
+                                     * NO volver a cobrar.
+                                     *
+                                     * CargarVentaActualAsync() podrá recuperar
+                                     * posteriormente la venta pagada pendiente
+                                     * de finalizar.
+                                     */
+
+                                    return;
+                                }
+
+                                return;
+                            }
+                            else
+                            {
+                                // Queda saldo restante (pago mixto) -> continuar cobrando
+                                continue;
+                            }
+                        }
+
+
+                        // =================================================
+                        // 8. CANCELADO / RECHAZADO / EXPIRADO
+                        // =================================================
+
+                        if (
+                            resultadoMercadoPago.Cancelado
+                            ||
+                            resultadoMercadoPago.Rechazado
+                            ||
+                            resultadoMercadoPago.Expirado
+                        )
+                        {
+                            /*
+                             * No existe pago aplicado en NovaCore.
+                             *
+                             * La venta continúa BORRADOR.
+                             *
+                             * Regresamos al selector para permitir:
+                             *
+                             * - volver a intentar tarjeta;
+                             * - elegir efectivo;
+                             * - elegir crédito;
+                             * - etc.
+                             */
+
+                            _viewModel.MensajeError =
+                                resultadoMercadoPago.Mensaje;
+
+                            continue;
+                        }
+
+
+                        // =================================================
+                        // 9. ESTADO NO CONCLUYENTE
+                        // =================================================
+
+                        _viewModel.MensajeError =
+                            string.IsNullOrWhiteSpace(
+                                resultadoMercadoPago.Mensaje
+                            )
+                                ? "No fue posible determinar el estado final del pago."
+                                : resultadoMercadoPago.Mensaje;
+
+                        return;
+                    }
+                    catch (MercadoPagoException ex)
+                    {
+                        Console.WriteLine("====================================");
+                        Console.WriteLine("ERROR MERCADO PAGO");
+                        Console.WriteLine(ex.ToString());
+                        Console.WriteLine("====================================");
+                        
+                        _viewModel.MensajeError =
+                            ex.Message;
+
+                        continue;
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine("====================================");
+                        Console.WriteLine("ERROR GENERAL MERCADO PAGO");
+                        Console.WriteLine(ex.ToString());
+                        Console.WriteLine("====================================");
+                        
+                        _viewModel.MensajeError =
+                            $"No fue posible procesar el pago con Mercado Pago: {ex.Message}";
+
+                        return;
+                    }
+                }
+                
+            }
+        }
+        finally
+        {
+            /*
+             * Si:
+             *
+             * - cerró Cobro
+             * - canceló efectivo
+             * - terminó correctamente
+             * - terminó crédito
+             *
+             * siempre dejamos el POS preparado
+             * para el siguiente escaneo.
+             */
+
+            _viewModel.CobroEnCurso = false;
+            _viewModel.IntentarPasarVentaAlServidor();
+
+            _alTerminar?.Invoke();
+        }
+    }
+
+
+    // =========================================================
+    // COBRO CON TERMINAL BANCARIA (MANUAL O DIRECTO)
+    // =========================================================
+    //
+    // Devuelve true  -> volver al selector de método de pago
+    //                   (canceló, rechazo, o queda saldo).
+    // Devuelve false -> terminar el flujo de cobro (venta
+    //                   finalizada, error o resultado incierto).
+    //
+    // El pago se registra en el ERP SOLO si quedó aprobado.
+    // =========================================================
+
+    private async Task<bool> CobrarConTerminalBancariaAsync(
+        Window owner,
+        decimal saldoACobrar,
+        System.Collections.Generic.List<
+            NovaCoreESDM.Models.Configuration.TerminalPagoConfiguration> terminales)
+    {
+        var ventana =
+            new PagoTarjetaTerminalWindow(
+                saldoACobrar,
+                NovaCoreESDM.Services.TerminalPago.TerminalPagoClient.ClaveVenta(
+                    _viewModel.IdVentaActual,
+                    _viewModel.UuidVentaActual),
+                _viewModel.FolioVentaActual,
+                terminales
+            );
+
+
+        var confirmado =
+            await ventana
+                .ShowDialog<bool>(
+                    owner
+                );
+
+
+        var resultado =
+            ventana.Resultado;
+
+
+        // Operación incierta: el cliente pudo haber pagado.
+        // No se registra nada y NO se permite cobrar de nuevo.
+        if (resultado is { RequiereVerificacion: true })
+        {
+            _viewModel.MensajeError =
+                resultado.Mensaje;
+
+            return false;
+        }
+
+
+        // Volvió atrás, rechazo o cancelación: la venta sigue igual.
+        if (!confirmado || resultado is null || !resultado.Aprobado)
+            return true;
+
+
+        var registrado =
+            await _viewModel
+                .RegistrarPagoTarjetaAsync(
+                    resultado
+                );
+
+
+        // MensajeError ya trae el motivo. Si la terminal cobró y no se
+        // pudo registrar, el reintento reanuda ese cobro (no cobra otra vez).
+        if (!registrado)
+            return false;
+
+
+        if (_viewModel.SaldoPendiente <= 0 ||
+            _viewModel.VentaFinalizadaCorrectamente)
+            return false;
+
+
+        // Pago mixto: queda saldo.
+        return true;
+    }
+
+
+    // =========================================================
+    // ENTREGA DE TICKET
+    // =========================================================
+
+    public async Task<string?> EntregaTicketAsync(
+        TicketVenta ticket)
+    {
+        var owner =
+            _owner();
+
+
+        if (owner is null)
+            return null;
+
+
+        var ventana =
+            new EntregaTicketWindow(
+                ticket.FolioTicket,
+                ticket.Total
+            );
+
+
+        var resultado =
+            await ventana
+                .ShowDialog<bool>(
+                    owner
+                );
+
+
+        if (!resultado)
+            return null;
+
+
+        return
+            ventana.OpcionSeleccionada;
+    }
+
+
+    // =========================================================
+    // SOLICITAR TELÉFONO PARA WHATSAPP
+    // =========================================================
+
+    public async Task<string?> TelefonoWhatsAppAsync()
+    {
+        var owner =
+            _owner();
+
+
+        if (owner is null)
+            return null;
+
+
+        var ventana =
+            new EnviarWhatsAppWindow();
+
+
+        var resultado =
+            await ventana
+                .ShowDialog<bool>(
+                    owner
+                );
+
+
+        if (!resultado)
+            return null;
+
+
+        return
+            ventana.Telefono;
+    }
+
+
+// =========================================================
+    // CONFIRMACIÓN DE VENTA FINALIZADA
+    // =========================================================
+
+    public async Task ConfirmacionVentaFinalizadaAsync(
+        string folioTicket)
+    {
+
+        if (_viewModel is not null)
+        {
+            _viewModel.TextoBusqueda = string.Empty;
+            _viewModel.TextoBusquedaCliente = string.Empty;
+
+
+            if (_viewModel.QuitarClienteCommand != null && _viewModel.QuitarClienteCommand.CanExecute(null))
+            {
+                _viewModel.QuitarClienteCommand.Execute(null);
+            }
+        }
+
+        _limpiarBuscadores?.Invoke();
+
+        var owner =
+            _owner();
+
+        if (owner is null)
+            return;
+
+        var ventana =
+            new VentaFinalizadaWindow(
+                folioTicket
+            );
+
+        await ventana
+            .ShowDialog(
+                owner
+            );
+    }
+
+
+}

@@ -339,6 +339,8 @@ public partial class VentasViewModel : ViewModelBase
 
         IniciarSeguimientoPresentaciones();
 
+        IniciarModoCaja();
+
         _productosService =
             new ProductosService();
 
@@ -702,6 +704,13 @@ public async Task CargarProductosAsync()
     {
         MensajeError =
             string.Empty;
+
+        // Caja que solo vende: F10 / COBRAR envía el ticket a otra caja.
+        if (PosSession.CajaSoloVende)
+        {
+            _ = EnviarACobroAsync();
+            return;
+        }
 
         if (Carrito.Count == 0)
         {
@@ -1275,6 +1284,17 @@ public async Task<bool> ProcesarCodigoEscaneadoAsync(
 
     MensajeError =
         string.Empty;
+
+
+    // Pase de otra caja (PASE-123): se abre el ticket para cobrarlo aquí.
+    var idVentaPase =
+        NovaCoreESDM.Services.CobroTickets.CobroTicketsService.IdVentaDePase(codigo);
+
+    if (idVentaPase > 0)
+    {
+        await TomarTicketEnviadoAsync(idVentaPase, codigo);
+        return true;
+    }
 
 
     // =====================================================
@@ -2025,8 +2045,12 @@ public async Task CargarVentaActualAsync()
     if (!PosSession.TieneTurnoActivo)
         return;
 
+    // Ticket enviado que se cobra aparte: solo esa venta, nunca la del disco.
+    if (IdVentaACobrar > 0 && !ConexionService.EstaEnLinea)
+        return;
+
     // Venta sin conexión en curso, o recuperada del disco (apagón).
-    if (EsVentaSinConexion || RecuperarVentaLocal())
+    if (IdVentaACobrar <= 0 && (EsVentaSinConexion || RecuperarVentaLocal()))
     {
         IntentarPasarVentaAlServidor();
         return;
@@ -2041,7 +2065,8 @@ public async Task CargarVentaActualAsync()
         var resultado =
             await _ventasService
                 .ObtenerVentaActualAsync(
-                    PosSession.IdTurno
+                    PosSession.IdTurno,
+                    IdVentaACobrar > 0 ? IdVentaACobrar : null
                 );
 
         if (resultado.Res != 1)

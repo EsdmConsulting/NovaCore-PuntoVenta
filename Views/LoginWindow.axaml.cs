@@ -295,6 +295,9 @@ public partial class LoginWindow : Window
             PosSession.NombreCaja =
                 configuracion.NombreCaja;
 
+            PosSession.CajaSoloVende =
+                configuracion.SoloVende;
+
             // Bodega(s) de la caja: si la config guardada no las tiene
             // (caja asignada con una versión anterior) se consultan y guardan.
             await _terminalConfigurationService.ObtenerNombreUnidadAsync();
@@ -368,6 +371,13 @@ public partial class LoginWindow : Window
                 await _turnosService
                     .ObtenerTurnoActualAsync(
                         configuracion.IdCaja);
+
+            // La plataforma pudo marcar o desmarcar la caja como «solo vende».
+            if (resultadoTurno.Res == 1 &&
+                resultadoTurno.Data?.CajaSoloVende is { } soloVende)
+            {
+                PosSession.CajaSoloVende = soloVende;
+            }
 
 
             // =================================================

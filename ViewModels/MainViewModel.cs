@@ -9,6 +9,7 @@ using Avalonia.Threading;
 using NovaCoreESDM.Models.Session;
 
 using NovaCoreESDM.ViewModels.Cancelaciones;
+using NovaCoreESDM.ViewModels.CobroTickets;
 using NovaCoreESDM.ViewModels.Configuracion;
 using NovaCoreESDM.ViewModels.Cortes;
 using NovaCoreESDM.ViewModels.Credito;
@@ -38,6 +39,9 @@ public partial class MainViewModel : ViewModelBase
     public CancelacionesViewModel CancelacionesModulo { get; }
 
     public DevolucionesViewModel DevolucionesModulo { get; }
+
+    /// <summary>Tickets que las cajas que solo venden enviaron a esta caja.</summary>
+    public CobroTicketsViewModel CobroTicketsModulo { get; }
 
     public ReimpresionViewModel ReimpresionModulo { get; }
 
@@ -105,6 +109,10 @@ public partial class MainViewModel : ViewModelBase
 
                 OnPropertyChanged(
                     nameof(EsDevoluciones)
+                );
+
+                OnPropertyChanged(
+                    nameof(EsCobroTickets)
                 );
 
                 OnPropertyChanged(
@@ -264,6 +272,15 @@ public partial class MainViewModel : ViewModelBase
         VistaActual is DevolucionesViewModel;
 
 
+    public bool EsCobroTickets =>
+        VistaActual is CobroTicketsViewModel;
+
+
+    /// <summary>«Cobro de tickets» solo en cajas que cobran (no en las que solo venden).</summary>
+    public bool EsCajaQueCobra =>
+        !PosSession.CajaSoloVende;
+
+
     public bool EsReimpresion =>
         VistaActual is ReimpresionViewModel;
 
@@ -304,6 +321,32 @@ public partial class MainViewModel : ViewModelBase
 
         DevolucionesModulo =
             new DevolucionesViewModel();
+
+
+        CobroTicketsModulo =
+            new CobroTicketsViewModel
+            {
+                Ventas = VentasModulo
+            };
+
+
+        // Abrir un ticket enviado: queda como la venta actual y se va a Nueva venta.
+        CobroTicketsModulo.AbrirTicket =
+            async (idVenta, codigoPase) =>
+            {
+                var ok = await VentasModulo.TomarTicketEnviadoAsync(idVenta, codigoPase);
+
+                if (!ok)
+                    return (false, VentasModulo.MensajeError);
+
+                NavegarCommand.Execute("NuevaVenta");
+
+                return (true, null);
+            };
+
+
+        PosSession.CambioModoCaja += () =>
+            Dispatcher.UIThread.Post(() => OnPropertyChanged(nameof(EsCajaQueCobra)));
 
 
         ReimpresionModulo =
@@ -547,6 +590,22 @@ public partial class MainViewModel : ViewModelBase
             // =================================================
             // DEVOLUCIONES (CHG-0006)
             // =================================================
+
+            case "CobroTickets":
+
+                VistaActual =
+                    CobroTicketsModulo;
+
+                TituloPagina =
+                    "Cobro de tickets";
+
+                SubtituloPagina =
+                    "Tickets que otras cajas de la sucursal enviaron a esta caja para cobrar";
+
+                await CobroTicketsModulo.IniciarAsync();
+
+                break;
+
 
             case "Devoluciones":
 

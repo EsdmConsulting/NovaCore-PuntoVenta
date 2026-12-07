@@ -1199,7 +1199,24 @@ public partial class VentasViewModel
             var caja = cajas.Data?.FirstOrDefault(c => c.Id == PosSession.IdCaja);
 
             if (caja is not null)
+            {
                 ConsecutivoTicketLocal.Aprender(caja.Id, caja.UnidadCodigo, caja.SerieTicket, caja.UltimoFolio);
+
+                // La plataforma puede marcar o desmarcar la caja como «solo vende».
+                if (PosSession.CajaSoloVende != caja.SoloVende)
+                {
+                    PosSession.CajaSoloVende = caja.SoloVende;
+
+                    var servicio = new NovaCoreESDM.Services.Configuration.TerminalConfigurationService();
+                    var configuracion = await servicio.ObtenerConfiguracionAsync();
+
+                    if (configuracion is not null && configuracion.IdCaja == caja.Id)
+                    {
+                        configuracion.SoloVende = caja.SoloVende;
+                        await servicio.GuardarConfiguracionAsync(configuracion);
+                    }
+                }
+            }
         }
         catch (Exception ex)
         {

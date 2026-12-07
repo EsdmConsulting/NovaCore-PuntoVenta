@@ -173,6 +173,36 @@
             <Setter Property="BoxShadow" Value="none"/>
         </Style>
 
+        <!-- Buscador -->
+        <Style Selector="TextBox.buscar">
+            <Setter Property="Height" Value="46"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+
+        <Style Selector="TextBox.buscar:focus /template/ Border#PART_BorderElement">
+            <Setter Property="BorderBrush" Value="#16A34A"/>
+        </Style>
+
+        <!-- «← Sucursales» -->
+        <Style Selector="Button.volver">
+            <Setter Property="Padding" Value="8,4"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#16A34A"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <Style Selector="Button.volver:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#EAF7EF"/>
+            <Setter Property="Foreground" Value="#0B6B33"/>
+        </Style>
+
         <!-- Botón actualizar lista -->
         <Style Selector="Button.actualizar">
             <Setter Property="Padding" Value="12,6"/>
@@ -352,7 +382,7 @@
 
         <Grid Grid.Column="1"
               Margin="40,38"
-              RowDefinitions="Auto,Auto,*,Auto">
+              RowDefinitions="Auto,Auto,Auto,*,Auto">
 
             <!-- Encabezado -->
             <Grid Grid.Row="0"
@@ -360,14 +390,27 @@
                   ColumnSpacing="10"
                   Margin="0,0,0,18">
                 <StackPanel Spacing="4">
-                    <TextBlock Text="Selecciona una caja"
+                    <!-- Paso 2: regresar a la lista de sucursales -->
+                    <Button Classes="volver"
+                            HorizontalAlignment="Left"
+                            Margin="-8,0,0,2"
+                            IsVisible="{Binding PuedeVolver}"
+                            Command="{Binding VolverAUnidadesCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Width="12" Height="12"
+                                      Data="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+                            <TextBlock Text="Sucursales" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Text="{Binding Titulo}"
                                Foreground="#0B1220"
                                FontSize="30"
                                FontWeight="Bold"
                                LetterSpacing="-0.6"/>
-                    <TextBlock Text="Elige una caja disponible para asignarla a este equipo."
+                    <TextBlock Text="{Binding Subtitulo}"
                                Foreground="#64748B"
-                               FontSize="14"/>
+                               FontSize="14"
+                               TextWrapping="Wrap"/>
                 </StackPanel>
                 <Border Grid.Column="1"
                         Padding="12,6"
@@ -377,7 +420,7 @@
                     <TextBlock Foreground="#475569"
                                FontSize="13"
                                FontWeight="Bold">
-                        <Run Text="{Binding Cajas.Count}"/><Run Text=" cajas"/>
+                        <Run Text="{Binding TextoConteo}"/>
                     </TextBlock>
                 </Border>
                 <!-- Recargar la lista (también F5 y sola cada 30 s) -->
@@ -395,8 +438,24 @@
                 </Button>
             </Grid>
 
+            <!-- Buscador (sucursales en el paso 1, cajas en el 2) -->
+            <TextBox x:Name="BusquedaTextBox"
+                     Grid.Row="1"
+                     Classes="buscar"
+                     Margin="0,0,0,14"
+                     Text="{Binding TextoBusqueda}"
+                     Watermark="{Binding MarcaAguaBusqueda}"
+                     IsVisible="{Binding TieneCajas}">
+                <TextBox.InnerLeftContent>
+                    <PathIcon Width="16" Height="16"
+                              Margin="14,0,4,0"
+                              Foreground="#94A3B8"
+                              Data="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+                </TextBox.InnerLeftContent>
+            </TextBox>
+
             <!-- Cargando -->
-            <ProgressBar Grid.Row="1"
+            <ProgressBar Grid.Row="2"
                          IsIndeterminate="True"
                          Height="3"
                          MinHeight="3"
@@ -405,8 +464,111 @@
                          Background="#EAF7EF"
                          IsVisible="{Binding EstaCargando}"/>
 
+            <!-- La búsqueda no encontró nada -->
+            <StackPanel Grid.Row="3"
+                        IsVisible="{Binding SinResultados}"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Spacing="6">
+                <TextBlock Text="Sin resultados"
+                           Foreground="#334155"
+                           FontSize="15"
+                           FontWeight="SemiBold"
+                           HorizontalAlignment="Center"/>
+                <TextBlock Text="Prueba con otra palabra o borra la búsqueda."
+                           Foreground="#94A3B8"
+                           FontSize="13"
+                           HorizontalAlignment="Center"/>
+            </StackPanel>
+
+            <!-- Paso 1: sucursales -->
+            <ScrollViewer Grid.Row="3"
+                          IsVisible="{Binding EnPasoUnidades}"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+
+                <ListBox x:Name="UnidadesListBox"
+                         ItemsSource="{Binding Unidades}"
+                         SelectedItem="{Binding UnidadSeleccionada, Mode=OneWayToSource}"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         Padding="4,4,14,4">
+
+                    <ListBox.Resources>
+                        <SolidColorBrush x:Key="SystemControlHighlightListAccentLowBrush" Color="Transparent"/>
+                        <SolidColorBrush x:Key="SystemControlHighlightListAccentMediumBrush" Color="Transparent"/>
+                        <SolidColorBrush x:Key="SystemControlHighlightListAccentHighBrush" Color="Transparent"/>
+                        <SolidColorBrush x:Key="SystemControlHighlightListLowBrush" Color="Transparent"/>
+                        <SolidColorBrush x:Key="SystemControlHighlightListMediumBrush" Color="Transparent"/>
+                    </ListBox.Resources>
+
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:UnidadCajas">
+                            <Border Classes="cajaCard">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+
+                                    <Border Width="56" Height="56"
+                                            CornerRadius="17"
+                                            Background="#EEF4FB"
+                                            VerticalAlignment="Center">
+                                        <PathIcon Width="26" Height="26"
+                                                  Foreground="#1E4F8A"
+                                                  Data="M12 7V3H2v18h20V7H12zM6 19H4v-2h2v2zm0-4H4v-2h2v2zm0-4H4V9h2v2zm0-4H4V5h2v2zm4 12H8v-2h2v2zm0-4H8v-2h2v2zm0-4H8V9h2v2zm0-4H8V5h2v2zm10 12h-8v-2h2v-2h-2v-2h2v-2h-2V9h8v10zm-2-8h-2v2h2v-2zm0 4h-2v2h2v-2z"/>
+                                    </Border>
+
+                                    <StackPanel Grid.Column="1"
+                                                VerticalAlignment="Center"
+                                                Spacing="4">
+                                        <TextBlock Text="{Binding Nombre}"
+                                                   Foreground="#0F172A"
+                                                   FontSize="17"
+                                                   FontWeight="Bold"
+                                                   TextWrapping="Wrap"/>
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Border Padding="8,2"
+                                                    CornerRadius="7"
+                                                    Background="#F1F5F9">
+                                                <TextBlock Text="{Binding Codigo}"
+                                                           Foreground="#334155"
+                                                           FontSize="12"
+                                                           FontWeight="Bold"/>
+                                            </Border>
+                                            <TextBlock Text="{Binding BodegasNombre}"
+                                                       Foreground="#64748B"
+                                                       FontSize="13"
+                                                       VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="2"
+                                                Orientation="Horizontal"
+                                                Spacing="12"
+                                                VerticalAlignment="Center">
+                                        <Border Classes="estado"
+                                                Background="#EAF7EF"
+                                                IsVisible="{Binding TieneDisponibles}">
+                                            <TextBlock Text="{Binding TextoCajas}" Foreground="#0B6B33"/>
+                                        </Border>
+                                        <Border Classes="estado"
+                                                Background="#FEE2E2"
+                                                IsVisible="{Binding !TieneDisponibles}">
+                                            <TextBlock Text="{Binding TextoCajas}" Foreground="#B91C1C"/>
+                                        </Border>
+                                        <PathIcon Width="14" Height="14"
+                                                  Foreground="#94A3B8"
+                                                  Data="M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z"/>
+                                    </StackPanel>
+
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </ScrollViewer>
+
             <!-- Sin cajas -->
-            <StackPanel Grid.Row="2"
+            <StackPanel Grid.Row="3"
                         IsVisible="{Binding NoTieneCajas}"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
@@ -425,8 +587,9 @@
                            HorizontalAlignment="Center"/>
             </StackPanel>
 
-            <!-- Listado de cajas -->
-            <ScrollViewer Grid.Row="2"
+            <!-- Paso 2: cajas de la sucursal -->
+            <ScrollViewer Grid.Row="3"
+                          IsVisible="{Binding EnPasoCajas}"
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled">
 
@@ -566,7 +729,7 @@
             </ScrollViewer>
 
             <!-- Parte inferior -->
-            <StackPanel Grid.Row="3"
+            <StackPanel Grid.Row="4"
                         Spacing="12"
                         Margin="0,16,0,0">
 
@@ -589,6 +752,7 @@
                 </Border>
 
                 <Button Classes="continuar"
+                        IsVisible="{Binding EnPasoCajas}"
                         IsDefault="True"
                         Command="{Binding ConfirmarCajaCommand}"
                         IsEnabled="{Binding PuedeContinuar}">

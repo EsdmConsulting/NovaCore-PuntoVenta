@@ -25,6 +25,14 @@ public class TurnoActual
     [JsonPropertyName("id_caja")]
     public int IdCaja { get; set; }
 
+    /// <summary>La caja solo vende (null = servidor anterior, no se toca).</summary>
+    [JsonPropertyName("caja_solo_vende")]
+    public bool? CajaSoloVende { get; set; }
+
+    /// <summary>Tickets enviados por otras cajas esperando cobro en esta caja.</summary>
+    [JsonPropertyName("tickets_por_cobrar")]
+    public int? TicketsPorCobrar { get; set; }
+
     [JsonPropertyName("caja_codigo")]
     public string CajaCodigo { get; set; } = string.Empty;
 

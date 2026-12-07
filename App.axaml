@@ -17,6 +17,8 @@
              xmlns:cancelacionesViews="using:NovaCoreESDM.Views.Cancelaciones"
              xmlns:cancelacionesViewModels="using:NovaCoreESDM.ViewModels.Cancelaciones"
              xmlns:devolucionesViews="using:NovaCoreESDM.Views.Devoluciones"
+             xmlns:cobroTicketsViews="using:NovaCoreESDM.Views.CobroTickets"
+             xmlns:cobroTicketsViewModels="using:NovaCoreESDM.ViewModels.CobroTickets"
              xmlns:devolucionesViewModels="using:NovaCoreESDM.ViewModels.Devoluciones"
 
              xmlns:reimpresionViews="using:NovaCoreESDM.Views.Reimpresion"
@@ -66,6 +68,11 @@
         <!-- DEVOLUCIONES (CHG-0006) -->
         <DataTemplate DataType="devolucionesViewModels:DevolucionesViewModel">
             <devolucionesViews:DevolucionesView/>
+        </DataTemplate>
+
+        <!-- COBRO DE TICKETS (cajas que solo venden) -->
+        <DataTemplate DataType="cobroTicketsViewModels:CobroTicketsViewModel">
+            <cobroTicketsViews:CobroTicketsView/>
         </DataTemplate>
 
         <!-- REIMPRESIÓN DE TICKETS -->

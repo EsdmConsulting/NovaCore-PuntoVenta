@@ -41,14 +41,21 @@ public class VentasService
     // OBTENER VENTA ACTUAL DEL TURNO
     // =========================================================
 
+    /// <param name="idVenta">
+    /// Una venta en particular del turno (ticket enviado que se está
+    /// cobrando aparte): GET ventas/{id}, misma forma que ventas/actual.
+    /// </param>
     public async Task<VentaActualResponse>
         ObtenerVentaActualAsync(
-            int idTurno)
+            int idTurno,
+            int? idVenta = null)
     {
         try
         {
             var endpoint =
-                $"api/pos/ventas/actual?id_turno={idTurno}";
+                idVenta is > 0
+                    ? $"api/pos/ventas/{idVenta}?id_turno={idTurno}"
+                    : $"api/pos/ventas/actual?id_turno={idTurno}";
 
 
             var response =

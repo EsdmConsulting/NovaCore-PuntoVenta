@@ -1051,6 +1051,34 @@
                                 </Grid>
                             </Border>
 
+                            <!-- ENVIAR A OTRA CAJA (F6): cualquier caja puede mandar el ticket a cobrar a otra -->
+                            <Button Classes="enviarOtraCaja"
+                                    Margin="0,6,0,0"
+                                    IsVisible="{Binding EsCajaQueCobra}"
+                                    Command="{Binding EnviarACobroCommand}"
+                                    IsEnabled="{Binding TieneProductos}"
+                                    ToolTip.Tip="El cliente paga en otra caja de la sucursal: se imprime su pase">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel Orientation="Horizontal"
+                                                Spacing="8"
+                                                HorizontalAlignment="Center">
+                                        <PathIcon Width="16" Height="16"
+                                                  Data="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z"/>
+                                        <TextBlock Text="Enviar a otra caja"
+                                                   VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <Border Grid.Column="1"
+                                            Padding="7,2"
+                                            CornerRadius="6"
+                                            Background="#DBEAFE"
+                                            VerticalAlignment="Center">
+                                        <TextBlock Text="F6"
+                                                   FontSize="11"
+                                                   FontWeight="Bold"/>
+                                    </Border>
+                                </Grid>
+                            </Button>
+
                             <!-- BOTONES -->
                             <Grid ColumnDefinitions="*,2*"
                                   ColumnSpacing="10"
@@ -1068,9 +1096,39 @@
                                     </StackPanel>
                                 </Button>
 
+                                <!-- ENVIAR A COBRO (caja que solo vende) -->
+                                <Button Grid.Column="1"
+                                        Classes="cobrar"
+                                        IsVisible="{Binding EsCajaSoloVende}"
+                                        Command="{Binding EnviarACobroCommand}"
+                                        IsEnabled="{Binding TieneProductos}"
+                                        ToolTip.Tip="Esta caja solo vende: el cliente paga en otra caja">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <StackPanel Orientation="Horizontal"
+                                                    Spacing="10"
+                                                    HorizontalAlignment="Center">
+                                            <PathIcon Width="20" Height="20"
+                                                      Data="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z"/>
+                                            <TextBlock Text="ENVIAR A COBRO"
+                                                       LetterSpacing="1.2"
+                                                       VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                        <Border Grid.Column="1"
+                                                Padding="7,2"
+                                                CornerRadius="6"
+                                                Background="#33FFFFFF"
+                                                VerticalAlignment="Center">
+                                            <TextBlock Text="F6"
+                                                       FontSize="11"
+                                                       FontWeight="Bold"/>
+                                        </Border>
+                                    </Grid>
+                                </Button>
+
                                 <!-- COBRAR -->
                                 <Button Grid.Column="1"
                                         Classes="cobrar"
+                                        IsVisible="{Binding EsCajaQueCobra}"
                                         Command="{Binding CobrarCommand}"
                                         IsEnabled="{Binding TieneProductos}">
                                     <Grid ColumnDefinitions="*,Auto">
@@ -1145,6 +1203,11 @@
                         <Border Classes="tecla"><TextBlock Text="F5"/></Border>
                         <Border Classes="tecla"><TextBlock Text="Enter"/></Border>
                         <TextBlock Text="Agregar seleccionado"/>
+                    </StackPanel>
+
+                    <StackPanel Classes="atajo">
+                        <Border Classes="tecla"><TextBlock Text="F6"/></Border>
+                        <TextBlock Text="Enviar a otra caja"/>
                     </StackPanel>
 
                     <StackPanel Classes="atajo">
@@ -1731,6 +1794,28 @@
             <Setter Property="Background" Value="#CFE9D8"/>
             <Setter Property="Foreground" Value="#F7FCF9"/>
             <Setter Property="BoxShadow" Value="none"/>
+        </Style>
+
+        <Style Selector="Button.enviarOtraCaja">
+            <Setter Property="Height" Value="46"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Padding" Value="16,0"/>
+            <Setter Property="Background" Value="#EFF6FF"/>
+            <Setter Property="BorderBrush" Value="#BFDBFE"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="#1E4F8A"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <Style Selector="Button.enviarOtraCaja:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#DBEAFE"/>
+            <Setter Property="BorderBrush" Value="#93C5FD"/>
+            <Setter Property="Foreground" Value="#1E3A8A"/>
         </Style>
 
         <Style Selector="Button.cancelarVenta">
