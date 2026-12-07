@@ -141,8 +141,8 @@
                             </StackPanel>
                         </CheckBox>
 
-                        <!-- Ancho fijo (ver "Otro"): escribir no reacomoda la ventana. -->
-                        <Grid ColumnDefinitions="282,180" ColumnSpacing="10">
+                        <!-- Columnas proporcionales: el ancho de la ventana es fijo, así que escribir no las cambia. -->
+                        <Grid ColumnDefinitions="3*,2*" ColumnSpacing="10">
                             <TextBox x:Name="TxtNombreNuevo"
                                      Grid.Column="0"
                                      Classes="campo"

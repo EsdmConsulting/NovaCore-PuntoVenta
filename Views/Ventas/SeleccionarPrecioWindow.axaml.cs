@@ -5,11 +5,14 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 
+using NovaCoreESDM.Controls;
 using NovaCoreESDM.Models;
 using NovaCoreESDM.Services.Precios;
 
@@ -37,6 +40,7 @@ public partial class SeleccionarPrecioWindow : Window
     private readonly PreciosPresentacionService _preciosService;
     private readonly List<OpcionPrecioViewModel> _opciones = new();
     private bool _normalizandoPrecio;
+    private bool _cargada;
 
     public SeleccionarPrecioWindow(DetalleVenta detalle, int idVenta)
     {
@@ -54,12 +58,13 @@ public partial class SeleccionarPrecioWindow : Window
 
     private async void OnOpened(object? sender, EventArgs e)
     {
-        // Nunca más alta que la pantalla (deja aire para la barra de tareas).
+        // Nunca más alta que la pantalla (deja aire para la barra de título,
+        // la misma reserva que AjustePantalla).
         var pantalla = Screens.ScreenFromWindow(this) ?? Screens.Primary;
         if (pantalla is not null)
         {
             var alto = pantalla.WorkingArea.Height / pantalla.Scaling;
-            MaxHeight = Math.Max(420, alto - 40);
+            MaxHeight = Math.Max(420, alto - AjustePantalla.MargenVertical);
         }
 
         await CargarConfiguracionAsync();
@@ -162,12 +167,8 @@ public partial class SeleccionarPrecioWindow : Window
             BtnAplicar.IsEnabled = true;
             ActualizarPredeterminado();
 
-            // Ya con la lista puesta, la ventana se queda de ese tamaño: así
-            // escribir el nombre o el precio no la vuelve a medir completa
-            // (en Mac y en cajas modestas se sentía lento al teclear).
-            Avalonia.Threading.Dispatcher.UIThread.Post(
-                () => SizeToContent = SizeToContent.Manual,
-                Avalonia.Threading.DispatcherPriority.Background);
+            _cargada = true;
+            AjustarAlContenido();
         }
         catch (Exception ex)
         {
@@ -407,6 +408,39 @@ public partial class SeleccionarPrecioWindow : Window
     {
         TxtError.Text = mensaje;
         TxtError.IsVisible = true;
+
+        // Con la ventana ya fija, el aviso le quitaría espacio a la lista:
+        // se vuelve a medir una sola vez para que quepa.
+        if (_cargada)
+            AjustarAlContenido();
+    }
+
+    /// <summary>
+    /// Mide la ventana al contenido y después la deja de ese tamaño: así
+    /// escribir el nombre o el precio no la vuelve a medir completa (en Mac y
+    /// en cajas modestas se sentía lento al teclear). Como creció después de
+    /// abrirse centrada, se sube si su parte de abajo quedó fuera de la pantalla.
+    /// </summary>
+    private void AjustarAlContenido()
+    {
+        SizeToContent = SizeToContent.Height;
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            SizeToContent = SizeToContent.Manual;
+
+            var pantalla = Screens.ScreenFromWindow(this) ?? Screens.Primary;
+            if (pantalla is null)
+                return;
+
+            var area = pantalla.WorkingArea;
+            var altoMarco = FrameSize?.Height ?? ClientSize.Height + AjustePantalla.MargenVertical;
+            var alto = (int)Math.Ceiling(altoMarco * pantalla.Scaling);
+
+            var y = Math.Max(area.Y, Math.Min(Position.Y, area.Bottom - alto));
+            if (y != Position.Y)
+                Position = new PixelPoint(Position.X, y);
+        }, DispatcherPriority.Background);
     }
 
     private void OcultarError()

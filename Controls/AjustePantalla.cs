@@ -22,7 +22,7 @@ public static class AjustePantalla
 
     // Reserva para la barra de título y los bordes del sistema.
     private const double MargenHorizontal = 16;
-    private const double MargenVertical = 48;
+    internal const double MargenVertical = 48;
 
     private const string NombreEnvoltura = "AjustePantallaEnvoltura";
 
