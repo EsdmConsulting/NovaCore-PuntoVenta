@@ -2,6 +2,8 @@ using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Input;
+using Avalonia.Threading;
 using Avalonia.Markup.Xaml;
 using NovaCoreESDM.Models.Configuration;
 using NovaCoreESDM.Services.Configuration;
@@ -18,6 +20,10 @@ public partial class SeleccionarCajaWindow : Window
 
     private readonly TerminalConfigurationService
         _terminalConfigurationService;
+
+    /// <summary>Recarga la lista cada 30 s: cajas nuevas o liberadas sin reiniciar.</summary>
+    private readonly DispatcherTimer _temporizadorRecarga =
+        new() { Interval = TimeSpan.FromSeconds(30) };
 
     public SeleccionarCajaWindow()
     {
@@ -37,6 +43,31 @@ public partial class SeleccionarCajaWindow : Window
 
         Opened +=
             OnWindowOpened;
+
+        _temporizadorRecarga.Tick +=
+            OnTemporizadorRecarga;
+
+        KeyDown +=
+            OnTeclaPresionada;
+    }
+
+    private async void OnTemporizadorRecarga(
+        object? sender,
+        EventArgs e)
+    {
+        await _viewModel.ActualizarEnSegundoPlanAsync();
+    }
+
+    private async void OnTeclaPresionada(
+        object? sender,
+        KeyEventArgs e)
+    {
+        if (e.Key != Key.F5)
+            return;
+
+        e.Handled = true;
+
+        await _viewModel.CargarCajasAsync();
     }
 
     private async void OnWindowOpened(
@@ -44,11 +75,15 @@ public partial class SeleccionarCajaWindow : Window
         EventArgs e)
     {
         await _viewModel.CargarCajasAsync();
+
+        _temporizadorRecarga.Start();
     }
 
     private async void OnCajaConfirmada(
         CajaModel caja)
     {
+        _temporizadorRecarga.Stop();
+
         var configuracion =
             new TerminalConfiguration
             {
@@ -104,6 +139,14 @@ public partial class SeleccionarCajaWindow : Window
     protected override void OnClosed(
         EventArgs e)
     {
+        _temporizadorRecarga.Stop();
+
+        _temporizadorRecarga.Tick -=
+            OnTemporizadorRecarga;
+
+        KeyDown -=
+            OnTeclaPresionada;
+
         _viewModel.CajaConfirmada -=
             OnCajaConfirmada;
 

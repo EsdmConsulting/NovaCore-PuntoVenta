@@ -1,5 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -126,11 +127,41 @@ public partial class SeleccionarCajaViewModel : ViewModelBase
     [RelayCommand]
     public async Task CargarCajasAsync()
     {
-        EstaCargando = true;
+        if (_cargandoLista)
+            return;
 
-        MensajeError =
-            string.Empty;
+        await CargarListaAsync(silencioso: false);
+    }
 
+
+    /// <summary>
+    /// Recarga automática (cada 30 s) o con F5 / «Actualizar»: trae cajas
+    /// nuevas o liberadas sin cerrar el programa. En silencio no muestra la
+    /// barra de carga ni borra la lista si el servidor no responde.
+    /// </summary>
+    public async Task ActualizarEnSegundoPlanAsync()
+    {
+        if (_cargandoLista || EstaCargando)
+            return;
+
+        await CargarListaAsync(silencioso: true);
+    }
+
+
+    private bool _cargandoLista;
+
+
+    private async Task CargarListaAsync(bool silencioso)
+    {
+        _cargandoLista = true;
+
+        if (!silencioso)
+        {
+            EstaCargando = true;
+            MensajeError = string.Empty;
+        }
+
+        var idSeleccionada = CajaSeleccionada?.Id;
 
         try
         {
@@ -139,18 +170,20 @@ public partial class SeleccionarCajaViewModel : ViewModelBase
                     .ObtenerCajasAsync();
 
 
-            Cajas.Clear();
-
-
             if (resultado.Res != 1)
             {
-                MensajeError =
-                    string.IsNullOrWhiteSpace(
-                        resultado.Msg)
+                if (!silencioso)
+                {
+                    Cajas.Clear();
 
-                        ? "No fue posible consultar las cajas."
+                    MensajeError =
+                        string.IsNullOrWhiteSpace(
+                            resultado.Msg)
 
-                        : resultado.Msg;
+                            ? "No fue posible consultar las cajas."
+
+                            : resultado.Msg;
+                }
 
                 return;
             }
@@ -170,10 +203,18 @@ public partial class SeleccionarCajaViewModel : ViewModelBase
             //
             // =================================================
 
+            Cajas.Clear();
+
             foreach (var caja in resultado.Data)
             {
                 Cajas.Add(caja);
             }
+
+
+            // Se conserva la caja marcada si sigue en la lista.
+            CajaSeleccionada = idSeleccionada is { } id
+                ? Cajas.FirstOrDefault(c => c.Id == id)
+                : null;
 
 
             if (Cajas.Count == 0)
@@ -181,10 +222,31 @@ public partial class SeleccionarCajaViewModel : ViewModelBase
                 MensajeError =
                     "No existen cajas configuradas.";
             }
+            else if (silencioso &&
+                     MensajeError == "No existen cajas configuradas.")
+            {
+                MensajeError = string.Empty;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(
+                "ERROR CARGANDO CAJAS:");
+
+            Console.WriteLine(ex);
+
+            if (!silencioso)
+            {
+                MensajeError =
+                    "No fue posible consultar las cajas.";
+            }
         }
         finally
         {
-            EstaCargando = false;
+            _cargandoLista = false;
+
+            if (!silencioso)
+                EstaCargando = false;
 
 
             OnPropertyChanged(

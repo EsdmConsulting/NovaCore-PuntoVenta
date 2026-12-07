@@ -173,6 +173,23 @@
             <Setter Property="BoxShadow" Value="none"/>
         </Style>
 
+        <!-- Botón actualizar lista -->
+        <Style Selector="Button.actualizar">
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="CornerRadius" Value="999"/>
+            <Setter Property="Background" Value="#EEF2F6"/>
+            <Setter Property="Foreground" Value="#475569"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <Style Selector="Button.actualizar:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#E2E8F0"/>
+            <Setter Property="Foreground" Value="#0F172A"/>
+        </Style>
+
         <!-- Notas del panel de marca -->
         <Style Selector="Border.nota">
             <Setter Property="Padding" Value="14,12"/>
@@ -339,7 +356,8 @@
 
             <!-- Encabezado -->
             <Grid Grid.Row="0"
-                  ColumnDefinitions="*,Auto"
+                  ColumnDefinitions="*,Auto,Auto"
+                  ColumnSpacing="10"
                   Margin="0,0,0,18">
                 <StackPanel Spacing="4">
                     <TextBlock Text="Selecciona una caja"
@@ -362,6 +380,19 @@
                         <Run Text="{Binding Cajas.Count}"/><Run Text=" cajas"/>
                     </TextBlock>
                 </Border>
+                <!-- Recargar la lista (también F5 y sola cada 30 s) -->
+                <Button Grid.Column="2"
+                        Classes="actualizar"
+                        VerticalAlignment="Center"
+                        Command="{Binding CargarCajasCommand}"
+                        IsEnabled="{Binding !EstaCargando}"
+                        ToolTip.Tip="Volver a consultar las cajas (F5)">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Width="14" Height="14"
+                                  Data="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
+                        <TextBlock Text="Actualizar" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
             </Grid>
 
             <!-- Cargando -->
