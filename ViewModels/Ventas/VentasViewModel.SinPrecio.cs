@@ -73,7 +73,10 @@ public partial class VentasViewModel
             // (SIN_PRECIO otra vez o 422 «El precio capturado es demasiado alto»).
             var esDePrecio =
                 reintento.EsSinPrecio ||
-                (reintento.Msg?.Contains("precio capturado", StringComparison.OrdinalIgnoreCase) ?? false);
+                string.Equals(reintento.Codigo, "PRECIO_INVALIDO", StringComparison.OrdinalIgnoreCase) ||
+                // Servidor anterior sin código en el 422.
+                (string.IsNullOrWhiteSpace(reintento.Codigo) &&
+                 (reintento.Msg?.Contains("precio capturado", StringComparison.OrdinalIgnoreCase) ?? false));
 
             if (!ConexionService.EstaEnLinea)
             {

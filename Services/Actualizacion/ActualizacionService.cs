@@ -128,6 +128,9 @@ public static class ActualizacionService
         [JsonPropertyName("tamano")] public long Tamano { get; set; }
         [JsonPropertyName("sha256")] public string? Sha256 { get; set; }
         [JsonPropertyName("url")] public string? Url { get; set; }
+
+        /// <summary>"exe" (un solo PuntoDeVenta.exe) o "zip". Servidores viejos no lo mandan.</summary>
+        [JsonPropertyName("formato")] public string? Formato { get; set; }
     }
 
 
@@ -383,13 +386,22 @@ public static class ActualizacionService
         if (!string.Equals(sha, info.Sha256.Trim(), StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("La descarga llegó dañada (el sha256 no coincide).");
 
-        File.Move(parcial, zip, overwrite: true);
-
         var extraido = Path.Combine(carpeta, "extraido");
 
-        // ExtractToDirectory rechaza rutas que salgan de la carpeta (../).
-        ZipFile.ExtractToDirectory(zip, extraido, overwriteFiles: true);
-        File.Delete(zip);
+        if (EsExe(info.Formato, parcial))
+        {
+            // Un solo PuntoDeVenta.exe (desde la 1.0.5): no hay nada que descomprimir.
+            Directory.CreateDirectory(extraido);
+            File.Move(parcial, Path.Combine(extraido, NombreExe), overwrite: true);
+        }
+        else
+        {
+            File.Move(parcial, zip, overwrite: true);
+
+            // ExtractToDirectory rechaza rutas que salgan de la carpeta (../).
+            ZipFile.ExtractToDirectory(zip, extraido, overwriteFiles: true);
+            File.Delete(zip);
+        }
 
         var raiz = BuscarCarpetaConExe(extraido)
                    ?? throw new PaqueteInvalidoException($"El .zip no trae {NombreExe} (en la raíz o en una sola carpeta).");
@@ -401,7 +413,7 @@ public static class ActualizacionService
         {
             throw new PaqueteInvalidoException(
                 $"La versión publicada es de otro servidor (esta caja es de {AmbienteServidor.Nombre}). " +
-                "Sube el .zip del ambiente correcto.");
+                "Sube el .exe o .zip del ambiente correcto.");
         }
 
         return new VersionLista
@@ -411,6 +423,25 @@ public static class ActualizacionService
             Sha256 = sha,
             Carpeta = raiz
         };
+    }
+
+
+    /// <summary>
+    /// ¿La versión es un .exe? Manda data.formato; si no viene (servidor
+    /// viejo), se ve la cabecera del archivo: «MZ» es un .exe y «PK» un .zip.
+    /// </summary>
+    private static bool EsExe(string? formato, string ruta)
+    {
+        if (string.Equals(formato?.Trim(), "exe", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        if (string.Equals(formato?.Trim(), "zip", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        using var fs = File.OpenRead(ruta);
+        Span<byte> cabecera = stackalloc byte[2];
+
+        return fs.Read(cabecera) == 2 && cabecera[0] == (byte)'M' && cabecera[1] == (byte)'Z';
     }
 
 
