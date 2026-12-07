@@ -748,7 +748,45 @@ public async Task<ActualizarCantidadVentaResponse>
     ActualizarDetalleProductoAsync(
         int idVenta,
         int idDetalle,
-        ActualizarCantidadVentaRequest request)
+        ActualizarCantidadVentaRequest request) =>
+    await ActualizarDetalleAsync(
+        idVenta,
+        idDetalle,
+        request);
+
+
+// =========================================================
+// CAMBIAR LA PRESENTACIÓN DE UN RENGLÓN
+// =========================================================
+//
+// PUT con solo id_presentacion: el servidor mantiene el renglón,
+// la cantidad comercial y el tipo de precio (si la presentación
+// nueva no lo tiene, pasa a MENUDEO), mueve lo apartado y no pide
+// autorización. Va aparte de ActualizarCantidadVentaRequest para no
+// mandar tipo_precio_maximo = null (eso quita un precio manual).
+// =========================================================
+
+public async Task<ActualizarCantidadVentaResponse>
+    CambiarPresentacionAsync(
+        int idVenta,
+        int idDetalle,
+        int idPresentacion,
+        decimal? cantidadComercial = null) =>
+    await ActualizarDetalleAsync(
+        idVenta,
+        idDetalle,
+        new CambiarPresentacionVentaRequest
+        {
+            IdPresentacion = idPresentacion,
+            CantidadComercial = cantidadComercial
+        });
+
+
+private async Task<ActualizarCantidadVentaResponse>
+    ActualizarDetalleAsync<TRequest>(
+        int idVenta,
+        int idDetalle,
+        TRequest request)
 {
     try
     {

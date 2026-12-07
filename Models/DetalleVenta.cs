@@ -255,6 +255,18 @@ public partial class DetalleVenta : ObservableObject
     public bool PuedeCambiarPrecioLinea =>
         !EstaSincronizando && !EsPromocion;
 
+    /// <summary>
+    /// El producto tiene otras presentaciones activas en el catálogo
+    /// (lo pone VentasViewModel al entrar la línea al carrito).
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PuedeCambiarPresentacion))]
+    private bool _tieneVariasPresentaciones;
+
+    /// <summary>Se puede cambiar la presentación del renglón (no es promoción).</summary>
+    public bool PuedeCambiarPresentacion =>
+        TieneVariasPresentaciones && !EstaSincronizando && !EsPromocion;
+
     /// <summary>Se pueden regalar piezas de esta línea.</summary>
     public bool PuedeRegalar =>
         !EstaSincronizando && !EsPromocion && Cantidad > 0;
@@ -280,6 +292,13 @@ public partial class DetalleVenta : ObservableObject
             "GRA",
             System.StringComparison.OrdinalIgnoreCase
         );
+
+
+    /// <summary>Etiqueta de la línea: 0 = sin tope (venta sin existencia).</summary>
+    public string TextoMaximoLinea =>
+        MaximoLinea > 0
+            ? $"Existencia {MaximoLinea:N0}"
+            : "Sin tope";
 
 
     public string TextoExistencia =>
@@ -327,6 +346,9 @@ public partial class DetalleVenta : ObservableObject
             nameof(PuedeCambiarPrecioLinea));
 
         OnPropertyChanged(
+            nameof(PuedeCambiarPresentacion));
+
+        OnPropertyChanged(
             nameof(PuedeRegalar));
     }
 
@@ -352,6 +374,9 @@ public partial class DetalleVenta : ObservableObject
             nameof(PuedeIncrementar));
 
         OnPropertyChanged(
+            nameof(TextoMaximoLinea));
+
+        OnPropertyChanged(
             nameof(TextoExistencia));
     }
 
@@ -363,6 +388,9 @@ public partial class DetalleVenta : ObservableObject
 
         OnPropertyChanged(
             nameof(PuedeCambiarPrecioLinea));
+
+        OnPropertyChanged(
+            nameof(PuedeCambiarPresentacion));
 
         OnPropertyChanged(
             nameof(PuedeRegalar));

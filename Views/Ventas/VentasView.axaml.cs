@@ -129,6 +129,9 @@ public partial class VentasView : UserControl
                 _viewModel.SolicitarSeleccionPresentacion -=
                     OnSolicitarSeleccionPresentacion;
 
+                _viewModel.SolicitarCambioPresentacion -=
+                    OnSolicitarCambioPresentacion;
+
                 _viewModel.SolicitarEditarCantidad -=
                     OnSolicitarEditarCantidad;
 
@@ -172,6 +175,9 @@ public partial class VentasView : UserControl
 
             _viewModel.SolicitarSeleccionPresentacion +=
                 OnSolicitarSeleccionPresentacion;
+
+            _viewModel.SolicitarCambioPresentacion +=
+                OnSolicitarCambioPresentacion;
 
             _viewModel.SolicitarEditarCantidad +=
                 OnSolicitarEditarCantidad;
@@ -411,6 +417,91 @@ public partial class VentasView : UserControl
     
     
     // =========================================================
+    // CAMBIAR PRESENTACIÓN DE UN RENGLÓN
+    // =========================================================
+
+    private async void OnSolicitarCambioPresentacion(
+        DetalleVenta detalle,
+        ProductoCatalogo producto)
+    {
+        if (_viewModel is null)
+            return;
+
+        try
+        {
+            if (TopLevel.GetTopLevel(this) is not Window parentWindow)
+                return;
+
+            var configuracion =
+                await _terminalConfigurationService
+                    .ObtenerConfiguracionAsync();
+
+            var selector =
+                new SeleccionarPresentacionWindow(
+                    producto,
+                    configuracion?.UnidadCodigo ?? string.Empty,
+                    detalle.Producto.IdPresentacion);
+
+            var resultado =
+                await selector.ShowDialog<bool>(parentWindow);
+
+            if (!resultado || selector.PresentacionSeleccionada is null)
+                return;
+
+            var nueva = selector.PresentacionSeleccionada;
+            decimal? cantidadNueva = null;
+
+            // Entre peso y pieza la cantidad no significa lo mismo: se pide
+            // la nueva y va en el mismo PUT. Si se cancela, no se cambia nada.
+            var eraPorPeso = VentasViewModel.EsUnidadPorPeso(
+                string.IsNullOrWhiteSpace(detalle.UnidadMedida)
+                    ? detalle.Producto.UnidadMedida
+                    : detalle.UnidadMedida);
+            var esPorPeso = VentasViewModel.EsUnidadPorPeso(nueva.UnidadMedida);
+
+            if (esPorPeso && !eraPorPeso)
+            {
+                var pesoWindow = new CapturarPesoWindow(
+                    producto.NombreComercial,
+                    nueva.NombrePresentacion,
+                    nueva.UnidadMedida,
+                    nueva.Precio);
+
+                if (!await pesoWindow.ShowDialog<bool>(parentWindow) ||
+                    pesoWindow.PesoIngresado <= 0m)
+                    return;
+
+                cantidadNueva = pesoWindow.PesoIngresado;
+            }
+            else if (!esPorPeso && eraPorPeso)
+            {
+                var cantidadWindow = new EditarCantidadWindow(
+                    1,
+                    producto.NombreComercial,
+                    nueva.NombrePresentacion,
+                    nueva.Precio);
+
+                if (!await cantidadWindow.ShowDialog<bool>(parentWindow) ||
+                    cantidadWindow.CantidadSeleccionada <= 0)
+                    return;
+
+                cantidadNueva = cantidadWindow.CantidadSeleccionada;
+            }
+
+            await _viewModel.CambiarPresentacionRenglonAsync(
+                detalle,
+                nueva.IdPresentacion,
+                cantidadNueva);
+        }
+        catch (Exception ex)
+        {
+            _viewModel.MensajeError =
+                $"No fue posible cambiar la presentación: {ex.Message}";
+        }
+    }
+
+
+    // =========================================================
     // SELECCIONAR PRESENTACIÓN
     // =========================================================
 
@@ -519,10 +610,6 @@ public partial class VentasView : UserControl
         }
     }
 
-
-    // =========================================================
-    // SELECCIONAR PRESENTACIÓN
-    // =========================================================
 
     // =========================================================
     // CHG-0005 FASE 2: APLICAR PROMOCIÓN CONFIGURADA

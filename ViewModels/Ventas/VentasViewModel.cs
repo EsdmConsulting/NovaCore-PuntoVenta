@@ -175,6 +175,25 @@ public partial class VentasViewModel : ViewModelBase
     private string _mensajeError =
         string.Empty;
 
+    /// <summary>
+    /// Aviso informativo (naranja) que manda el servidor, por ejemplo
+    /// «se vendió sin existencia». No se borra cuando la siguiente
+    /// operación sale bien: el cajero lo cierra o se va al terminar la venta.
+    /// </summary>
+    [ObservableProperty]
+    private string _mensajeAviso =
+        string.Empty;
+
+    [RelayCommand]
+    private void CerrarAviso() =>
+        MensajeAviso = string.Empty;
+
+    private void MostrarAviso(string? aviso)
+    {
+        if (!string.IsNullOrWhiteSpace(aviso))
+            MensajeAviso = aviso.Trim();
+    }
+
     [ObservableProperty]
     private bool _estaCargandoProductos;
 
@@ -318,6 +337,8 @@ public partial class VentasViewModel : ViewModelBase
         Carrito.CollectionChanged +=
             (_, _) => ActualizarTotales();
 
+        IniciarSeguimientoPresentaciones();
+
         _productosService =
             new ProductosService();
 
@@ -399,6 +420,15 @@ public async Task CargarProductosAsync()
          * - Configurados para el Punto de Venta
          *   correspondiente a esta terminal.
          */
+        // Venta sin existencia de la tienda (para vender sin conexión).
+        _ventaSinExistencia =
+            resultado.VentaSinExistencia;
+
+        _limiteLineaSinExistencia =
+            resultado.LimiteLinea is > 0
+                ? resultado.LimiteLinea
+                : null;
+
         _fechaCatalogo =
             resultado.DesdeCopiaLocal
                 ? resultado.FechaCopiaLocal ?? DateTime.Now
@@ -431,6 +461,9 @@ public async Task CargarProductosAsync()
 
         // Primera página (respeta la búsqueda que ya estuviera escrita).
         FiltrarProductos(TextoBusqueda);
+
+        // Renglones que ya estaban (venta recuperada): «Cambiar presentación».
+        ActualizarPresentacionesCarrito();
 
 
         // =====================================================
@@ -1088,9 +1121,15 @@ public async Task AgregarPresentacionAlCarritoAsync(
         nuevoDetalle.ExistenciaDisponible =
             resultadoDetalle.Data.ExistenciaDisponible;
 
+        // Tienda con venta sin existencia: el servidor manda el tope
+        // (0 = sin tope). Si no lo manda, se calcula como siempre.
         nuevoDetalle.MaximoLinea =
-            nuevoDetalle.Cantidad +
-            resultadoDetalle.Data.ExistenciaDisponible;
+            resultadoDetalle.Data.MaximoLinea
+            ?? nuevoDetalle.Cantidad +
+               resultadoDetalle.Data.ExistenciaDisponible;
+
+        MostrarAviso(
+            resultadoDetalle.Data.Aviso);
 
 
         // =====================================================
@@ -1792,6 +1831,11 @@ private void AplicarActualizacionDetalle(
                 .Inventario
                 .MaximoLinea;
     }
+
+
+    // Aviso del servidor (por ejemplo, se vendió sin existencia).
+    MostrarAviso(
+        resultado.Aviso);
 
 
     // =====================================================

@@ -172,6 +172,30 @@ public class ProductoVentaAgregado
 
     [JsonPropertyName("existencia_disponible")]
     public decimal ExistenciaDisponible { get; set; }
+
+
+    // =========================================================
+    // VENTA SIN EXISTENCIA (tiendas encendidas)
+    // =========================================================
+
+    /// <summary>La tienda permite vender sin existencia.</summary>
+    [JsonPropertyName("venta_sin_existencia")]
+    public bool VentaSinExistencia { get; set; }
+
+    /// <summary>
+    /// Tope de la línea que manda el servidor: 0 = sin tope;
+    /// null = el servidor no lo manda (se calcula con la existencia).
+    /// </summary>
+    [JsonPropertyName("maximo_linea")]
+    public decimal? MaximoLinea { get; set; }
+
+    /// <summary>Piezas vendidas sin existencia en sistema (null = alcanzó).</summary>
+    [JsonPropertyName("faltante")]
+    public decimal? Faltante { get; set; }
+
+    /// <summary>Aviso para el cajero (por ejemplo, se vendió sin existencia).</summary>
+    [JsonPropertyName("aviso")]
+    public string? Aviso { get; set; }
 }
 
 

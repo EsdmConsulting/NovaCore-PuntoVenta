@@ -32,6 +32,12 @@ public static class VentasPendientesService
     /// <summary>Se dispara cuando el servidor rechaza una venta.</summary>
     public static event Action<VentaOffline>? VentaRechazada;
 
+    /// <summary>
+    /// Se dispara (en segundo plano) cuando una venta se envió pero el servidor
+    /// mandó avisos (por ejemplo, EXISTENCIA_INSUFICIENTE: se vendió sin existencia).
+    /// </summary>
+    public static event Action<VentaOffline>? VentaEnviadaConAvisos;
+
     public static bool EstaEnviando { get; private set; }
 
     public static string UltimoResultado { get; private set; } = string.Empty;
@@ -385,6 +391,10 @@ public static class VentasPendientesService
                 AlmacenLocal.Borrar(RutaPendiente(venta));
 
                 UltimoResultado = $"Venta {venta.Folio} enviada como {venta.FolioTicketServidor}.";
+
+                if (venta.Avisos.Any(a => !string.IsNullOrWhiteSpace(a)))
+                    VentaEnviadaConAvisos?.Invoke(venta);
+
                 return ResultadoEnvio.Enviada;
             }
 

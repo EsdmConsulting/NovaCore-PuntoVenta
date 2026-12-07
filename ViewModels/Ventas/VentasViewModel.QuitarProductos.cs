@@ -85,6 +85,7 @@ public partial class VentasViewModel
                 _cantidadAntesUltimoAgregado = 0m;
                 _productosCancelados.Clear();
                 LimpiarPagosRegistrados();
+                MensajeAviso = string.Empty;
             }
         };
     }

@@ -43,6 +43,32 @@ public partial class Producto : ObservableObject
     [ObservableProperty]
     private Bitmap? _imagenBitmap;
 
+    /// <summary>
+    /// El renglón cambió de presentación (misma línea, otro empaque):
+    /// actualiza los datos y avisa a la pantalla.
+    /// </summary>
+    public void CambiarPresentacion(
+        int idPresentacion,
+        string nombrePresentacion,
+        decimal factorConversion,
+        string unidadMedida,
+        string codigoBarras)
+    {
+        IdPresentacion = idPresentacion;
+        NombrePresentacion = nombrePresentacion;
+        FactorConversion = factorConversion > 0 ? factorConversion : 1m;
+        UnidadMedida = unidadMedida;
+
+        if (!string.IsNullOrWhiteSpace(codigoBarras))
+            CodigoBarras = codigoBarras;
+
+        OnPropertyChanged(nameof(IdPresentacion));
+        OnPropertyChanged(nameof(NombrePresentacion));
+        OnPropertyChanged(nameof(FactorConversion));
+        OnPropertyChanged(nameof(UnidadMedida));
+        OnPropertyChanged(nameof(CodigoBarras));
+    }
+
     public bool TieneImagenCargada =>
         ImagenBitmap is not null;
 

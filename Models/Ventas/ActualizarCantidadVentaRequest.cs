@@ -140,6 +140,22 @@ public class ActualizarCantidadVentaRequest
 }
 
 
+/// <summary>PUT productos/{detalle} para cambiar la presentación del renglón.</summary>
+public class CambiarPresentacionVentaRequest
+{
+    [JsonPropertyName("id_presentacion")]
+    public int IdPresentacion { get; set; }
+
+    /// <summary>
+    /// Solo al cambiar entre presentación por peso y por pieza (se pide la
+    /// cantidad nueva). null = el servidor conserva la cantidad comercial.
+    /// </summary>
+    [JsonPropertyName("cantidad_comercial")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? CantidadComercial { get; set; }
+}
+
+
 // =============================================================
 // RESPONSE
 // =============================================================
@@ -154,6 +170,10 @@ public class ActualizarCantidadVentaResponse
 
     [JsonPropertyName("data")]
     public ActualizarCantidadVentaData? Data { get; set; }
+
+    /// <summary>Aviso para el cajero (por ejemplo, se vendió sin existencia).</summary>
+    [JsonPropertyName("aviso")]
+    public string? Aviso { get; set; }
 }
 
 
@@ -325,4 +345,7 @@ public class InventarioCantidadActualizado
 
     [JsonPropertyName("maximo_linea")]
     public decimal MaximoLinea { get; set; }
+
+    [JsonPropertyName("venta_sin_existencia")]
+    public bool VentaSinExistencia { get; set; }
 }

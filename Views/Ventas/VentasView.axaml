@@ -378,6 +378,38 @@
                         </StackPanel>
                     </Border>
 
+                    <!-- AVISO (naranja): por ejemplo, se vendió sin existencia -->
+
+                    <Border Margin="0,0,12,12"
+                            Padding="12,9"
+                            CornerRadius="12"
+                            Background="#FFF7ED"
+                            BorderBrush="#FED7AA"
+                            BorderThickness="1"
+                            IsVisible="{Binding MensajeAviso, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                            <PathIcon Width="16" Height="16"
+                                      Foreground="#C2410C"
+                                      VerticalAlignment="Center"
+                                      Data="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding MensajeAviso}"
+                                       Foreground="#9A3412"
+                                       FontSize="12"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center"/>
+                            <Button Grid.Column="2"
+                                    Content="✕"
+                                    Padding="6,2"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    Foreground="#9A3412"
+                                    VerticalAlignment="Center"
+                                    ToolTip.Tip="Cerrar aviso"
+                                    Command="{Binding CerrarAvisoCommand}"/>
+                        </Grid>
+                    </Border>
+
                     </StackPanel>
 
 
@@ -773,11 +805,30 @@
                                                                FontSize="14"
                                                                FontWeight="SemiBold"
                                                                TextWrapping="Wrap"/>
-                                                    <TextBlock Text="{Binding Producto.NombrePresentacion}"
-                                                               Foreground="#0B6B33"
-                                                               FontSize="12"
-                                                               FontWeight="SemiBold"
-                                                               TextWrapping="Wrap"/>
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <TextBlock Text="{Binding Producto.NombrePresentacion}"
+                                                                   Foreground="#0B6B33"
+                                                                   FontSize="12"
+                                                                   FontWeight="SemiBold"
+                                                                   TextWrapping="Wrap"
+                                                                   VerticalAlignment="Center"/>
+                                                        <!-- Cambiar la presentación del renglón (pieza, caja, kilo…) -->
+                                                        <Button Padding="6,1"
+                                                                MinHeight="0"
+                                                                CornerRadius="6"
+                                                                Background="#EEF4FB"
+                                                                BorderThickness="0"
+                                                                Foreground="#1E4F8A"
+                                                                FontSize="11"
+                                                                FontWeight="SemiBold"
+                                                                VerticalAlignment="Center"
+                                                                ToolTip.Tip="Cambiar presentación"
+                                                                IsVisible="{Binding TieneVariasPresentaciones}"
+                                                                IsEnabled="{Binding PuedeCambiarPresentacion}"
+                                                                Command="{ReflectionBinding DataContext.CambiarPresentacionCommand, ElementName=VentasRoot}"
+                                                                CommandParameter="{Binding}"
+                                                                Content="Cambiar ▾"/>
+                                                    </StackPanel>
                                                 </StackPanel>
 
                                                 <Button Grid.Column="1"
@@ -814,7 +865,7 @@
                                                 </Border>
 
                                                 <Border Classes="dato" Background="#EAF7EF">
-                                                    <TextBlock Text="{Binding MaximoLinea, StringFormat='Existencia {0:N0}'}"
+                                                    <TextBlock Text="{Binding TextoMaximoLinea}"
                                                                Foreground="#0B6B33"
                                                                FontWeight="SemiBold"/>
                                                 </Border>

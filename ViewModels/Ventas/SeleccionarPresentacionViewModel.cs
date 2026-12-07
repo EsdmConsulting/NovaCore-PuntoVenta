@@ -34,13 +34,15 @@ public partial class SeleccionarPresentacionViewModel : ViewModelBase
 
     public SeleccionarPresentacionViewModel(
         ProductoCatalogo producto,
-        string unidadCodigo)
+        string unidadCodigo,
+        int idPresentacionExcluida = 0)
     {
         Producto =
             producto;
 
         CargarPresentaciones(
-            unidadCodigo);
+            unidadCodigo,
+            idPresentacionExcluida);
     }
 
 
@@ -49,7 +51,8 @@ public partial class SeleccionarPresentacionViewModel : ViewModelBase
     // =========================================================
 
     private void CargarPresentaciones(
-        string unidadCodigo)
+        string unidadCodigo,
+        int idPresentacionExcluida)
     {
         Presentaciones.Clear();
 
@@ -58,7 +61,9 @@ public partial class SeleccionarPresentacionViewModel : ViewModelBase
             var presentacion
             in Producto.Presentaciones
                 .Where(p =>
-                    p.Estatus != 3)
+                    p.Estatus != 3 &&
+                    // Cambiar presentación: no se lista la que ya tiene el renglón.
+                    p.Id != idPresentacionExcluida)
         )
         {
             /*

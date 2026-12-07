@@ -32,6 +32,15 @@ public partial class VentasViewModel
     private int _siguienteIdDetalleLocal = 1;
 
     /// <summary>
+    /// La tienda permite vender sin existencia (viene con el catálogo,
+    /// también en la copia local).
+    /// </summary>
+    private bool _ventaSinExistencia;
+
+    /// <summary>Piezas sin existencia permitidas por renglón; null = sin límite.</summary>
+    private decimal? _limiteLineaSinExistencia;
+
+    /// <summary>
     /// Un pago al servidor falló por red: no se sabe si quedó registrado,
     /// así que la venta no se pasa a la caja (evita cobrar dos veces).
     /// </summary>
@@ -127,6 +136,14 @@ public partial class VentasViewModel
 
         VentasPendientesService.CambioCola += () =>
             Dispatcher.UIThread.Post(ActualizarEstadoConexion);
+
+        // Avisos del servidor al subir una venta sin conexión
+        // (por ejemplo, se vendió sin existencia en sistema).
+        VentasPendientesService.VentaEnviadaConAvisos += venta =>
+            Dispatcher.UIThread.Post(() =>
+                MostrarAviso(
+                    $"Venta {venta.Folio} ({venta.FolioTicketServidor}): " +
+                    string.Join(" · ", venta.Avisos.Where(a => !string.IsNullOrWhiteSpace(a)))));
 
         ActualizarEstadoConexion();
     }
@@ -695,19 +712,32 @@ public partial class VentasViewModel
     // =========================================================
 
     /// <summary>
-    /// Existencia que la caja cree que hay: la del catálogo descargado
-    /// menos lo vendido sin conexión que el servidor aún no descuenta.
+    /// Existencia que la caja cree que hay, EN LA BASE (el inventario se
+    /// descuenta en la presentación base: cantidad × factor): la del catálogo
+    /// descargado menos lo vendido sin conexión que el servidor aún no
+    /// descuenta, sumando todas las presentaciones del producto.
     /// null = el producto no tiene inventario configurado.
     /// </summary>
-    private decimal? ExistenciaLocal(int idProducto, int idPresentacion)
+    private decimal? ExistenciaBaseLocal(int idProducto, int idPresentacion)
     {
-        var presentacion = _productosCatalogoCompleto
+        var presentaciones = _productosCatalogoCompleto
             .FirstOrDefault(p => p.Id == idProducto)?
-            .Presentaciones
+            .Presentaciones;
+
+        var presentacion = presentaciones?
             .FirstOrDefault(p => p.Id == idPresentacion);
 
         if (presentacion is null || !presentacion.TieneInventarioConfigurado)
             return null;
+
+        // El catálogo trae la existencia convertida a cada presentación; se
+        // toma la de la base si viene (evita redondeos de la conversión).
+        var referencia =
+            presentaciones!.FirstOrDefault(p => p.EsBase && p.TieneInventarioConfigurado) ??
+            presentacion;
+
+        var existenciaBase =
+            referencia.ExistenciaDisponible * FactorLocal(referencia.FactorConversion);
 
         decimal vendidoSinDescontar = 0m;
 
@@ -724,8 +754,8 @@ public partial class VentasViewModel
                     continue;
 
                 vendidoSinDescontar += venta.Lineas
-                    .Where(l => l.IdProducto == idProducto && l.IdPresentacion == idPresentacion)
-                    .Sum(l => l.Cantidad);
+                    .Where(l => l.IdProducto == idProducto)
+                    .Sum(l => l.Cantidad * FactorLocal(l.FactorConversion));
             }
         }
         catch
@@ -733,36 +763,66 @@ public partial class VentasViewModel
             // Si no se puede leer la cola, se usa la existencia del catálogo.
         }
 
-        return presentacion.ExistenciaDisponible - vendidoSinDescontar;
+        return existenciaBase - vendidoSinDescontar;
     }
+
+
+    private static decimal FactorLocal(decimal factor) =>
+        factor > 0 ? factor : 1m;
+
+
+    /// <summary>Lo que ya hay del producto en otras líneas del carrito, en la base.</summary>
+    private decimal EnOtrasLineasBase(DetalleVenta detalle) =>
+        Carrito
+            .Where(d => !ReferenceEquals(d, detalle) &&
+                        d.Producto.Id == detalle.Producto.Id)
+            .Sum(d => d.Cantidad * FactorLocal(d.Producto.FactorConversion));
 
 
     private bool ValidarExistenciaLocal(DetalleVenta detalle, decimal cantidad, out string mensaje)
     {
         mensaje = string.Empty;
 
-        var existencia = ExistenciaLocal(detalle.Producto.Id, detalle.Producto.IdPresentacion);
+        var existenciaBase = ExistenciaBaseLocal(detalle.Producto.Id, detalle.Producto.IdPresentacion);
 
-        if (existencia is null)
+        // Tienda con venta sin existencia y sin límite: se vende siempre
+        // (el servidor anota el faltante al sincronizar).
+        if (_ventaSinExistencia && (_limiteLineaSinExistencia is null || existenciaBase is null))
+            return true;
+
+        if (existenciaBase is null)
         {
             mensaje = $"{detalle.Producto.Nombre} no tiene inventario configurado en este punto de venta.";
             return false;
         }
 
-        // Lo que ya hay del mismo producto en otras líneas del carrito.
-        var enOtrasLineas = Carrito
-            .Where(d => !ReferenceEquals(d, detalle) &&
-                        d.Producto.Id == detalle.Producto.Id &&
-                        d.Producto.IdPresentacion == detalle.Producto.IdPresentacion)
-            .Sum(d => d.Cantidad);
+        const decimal tolerancia = 0.0005m;
 
-        var disponible = existencia.Value - enOtrasLineas;
+        var factor = FactorLocal(detalle.Producto.FactorConversion);
+        var cantidadBase = cantidad * factor;
+        var disponibleBase = existenciaBase.Value - EnOtrasLineasBase(detalle);
 
-        if (cantidad > disponible)
+        // Tienda con límite (en la unidad del inventario, igual que el 409 del
+        // servidor): hasta lo disponible más el límite por renglón.
+        if (_ventaSinExistencia && _limiteLineaSinExistencia is { } limite)
         {
+            if (cantidadBase <= Math.Max(0m, disponibleBase) + limite + tolerancia)
+                return true;
+
+            var faltan = cantidadBase - Math.Max(0m, disponibleBase);
+            mensaje =
+                $"Existencia insuficiente: faltan {faltan:0.###} y en esta tienda solo se pueden vender hasta {limite:0.###} sin existencia por línea.";
+            return false;
+        }
+
+        if (cantidadBase > disponibleBase + tolerancia)
+        {
+            // Se informa en la presentación del renglón.
+            var disponible = Math.Round(disponibleBase / factor, 3);
+
             mensaje = disponible <= 0
                 ? $"Sin existencia de {detalle.Producto.Nombre} según la última copia del inventario."
-                : $"Solo hay {disponible:0.###} de {detalle.Producto.Nombre} según la última copia del inventario.";
+                : $"Solo hay {disponible:0.###} {detalle.Producto.NombrePresentacion} de {detalle.Producto.Nombre} según la última copia del inventario.";
             return false;
         }
 
@@ -772,20 +832,31 @@ public partial class VentasViewModel
 
     private void ActualizarLimiteLocal(DetalleVenta detalle)
     {
-        var existencia = ExistenciaLocal(detalle.Producto.Id, detalle.Producto.IdPresentacion);
-        if (existencia is null)
+        var existenciaBase = ExistenciaBaseLocal(detalle.Producto.Id, detalle.Producto.IdPresentacion);
+        var factor = FactorLocal(detalle.Producto.FactorConversion);
+
+        // Sin tope (0) en tiendas con venta sin existencia sin límite.
+        if (_ventaSinExistencia && (_limiteLineaSinExistencia is null || existenciaBase is null))
+        {
+            detalle.MaximoLinea = 0m;
+            if (existenciaBase is not null)
+                detalle.ExistenciaDisponible = Math.Max(
+                    0m,
+                    Math.Round((existenciaBase.Value - EnOtrasLineasBase(detalle)) / factor, 3) - detalle.Cantidad);
+            return;
+        }
+
+        if (existenciaBase is null)
             return;
 
-        var enOtrasLineas = Carrito
-            .Where(d => !ReferenceEquals(d, detalle) &&
-                        d.Producto.Id == detalle.Producto.Id &&
-                        d.Producto.IdPresentacion == detalle.Producto.IdPresentacion)
-            .Sum(d => d.Cantidad);
-
-        var disponible = Math.Max(0m, existencia.Value - enOtrasLineas);
+        var disponibleBase = Math.Max(0m, existenciaBase.Value - EnOtrasLineasBase(detalle));
+        var disponible = Math.Round(disponibleBase / factor, 3);
 
         detalle.ExistenciaDisponible = Math.Max(0m, disponible - detalle.Cantidad);
-        detalle.MaximoLinea = disponible;
+        detalle.MaximoLinea =
+            _ventaSinExistencia && _limiteLineaSinExistencia is { } limite
+                ? Math.Round((disponibleBase + limite) / factor, 3)
+                : disponible;
     }
 
 

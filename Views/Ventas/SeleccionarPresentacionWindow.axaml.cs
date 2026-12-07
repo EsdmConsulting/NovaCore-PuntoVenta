@@ -15,16 +15,36 @@ public partial class SeleccionarPresentacionWindow : Window
 
     public PresentacionVentaItem? PresentacionSeleccionada { get; private set; }
 
+    /// <param name="idPresentacionActual">
+    /// Mayor a 0 = cambiar la presentación de un renglón: no se lista la
+    /// presentación actual y los textos dicen «Cambiar».
+    /// </param>
     public SeleccionarPresentacionWindow(
         ProductoCatalogo producto,
-        string unidadCodigo)
+        string unidadCodigo,
+        int idPresentacionActual = 0)
     {
         AvaloniaXamlLoader.Load(this);
 
         _viewModel =
             new SeleccionarPresentacionViewModel(
                 producto,
-                unidadCodigo);
+                unidadCodigo,
+                idPresentacionActual);
+
+        if (idPresentacionActual > 0)
+        {
+            Title = "Cambiar presentación";
+
+            if (this.FindControl<TextBlock>("TextoEncabezado") is { } encabezado)
+                encabezado.Text = "CAMBIAR PRESENTACIÓN";
+
+            if (this.FindControl<TextBlock>("TextoAtajoEnter") is { } atajo)
+                atajo.Text = "Cambiar";
+
+            if (this.FindControl<TextBlock>("TextoBotonAgregar") is { } boton)
+                boton.Text = "Cambiar presentación";
+        }
 
         DataContext =
             _viewModel;
