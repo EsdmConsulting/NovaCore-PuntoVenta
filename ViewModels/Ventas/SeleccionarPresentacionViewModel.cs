@@ -288,5 +288,5 @@ public partial class PresentacionVentaItem : ObservableObject
             ? string.IsNullOrWhiteSpace(TipoPrecio)
                 ? $"${Precio:N2}"
                 : $"${Precio:N2} · {PrecioAplicable.NombreTipo(TipoPrecio)}"
-            : "Precio al agregar";
+            : "Sin precio · se captura al agregar";
 }

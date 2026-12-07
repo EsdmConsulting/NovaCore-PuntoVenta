@@ -13,6 +13,18 @@ public class AgregarProductoVentaResponse
 
     [JsonPropertyName("data")]
     public ProductoVentaAgregado? Data { get; set; }
+
+    /// <summary>"SIN_PRECIO" (HTTP 409) cuando la presentación no tiene MENUDEO en la tienda.</summary>
+    [JsonPropertyName("codigo")]
+    public string? Codigo { get; set; }
+
+    /// <summary>true = hay que pedir el precio al cajero y reenviar con precio_capturado.</summary>
+    [JsonPropertyName("requiere_precio")]
+    public bool RequierePrecio { get; set; }
+
+    public bool EsSinPrecio =>
+        RequierePrecio ||
+        string.Equals(Codigo, "SIN_PRECIO", System.StringComparison.OrdinalIgnoreCase);
 }
 
 public class ProductoVentaAgregado

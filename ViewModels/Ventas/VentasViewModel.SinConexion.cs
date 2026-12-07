@@ -591,7 +591,7 @@ public partial class VentasViewModel
             Carrito.Remove(nuevoDetalle);
             ActualizarTotales();
             MensajeError =
-                $"{nuevoDetalle.Producto.Nombre} no tiene precio de menudeo vigente en la copia del catálogo.";
+                $"{nuevoDetalle.Producto.Nombre}: este producto no tiene precio; conéctate para capturarlo.";
             return false;
         }
 
@@ -680,47 +680,8 @@ public partial class VentasViewModel
             .Presentaciones
             .FirstOrDefault(p => p.Id == idPresentacion);
 
-        if (presentacion is null)
-            return null;
-
-        var tipo = presentacion.TipoPrecioPredeterminado?.Trim();
-
-        if (!string.IsNullOrEmpty(tipo) &&
-            !string.Equals(tipo, "MENUDEO", StringComparison.OrdinalIgnoreCase))
-        {
-            // El catálogo tiene prioridad, igual que en el servidor.
-            var precioTipo =
-                PrecioVigenteLocal(presentacion, tipo) ??
-                (presentacion.PreciosUnidad ?? new List<PrecioProducto>())
-                    .FirstOrDefault(p => string.Equals(p.TipoPrecio?.Trim(), tipo, StringComparison.OrdinalIgnoreCase) && p.Precio > 0)?
-                    .Precio;
-
-            if (precioTipo is not null)
-                return (tipo, precioTipo.Value);
-        }
-
-        var menudeo = PrecioVigenteLocal(presentacion, "MENUDEO");
-
-        return menudeo is null ? null : ("MENUDEO", menudeo.Value);
-    }
-
-
-    /// <summary>Precio vigente hoy de un tipo del catálogo en la copia local.</summary>
-    private static decimal? PrecioVigenteLocal(PresentacionProducto presentacion, string tipo)
-    {
-        var hoy = DateTime.Today;
-
-        var vigente = presentacion.Precios
-            .Where(p => string.Equals(p.TipoPrecio?.Trim(), tipo, StringComparison.OrdinalIgnoreCase))
-            .Where(p => p.Estatus != 3 && p.Precio > 0)
-            .Where(p => !DateTime.TryParse(p.FechaInicio, out var inicio) || inicio.Date <= hoy)
-            .Where(p => string.IsNullOrWhiteSpace(p.FechaFin) ||
-                        !DateTime.TryParse(p.FechaFin, out var fin) || fin.Date >= hoy)
-            .OrderByDescending(p => DateTime.TryParse(p.FechaInicio, out var inicio) ? inicio : DateTime.MinValue)
-            .ThenByDescending(p => p.Id)
-            .FirstOrDefault();
-
-        return vigente?.Precio;
+        // Misma regla que el selector y el servidor (catálogo, luego tienda).
+        return presentacion is null ? null : PrecioAplicable.Resolver(presentacion);
     }
 
 

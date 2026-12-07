@@ -22,6 +22,14 @@ public class AgregarProductoVentaRequest
     [JsonPropertyName("descuento_porcentaje")]
     public decimal DescuentoPorcentaje { get; set; }
 
+    /// <summary>
+    /// Producto sin precio en la tienda: el que escribió el cajero (se guarda
+    /// como MENUDEO de la tienda). null = no se manda.
+    /// </summary>
+    [JsonPropertyName("precio_capturado")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? PrecioCapturado { get; set; }
+
     [JsonPropertyName("descripcion_snapshot")]
     public string DescripcionSnapshot { get; set; } = string.Empty;
 }

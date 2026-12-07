@@ -135,6 +135,8 @@ public partial class VentasView : UserControl
                 _viewModel.SolicitarCambioContenido -=
                     OnSolicitarCambioContenido;
 
+                _viewModel.CapturarPrecioSinCatalogo = null;
+
                 _viewModel.SolicitarEditarCantidad -=
                     OnSolicitarEditarCantidad;
 
@@ -184,6 +186,9 @@ public partial class VentasView : UserControl
 
             _viewModel.SolicitarCambioContenido +=
                 OnSolicitarCambioContenido;
+
+            _viewModel.CapturarPrecioSinCatalogo =
+                CapturarPrecioSinCatalogoAsync;
 
             _viewModel.SolicitarEditarCantidad +=
                 OnSolicitarEditarCantidad;
@@ -425,6 +430,27 @@ public partial class VentasView : UserControl
     // =========================================================
     // CAMBIAR PRESENTACIÓN DE UN RENGLÓN
     // =========================================================
+
+    // PRODUCTO SIN PRECIO EN LA TIENDA: el cajero escribe el precio
+    private async Task<decimal?> CapturarPrecioSinCatalogoAsync(
+        string producto,
+        string presentacion,
+        string? errorAnterior)
+    {
+        if (TopLevel.GetTopLevel(this) is not Window parentWindow)
+            return null;
+
+        var ventana = new CapturarPrecioWindow(
+            producto,
+            presentacion,
+            errorAnterior,
+            VentasViewModel.PrecioCapturadoMaximo);
+
+        var aceptado = await ventana.ShowDialog<bool>(parentWindow);
+
+        return aceptado ? ventana.PrecioCapturado : null;
+    }
+
 
     // CUÁNTO CONTIENE EL RENGLÓN (Caja de 8 KG en vez de 10)
     private async void OnSolicitarCambioContenido(DetalleVenta detalle)

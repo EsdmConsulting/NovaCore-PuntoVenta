@@ -47,7 +47,8 @@ public static class PrecioAplicable
             }
         }
 
-        var menudeo = Vigente(presentacion, "MENUDEO");
+        // El del catálogo manda; si no hay, el MENUDEO capturado en la tienda.
+        var menudeo = Vigente(presentacion, "MENUDEO") ?? DeSucursal(presentacion, "MENUDEO");
 
         return menudeo is null ? null : ("MENUDEO", menudeo.Value);
     }

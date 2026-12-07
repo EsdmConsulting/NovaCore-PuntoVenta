@@ -1,0 +1,76 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="NovaCoreESDM.Views.Ventas.CapturarPrecioWindow"
+        Title="Precio de venta"
+        Icon="/Assets/Brand/esdm-app-icon.ico"
+        Width="440"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        ShowInTaskbar="False"
+        Background="White">
+
+    <StackPanel Margin="28,24" Spacing="14">
+
+        <StackPanel Spacing="4">
+            <TextBlock Text="PRODUCTO SIN PRECIO"
+                       Foreground="#C2410C"
+                       FontSize="11"
+                       FontWeight="Bold"
+                       LetterSpacing="1.4"/>
+            <TextBlock x:Name="TituloTextBlock"
+                       Foreground="#0F172A"
+                       FontSize="18"
+                       FontWeight="Bold"
+                       TextWrapping="Wrap"/>
+            <TextBlock Text="Este producto no tiene precio de venta en esta tienda. Escribe el precio: quedará guardado para las siguientes ventas."
+                       Foreground="#64748B"
+                       FontSize="13"
+                       TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+            <TextBlock Text="$"
+                       Foreground="#334155"
+                       FontSize="22"
+                       FontWeight="Bold"
+                       VerticalAlignment="Center"/>
+            <TextBox x:Name="PrecioTextBox"
+                     Grid.Column="1"
+                     Height="48"
+                     FontSize="20"
+                     FontWeight="SemiBold"
+                     VerticalContentAlignment="Center"
+                     Watermark="0.00"/>
+        </Grid>
+
+        <TextBlock x:Name="ErrorTextBlock"
+                   Foreground="#B91C1C"
+                   FontSize="13"
+                   TextWrapping="Wrap"
+                   IsVisible="False"/>
+
+        <TextBlock Text="Se guarda como precio de menudeo de esta tienda y queda registrado quién lo capturó."
+                   Foreground="#94A3B8"
+                   FontSize="11"
+                   TextWrapping="Wrap"/>
+
+        <StackPanel Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Spacing="10"
+                    Margin="0,6,0,0">
+            <Button Content="Cancelar"
+                    Padding="16,8"
+                    IsCancel="True"
+                    Click="Cancelar_Click"/>
+            <Button Content="Agregar con este precio"
+                    Padding="18,8"
+                    IsDefault="True"
+                    Background="#16A34A"
+                    Foreground="White"
+                    FontWeight="Bold"
+                    Click="Aceptar_Click"/>
+        </StackPanel>
+
+    </StackPanel>
+</Window>

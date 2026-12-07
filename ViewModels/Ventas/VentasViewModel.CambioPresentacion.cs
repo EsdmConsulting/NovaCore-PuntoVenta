@@ -199,25 +199,14 @@ public partial class VentasViewModel
 
         var tipoActual = detalle.TipoPrecioAplicado?.Trim() ?? string.Empty;
 
-        decimal? precio = null;
-        var tipo = "MENUDEO";
+        // Conserva el tipo del renglón (ESPECIAL o sin él → MENUDEO), con el
+        // precio capturado en la tienda como respaldo.
+        var resuelto = PrecioAplicable.Resolver(
+            presentacion,
+            tipoActual.Length > 0 ? tipoActual : "MENUDEO");
 
-        if (tipoActual.Length > 0 &&
-            !string.Equals(tipoActual, "ESPECIAL", StringComparison.OrdinalIgnoreCase))
-        {
-            precio =
-                PrecioVigenteLocal(presentacion, tipoActual) ??
-                (presentacion.PreciosUnidad ?? new List<PrecioProducto>())
-                    .FirstOrDefault(p =>
-                        string.Equals(p.TipoPrecio?.Trim(), tipoActual, StringComparison.OrdinalIgnoreCase) &&
-                        p.Precio > 0)?
-                    .Precio;
-
-            if (precio is not null)
-                tipo = tipoActual.ToUpperInvariant();
-        }
-
-        precio ??= PrecioVigenteLocal(presentacion, "MENUDEO");
+        var precio = resuelto?.Precio;
+        var tipo = resuelto?.Tipo ?? "MENUDEO";
 
         if (precio is null)
         {

@@ -1022,12 +1022,24 @@ public async Task AgregarPresentacionAlCarritoAsync(
                     requestDetalle);
 
 
+        // Sin precio en la tienda (409 SIN_PRECIO): el cajero lo escribe.
+        resultadoDetalle =
+            await ReintentarConPrecioCapturadoAsync(
+                resultadoDetalle,
+                requestDetalle,
+                producto.Nombre,
+                producto.NombrePresentacion);
+
+
         // =====================================================
         // ERROR
         // =====================================================
 
+        // Con precio capturado no se pasa a sin conexión: sin precio
+        // confirmado por el servidor el producto no se puede vender ahí.
         if ((resultadoDetalle.Res != 1 ||
              resultadoDetalle.Data is null) &&
+            requestDetalle.PrecioCapturado is null &&
             !ConexionService.EstaEnLinea &&
             PasarVentaASinConexion())
         {
