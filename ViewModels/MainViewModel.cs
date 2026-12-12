@@ -11,6 +11,7 @@ using NovaCoreESDM.Models.Session;
 using NovaCoreESDM.ViewModels.Cancelaciones;
 using NovaCoreESDM.ViewModels.CobroTickets;
 using NovaCoreESDM.ViewModels.Surtido;
+using NovaCoreESDM.ViewModels.Transferencias;
 using NovaCoreESDM.ViewModels.Configuracion;
 using NovaCoreESDM.ViewModels.Cortes;
 using NovaCoreESDM.ViewModels.Credito;
@@ -45,6 +46,8 @@ public partial class MainViewModel : ViewModelBase
     public CobroTicketsViewModel CobroTicketsModulo { get; }
 
     public ChecadorAndenViewModel ChecadorAndenModulo { get; } = new();
+
+    public TransferenciasViewModel TransferenciasModulo { get; } = new();
 
     public ReimpresionViewModel ReimpresionModulo { get; }
 
@@ -120,6 +123,10 @@ public partial class MainViewModel : ViewModelBase
 
                 OnPropertyChanged(
                     nameof(EsChecadorAnden)
+                );
+
+                OnPropertyChanged(
+                    nameof(EsTransferencias)
                 );
 
                 OnPropertyChanged(
@@ -285,6 +292,10 @@ public partial class MainViewModel : ViewModelBase
 
     public bool EsChecadorAnden =>
         VistaActual is ChecadorAndenViewModel;
+
+
+    public bool EsTransferencias =>
+        VistaActual is TransferenciasViewModel;
 
 
     /// <summary>La gaveta pasó el tope de efectivo de la caja (solo aviso).</summary>
@@ -628,6 +639,22 @@ public partial class MainViewModel : ViewModelBase
                     "Tickets que otras cajas de la sucursal enviaron a esta caja para cobrar";
 
                 await CobroTicketsModulo.IniciarAsync();
+
+                break;
+
+
+            case "Transferencias":
+
+                VistaActual =
+                    TransferenciasModulo;
+
+                TituloPagina =
+                    "Transferencias entre bodegas";
+
+                SubtituloPagina =
+                    "Enviar, recibir y cerrar el día de traspasos de mercancía (F3)";
+
+                await TransferenciasModulo.IniciarAsync();
 
                 break;
 

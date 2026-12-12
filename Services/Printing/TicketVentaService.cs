@@ -553,6 +553,162 @@ public class TicketVentaService
 
 
     // =========================================================
+    // TICKET DE TRANSFERENCIA / RECEPCIÓN (sin precios)
+    // =========================================================
+
+    public async Task<bool> ImprimirTransferenciaAsync(NovaCoreESDM.Models.Transferencias.Transferencia t) =>
+        await _printerService.ImprimirAsync(ConstruirTransferencia(t), $"Transferencia {t.TextoFolio}");
+
+
+    public byte[] ConstruirTransferencia(NovaCoreESDM.Models.Transferencias.Transferencia t)
+    {
+        var formato = _formatoService.Obtener();
+        var ancho = formato.AnchoCaracteres;
+        var bytes = new List<byte>();
+
+        bytes.AddRange(new byte[] { 0x1B, 0x40 });
+        Centrar(bytes);
+        Negrita(bytes, true);
+        foreach (var linea in formato.Encabezado)
+            AgregarTexto(bytes, linea + "\n");
+        AgregarTexto(bytes, "\n");
+        bytes.AddRange(new byte[] { 0x1D, 0x21, 0x11 });
+        AgregarTexto(bytes, "TRANSFERENCIA\n");
+        AgregarTexto(bytes, t.TextoFolio + "\n");
+        bytes.AddRange(new byte[] { 0x1D, 0x21, 0x00 });
+        Negrita(bytes, false);
+        AgregarTexto(bytes, "TICKET DE RECEPCION - SIN PRECIOS\n");
+        if (t.EntreEmpresas)
+        {
+            Negrita(bytes, true);
+            AgregarTexto(bytes, "ENTRE EMPRESAS: REQUIERE DOC. FISCAL\n");
+            Negrita(bytes, false);
+        }
+
+        Izquierda(bytes);
+        SeparadorDoble(bytes, ancho);
+        var fecha = DateTime.TryParse(t.Fecha, CultureInfo.InvariantCulture, DateTimeStyles.None, out var f) ? f : DateTime.Now;
+        AgregarTexto(bytes, AlinearDosColumnas("Fecha:", fecha.ToString("dd/MM/yyyy HH:mm"), ancho));
+        AgregarTexto(bytes, AlinearDosColumnas("Sale de:", t.Origen?.Nombre ?? string.Empty, ancho));
+        AgregarTexto(bytes, AlinearDosColumnas("Entra a:", t.Destino?.Nombre ?? string.Empty, ancho));
+        AgregarTexto(bytes, AlinearDosColumnas("Envia:", t.Usuario ?? string.Empty, ancho));
+        if (!string.IsNullOrWhiteSpace(t.Supervisor))
+            AgregarTexto(bytes, AlinearDosColumnas("Autorizo:", t.Supervisor, ancho));
+        if (!string.IsNullOrWhiteSpace(t.Observaciones))
+            AgregarTexto(bytes, $"Obs: {t.Observaciones}\n");
+        SeparadorDoble(bytes, ancho);
+
+        Negrita(bytes, true);
+        AgregarTexto(bytes, AlinearDosColumnas("CANT.  UNIDAD", "CODIGO", ancho));
+        Negrita(bytes, false);
+        Separador(bytes, ancho);
+
+        foreach (var d in t.Detalles)
+        {
+            Negrita(bytes, true);
+            AgregarTexto(bytes, AlinearDosColumnas($"{d.TextoCantidad}  {(d.Unidad ?? d.Presentacion ?? string.Empty).ToUpperInvariant()}", d.Codigo ?? string.Empty, ancho));
+            Negrita(bytes, false);
+            AgregarTexto(bytes, d.Nombre + "\n");
+        }
+
+        Separador(bytes, ancho);
+        AgregarTexto(bytes, AlinearDosColumnas("Partidas:", t.Detalles.Count.ToString(), ancho));
+        AgregarTexto(bytes, AlinearDosColumnas("Total unidades:", NovaCoreESDM.Models.Transferencias.ProductoTransferible.Numero(t.TotalUnidades > 0 ? t.TotalUnidades : t.Detalles.Sum(d => d.Cantidad)), ancho));
+
+        Centrar(bytes);
+        var codigo = Encoding.ASCII.GetBytes("{B" + t.TextoFolio);
+        AgregarTexto(bytes, "\n");
+        bytes.AddRange(new byte[] { 0x1D, 0x68, 60 });
+        bytes.AddRange(new byte[] { 0x1D, 0x77, 2 });
+        bytes.AddRange(new byte[] { 0x1D, 0x48, 2 });
+        bytes.AddRange(new byte[] { 0x1D, 0x6B, 73, (byte)codigo.Length });
+        bytes.AddRange(codigo);
+        AgregarTexto(bytes, "\nEscanee este codigo en la bodega\nreceptora para firmar de recibido.\n");
+
+        AgregarTexto(bytes, "\n\n_____________________________\nEntrega bodega emisora\n");
+        AgregarTexto(bytes, "\n\n_____________________________\nRecibe bodega receptora\n");
+
+        AgregarTexto(bytes, new string('\n', Math.Max(0, formato.LineasEnBlancoAlFinal)));
+        if (formato.CortarPapel)
+            bytes.AddRange(new byte[] { 0x1D, 0x56, 0x01 });
+
+        return bytes.ToArray();
+    }
+
+
+    // =========================================================
+    // REPORTE DE CIERRE DIARIO DE TRANSFERENCIAS (80mm)
+    // =========================================================
+
+    public async Task<bool> ImprimirCierreTransferenciasAsync(NovaCoreESDM.Models.Transferencias.CierreTransferencias c) =>
+        await _printerService.ImprimirAsync(ConstruirCierreTransferencias(c), $"Cierre {c.FolioCierre}");
+
+
+    public byte[] ConstruirCierreTransferencias(NovaCoreESDM.Models.Transferencias.CierreTransferencias c)
+    {
+        var formato = _formatoService.Obtener();
+        var ancho = formato.AnchoCaracteres;
+        var bytes = new List<byte>();
+
+        bytes.AddRange(new byte[] { 0x1B, 0x40 });
+        Centrar(bytes);
+        Negrita(bytes, true);
+        foreach (var linea in formato.Encabezado)
+            AgregarTexto(bytes, linea + "\n");
+        AgregarTexto(bytes, "\nCIERRE DIARIO DE TRANSFERENCIAS\n");
+        Negrita(bytes, false);
+        AgregarTexto(bytes, (c.FolioCierre ?? string.Empty) + "\n");
+        Izquierda(bytes);
+        SeparadorDoble(bytes, ancho);
+        AgregarTexto(bytes, AlinearDosColumnas("Bodega:", c.Bodega?.Nombre ?? string.Empty, ancho));
+        AgregarTexto(bytes, AlinearDosColumnas("Fecha:", c.Fecha ?? string.Empty, ancho));
+        if (!string.IsNullOrWhiteSpace(c.CerradoPor))
+            AgregarTexto(bytes, AlinearDosColumnas("Cerro:", c.CerradoPor, ancho));
+        SeparadorDoble(bytes, ancho);
+
+        Negrita(bytes, true);
+        AgregarTexto(bytes, $"TRANSFERENCIAS ({c.Transferencias.Count})\n");
+        Negrita(bytes, false);
+        foreach (var t in c.Transferencias)
+        {
+            AgregarTexto(bytes, AlinearDosColumnas($"{t.TextoFolio} {t.TextoHora}", t.TextoEstado, ancho));
+            AgregarTexto(bytes, $"  {t.Origen?.Codigo ?? t.Origen?.Nombre} -> {t.Destino?.Codigo ?? t.Destino?.Nombre} - {t.Usuario}\n");
+        }
+
+        SeparadorDoble(bytes, ancho);
+        Negrita(bytes, true);
+        AgregarTexto(bytes, "CONSOLIDADO POR PRODUCTO\n");
+        AgregarTexto(bytes, AlinearDosColumnas("PRODUCTO", "SAL / ENT", ancho));
+        Negrita(bytes, false);
+        Separador(bytes, ancho);
+        foreach (var p in c.PorProducto)
+        {
+            AgregarTexto(bytes, $"{p.Codigo} {p.Nombre}\n");
+            AgregarTexto(bytes, AlinearDosColumnas($"  {p.Unidad} -> {p.TextoBodegas}",
+                $"{NovaCoreESDM.Models.Transferencias.ProductoTransferible.Numero(p.TotalSalidas)} / {NovaCoreESDM.Models.Transferencias.ProductoTransferible.Numero(p.TotalEntradas)}", ancho));
+        }
+
+        if (c.Totales is { } tot)
+        {
+            SeparadorDoble(bytes, ancho);
+            AgregarTexto(bytes, AlinearDosColumnas("Transferencias:", tot.Transferencias.ToString(), ancho));
+            AgregarTexto(bytes, AlinearDosColumnas("Salidas / entradas:",
+                $"{NovaCoreESDM.Models.Transferencias.ProductoTransferible.Numero(tot.TotalSalidas)} / {NovaCoreESDM.Models.Transferencias.ProductoTransferible.Numero(tot.TotalEntradas)}", ancho));
+            AgregarTexto(bytes, AlinearDosColumnas("Conformes / dif. / pend.:", $"{tot.Conformes} / {tot.ConDiferencia} / {tot.Pendientes}", ancho));
+            if (tot.EntreEmpresas > 0)
+                AgregarTexto(bytes, AlinearDosColumnas("Entre empresas:", tot.EntreEmpresas.ToString(), ancho));
+        }
+
+        AgregarTexto(bytes, "\n\n_____________________________\nEncargado que cierra\n");
+        AgregarTexto(bytes, new string('\n', Math.Max(0, formato.LineasEnBlancoAlFinal)));
+        if (formato.CortarPapel)
+            bytes.AddRange(new byte[] { 0x1D, 0x56, 0x01 });
+
+        return bytes.ToArray();
+    }
+
+
+    // =========================================================
     // LEYENDA GIGANTE DE COPIA (toda reimpresión)
     // =========================================================
 
@@ -1389,6 +1545,13 @@ public class TicketVentaService
     {
         if (string.IsNullOrEmpty(texto))
             return string.Empty;
+
+        // Símbolos que la térmica (ASCII) imprime como «?».
+        texto = texto
+            .Replace("→", "->").Replace("←", "<-")
+            .Replace("·", "-").Replace("—", "-").Replace("–", "-")
+            .Replace("✓", "OK").Replace("⚠", "!").Replace("“", "\"").Replace("”", "\"")
+            .Replace("«", "\"").Replace("»", "\"").Replace("…", "...");
 
         var descompuesto =
             texto.Normalize(NormalizationForm.FormD);

@@ -20,6 +20,8 @@
              xmlns:cobroTicketsViews="using:NovaCoreESDM.Views.CobroTickets"
              xmlns:cobroTicketsViewModels="using:NovaCoreESDM.ViewModels.CobroTickets"
              xmlns:surtidoViews="using:NovaCoreESDM.Views.Surtido"
+             xmlns:transferenciasViews="using:NovaCoreESDM.Views.Transferencias"
+             xmlns:transferenciasViewModels="using:NovaCoreESDM.ViewModels.Transferencias"
              xmlns:surtidoViewModels="using:NovaCoreESDM.ViewModels.Surtido"
              xmlns:devolucionesViewModels="using:NovaCoreESDM.ViewModels.Devoluciones"
 
@@ -79,6 +81,10 @@
 
         <DataTemplate DataType="surtidoViewModels:ChecadorAndenViewModel">
             <surtidoViews:ChecadorAndenView/>
+        </DataTemplate>
+
+        <DataTemplate DataType="transferenciasViewModels:TransferenciasViewModel">
+            <transferenciasViews:TransferenciasView/>
         </DataTemplate>
 
         <!-- REIMPRESIÓN DE TICKETS -->

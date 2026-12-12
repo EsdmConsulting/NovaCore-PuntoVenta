@@ -518,6 +518,17 @@ protected override void OnKeyDown(Avalonia.Input.KeyEventArgs e)
         return; 
     }
 
+    // F3: transferencias entre bodegas.
+    if (e.Key == Avalonia.Input.Key.F3 &&
+        e.KeyModifiers == Avalonia.Input.KeyModifiers.None &&
+        DataContext is MainViewModel vmTransferencias &&
+        vmTransferencias.NavegarCommand.CanExecute("Transferencias"))
+    {
+        e.Handled = true;
+        vmTransferencias.NavegarCommand.Execute("Transferencias");
+        return;
+    }
+
     // F4: retiro parcial de efectivo (modal; la venta en curso no se pierde).
     if (e.Key == Avalonia.Input.Key.F4 &&
         e.KeyModifiers == Avalonia.Input.KeyModifiers.None)

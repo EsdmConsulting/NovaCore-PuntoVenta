@@ -208,6 +208,23 @@
                         </Button>
 
 
+                        <!-- TRANSFERENCIAS ENTRE BODEGAS (F3) -->
+                        <Button Classes="menuItem"
+                                Classes.active="{Binding EsTransferencias}"
+                                Command="{Binding NavegarCommand}"
+                                CommandParameter="Transferencias"
+                                ToolTip.Tip="Transferencias entre bodegas: enviar, recibir y cierre del día (F3)">
+                            <Grid ColumnDefinitions="Auto,*">
+                                <Border Classes="iconoMenu">
+                                    <PathIcon Data="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/>
+                                </Border>
+                                <TextBlock Grid.Column="1"
+                                           Classes="etiqueta textoMenu"
+                                           Text="Transferencias"/>
+                            </Grid>
+                        </Button>
+
+
                         <!-- RETIRO DE EFECTIVO (F4) -->
                         <Button Classes="menuItem"
                                 Click="RetiroEfectivo_Click"
