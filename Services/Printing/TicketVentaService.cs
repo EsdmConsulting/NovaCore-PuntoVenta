@@ -197,6 +197,9 @@ public class TicketVentaService
         public string CajaOrigen { get; set; } = string.Empty;
         public string Vendedor { get; set; } = string.Empty;
         public string Cliente { get; set; } = string.Empty;
+        public bool RequiereFactura { get; set; }
+        public string Alias { get; set; } = string.Empty;
+        public string LugarEntrega { get; set; } = string.Empty;
         public decimal Total { get; set; }
         public DateTime Fecha { get; set; } = DateTime.Now;
         public List<TicketVentaDetalle> Productos { get; set; } = new();
@@ -223,6 +226,7 @@ public class TicketVentaService
         Negrita(bytes, false);
 
         AgregarTexto(bytes, "\nPASE A CAJA\n");
+        AgregarTexto(bytes, (d.RequiereFactura ? "[FACTURA]" : "[MOSTRADOR]") + "\n");
 
         // Número del pase en tamaño 3x.
         bytes.AddRange(new byte[] { 0x1D, 0x21, 0x22 });
@@ -259,6 +263,10 @@ public class TicketVentaService
             AgregarTexto(bytes, AlinearDosColumnas("Atendio:", d.Vendedor, ancho));
         if (!string.IsNullOrWhiteSpace(d.Cliente))
             AgregarTexto(bytes, AlinearDosColumnas("Cliente:", d.Cliente, ancho));
+        if (!string.IsNullOrWhiteSpace(d.Alias) && d.Alias != d.Cliente)
+            AgregarTexto(bytes, AlinearDosColumnas("Alias:", d.Alias, ancho));
+        if (!string.IsNullOrWhiteSpace(d.LugarEntrega))
+            AgregarTexto(bytes, AlinearDosColumnas("Entrega:", d.LugarEntrega, ancho));
         Separador(bytes, ancho);
 
         foreach (var producto in d.Productos)
@@ -284,6 +292,176 @@ public class TicketVentaService
             bytes.AddRange(new byte[] { 0x1D, 0x56, 0x01 });
 
         return await _printerService.ImprimirAsync(bytes.ToArray(), $"Pase {d.NumeroPase}");
+    }
+
+
+    // =========================================================
+    // LEYENDA GIGANTE DE COPIA (toda reimpresión)
+    // =========================================================
+
+    private static void LeyendaCopia(List<byte> bytes)
+    {
+        Centrar(bytes);
+        Negrita(bytes, true);
+        bytes.AddRange(new byte[] { 0x1D, 0x21, 0x11 });   // doble alto y ancho
+        AgregarTexto(bytes, "*** REIMPRESION ***\n");
+        AgregarTexto(bytes, "COPIA\n");
+        bytes.AddRange(new byte[] { 0x1D, 0x21, 0x01 });   // doble alto
+        AgregarTexto(bytes, "NO SURTIR DOBLE\n");
+        bytes.AddRange(new byte[] { 0x1D, 0x21, 0x00 });
+        Negrita(bytes, false);
+    }
+
+
+    // =========================================================
+    // TICKET DE SURTIDO / ALMACÉN (sin precios)
+    // =========================================================
+
+    public sealed class DatosSurtido
+    {
+        public int IdVenta { get; set; }
+        public string FolioTicket { get; set; } = string.Empty;
+        public string NumeroPase { get; set; } = string.Empty;
+        public bool RequiereFactura { get; set; }
+        public string Cliente { get; set; } = string.Empty;
+        public string Alias { get; set; } = string.Empty;
+        public string LugarEntrega { get; set; } = string.Empty;
+        public string Observaciones { get; set; } = string.Empty;
+        public string Caja { get; set; } = string.Empty;
+        public string Cajero { get; set; } = string.Empty;
+        public string Vendedor { get; set; } = string.Empty;
+        public DateTime Fecha { get; set; } = DateTime.Now;
+        public List<TicketVentaDetalle> Productos { get; set; } = new();
+
+        public bool EsReimpresion { get; set; }
+        public string ReimpresoPor { get; set; } = string.Empty;
+
+        /// <summary>Lo que escanea el checador de andén.</summary>
+        public string CodigoSurtido => $"SURT-{IdVenta}";
+    }
+
+
+    /// <summary>
+    /// Orden de surtido para almacén: NO lleva precios ni importes. Folio,
+    /// alias, lugar de entrega y observaciones en grande; cantidades y
+    /// unidad; código de barras SURT-&lt;id_venta&gt; para el andén.
+    /// </summary>
+    public async Task<bool> ImprimirSurtidoAsync(DatosSurtido d) =>
+        await _printerService.ImprimirAsync(
+            ConstruirSurtido(d),
+            d.EsReimpresion ? $"Reimpresion surtido {d.FolioTicket}" : $"Surtido {d.FolioTicket}");
+
+
+    /// <summary>Bytes ESC/POS de la orden de surtido (público para poder revisarlo sin impresora).</summary>
+    public byte[] ConstruirSurtido(DatosSurtido d)
+    {
+        var formato = _formatoService.Obtener();
+        var ancho = formato.AnchoCaracteres;
+        var bytes = new List<byte>();
+
+        bytes.AddRange(new byte[] { 0x1B, 0x40 });
+
+        if (d.EsReimpresion)
+        {
+            LeyendaCopia(bytes);
+            Centrar(bytes);
+            AgregarTexto(bytes, $"Reimpreso: {DateTime.Now:dd/MM/yyyy HH:mm}\n");
+            if (!string.IsNullOrWhiteSpace(d.ReimpresoPor))
+                AgregarTexto(bytes, $"Autorizo: {d.ReimpresoPor}\n");
+            SeparadorDoble(bytes, ancho);
+        }
+
+        Centrar(bytes);
+        Negrita(bytes, true);
+        AgregarTexto(bytes, "ORDEN DE SURTIDO\n");
+        Negrita(bytes, false);
+        AgregarTexto(bytes, (d.RequiereFactura ? "[FACTURA]" : "[MOSTRADOR]") + "\n");
+
+        // Pase (o folio) en tamaño 3x.
+        var numero = string.IsNullOrWhiteSpace(d.NumeroPase) ? d.FolioTicket : d.NumeroPase;
+        bytes.AddRange(new byte[] { 0x1D, 0x21, 0x22 });
+        Negrita(bytes, true);
+        AgregarTexto(bytes, $"#{numero}\n");
+        Negrita(bytes, false);
+        bytes.AddRange(new byte[] { 0x1D, 0x21, 0x00 });
+
+        // Quién y a dónde, en doble tamaño.
+        var nombre = string.IsNullOrWhiteSpace(d.Alias) ? d.Cliente : d.Alias;
+        bytes.AddRange(new byte[] { 0x1D, 0x21, 0x11 });
+        if (!string.IsNullOrWhiteSpace(nombre))
+            AgregarTexto(bytes, nombre.Trim().ToUpperInvariant() + "\n");
+        if (!string.IsNullOrWhiteSpace(d.LugarEntrega))
+            AgregarTexto(bytes, "ENTREGA: " + d.LugarEntrega.Trim().ToUpperInvariant() + "\n");
+        bytes.AddRange(new byte[] { 0x1D, 0x21, 0x00 });
+
+        if (!string.IsNullOrWhiteSpace(d.Observaciones))
+        {
+            bytes.AddRange(new byte[] { 0x1D, 0x21, 0x01 });
+            Negrita(bytes, true);
+            AgregarTexto(bytes, "OBS: " + d.Observaciones.Trim() + "\n");
+            Negrita(bytes, false);
+            bytes.AddRange(new byte[] { 0x1D, 0x21, 0x00 });
+        }
+
+        Izquierda(bytes);
+        SeparadorDoble(bytes, ancho);
+        AgregarTexto(bytes, AlinearDosColumnas("Ticket:", d.FolioTicket, ancho));
+        AgregarTexto(bytes, AlinearDosColumnas("Fecha:", d.Fecha.ToString("dd/MM/yyyy HH:mm"), ancho));
+        AgregarTexto(bytes, AlinearDosColumnas("Cobro:", string.IsNullOrWhiteSpace(d.Cajero) ? d.Caja : $"{d.Caja} {d.Cajero}", ancho));
+        if (!string.IsNullOrWhiteSpace(d.Vendedor))
+            AgregarTexto(bytes, AlinearDosColumnas("Capturo:", d.Vendedor, ancho));
+        if (!string.IsNullOrWhiteSpace(d.Alias) && !string.IsNullOrWhiteSpace(d.Cliente))
+            AgregarTexto(bytes, AlinearDosColumnas("Cliente:", d.Cliente, ancho));
+        SeparadorDoble(bytes, ancho);
+
+        Negrita(bytes, true);
+        AgregarTexto(bytes, AlinearDosColumnas("CANT.", "SURTIDO", ancho));
+        Negrita(bytes, false);
+        Separador(bytes, ancho);
+
+        foreach (var producto in d.Productos)
+        {
+            var cantidad = producto.Cantidad == decimal.Truncate(producto.Cantidad)
+                ? producto.Cantidad.ToString("0", CultureInfo.InvariantCulture)
+                : producto.Cantidad.ToString("0.000", CultureInfo.InvariantCulture);
+
+            // Cantidad grande para que se lea de lejos; descripción completa abajo.
+            bytes.AddRange(new byte[] { 0x1D, 0x21, 0x11 });
+            Negrita(bytes, true);
+            AgregarTexto(bytes, cantidad);
+            bytes.AddRange(new byte[] { 0x1D, 0x21, 0x00 });
+            AgregarTexto(bytes, string.IsNullOrWhiteSpace(producto.Presentacion) ? "\n" : $"  {producto.Presentacion.ToUpperInvariant()}\n");
+            Negrita(bytes, false);
+            AgregarTexto(bytes, producto.Producto + "\n");
+            if (!string.IsNullOrWhiteSpace(producto.Ubicacion))
+            {
+                Negrita(bytes, true);
+                AgregarTexto(bytes, $"UBICACION: {producto.Ubicacion.Trim()}\n");
+                Negrita(bytes, false);
+            }
+            AgregarTexto(bytes, "[  ] surtido\n");
+            Separador(bytes, ancho);
+        }
+
+        AgregarTexto(bytes, AlinearDosColumnas("Renglones:", d.Productos.Count.ToString(), ancho));
+
+        Centrar(bytes);
+        var datos = Encoding.ASCII.GetBytes("{B" + d.CodigoSurtido);
+        AgregarTexto(bytes, "\n");
+        bytes.AddRange(new byte[] { 0x1D, 0x68, 80 });
+        bytes.AddRange(new byte[] { 0x1D, 0x77, 2 });
+        bytes.AddRange(new byte[] { 0x1D, 0x48, 2 });
+        bytes.AddRange(new byte[] { 0x1D, 0x6B, 73, (byte)datos.Length });
+        bytes.AddRange(datos);
+        AgregarTexto(bytes, "\nSIN PRECIOS - USO INTERNO\nEntregar en anden contra este ticket.\n");
+        AgregarTexto(bytes, "\n\n_____________________________\nRecibio / Entrego\n");
+
+        AgregarTexto(bytes, new string('\n', Math.Max(0, formato.LineasEnBlancoAlFinal)));
+
+        if (formato.CortarPapel)
+            bytes.AddRange(new byte[] { 0x1D, 0x56, 0x01 });
+
+        return bytes.ToArray();
     }
 
 
@@ -432,9 +610,7 @@ public class TicketVentaService
 
         if (ticket.EsReimpresion)
         {
-            Negrita(bytes, true);
-            AgregarTexto(bytes, "*** REIMPRESION ***\n");
-            Negrita(bytes, false);
+            LeyendaCopia(bytes);
 
             var fechaReimpresion =
                 ticket.FechaReimpresion ?? DateTime.Now;

@@ -437,18 +437,24 @@ public partial class VentasView : UserControl
     // =========================================================
 
     // CAJA QUE SOLO VENDE: a qué caja de la sucursal se envía el ticket
-    private async Task<NovaCoreESDM.Models.CobroTickets.CajaCobro?> ElegirCajaDestinoAsync(
+    private async Task<(NovaCoreESDM.Models.CobroTickets.CajaCobro Caja, NovaCoreESDM.Models.CobroTickets.DatosPedidoEnvio Datos)?> ElegirCajaDestinoAsync(
         System.Collections.Generic.IReadOnlyList<NovaCoreESDM.Models.CobroTickets.CajaCobro> cajas)
     {
         if (_viewModel is null ||
             TopLevel.GetTopLevel(this) is not Window parentWindow)
             return null;
 
-        var ventana = new EnviarCobroWindow(cajas, _viewModel.Total, _viewModel.Carrito.Count);
+        var ventana = new EnviarCobroWindow(
+            cajas,
+            _viewModel.Total,
+            _viewModel.Carrito.Count,
+            _viewModel.ClientePosSeleccionado);
 
         var aceptado = await ventana.ShowDialog<bool>(parentWindow);
 
-        return aceptado ? ventana.CajaElegida : null;
+        return aceptado && ventana.CajaElegida is not null
+            ? (ventana.CajaElegida, ventana.Datos)
+            : null;
     }
 
 

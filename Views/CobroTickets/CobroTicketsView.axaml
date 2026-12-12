@@ -244,7 +244,29 @@
                                     <!-- Datos -->
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
                                         <StackPanel Orientation="Horizontal" Spacing="8">
-                                            <TextBlock Text="{Binding TextoCliente}"
+                                            <Border Padding="8,2"
+                                                    CornerRadius="6"
+                                                    Background="#1E4F8A"
+                                                    VerticalAlignment="Center"
+                                                    IsVisible="{Binding RequiereFactura}">
+                                                <TextBlock Text="FACTURA"
+                                                           Foreground="White"
+                                                           FontSize="11"
+                                                           FontWeight="Bold"
+                                                           LetterSpacing="0.8"/>
+                                            </Border>
+                                            <Border Padding="8,2"
+                                                    CornerRadius="6"
+                                                    Background="#E2E8F0"
+                                                    VerticalAlignment="Center"
+                                                    IsVisible="{Binding EsMostrador}">
+                                                <TextBlock Text="MOSTRADOR"
+                                                           Foreground="#334155"
+                                                           FontSize="11"
+                                                           FontWeight="Bold"
+                                                           LetterSpacing="0.8"/>
+                                            </Border>
+                                            <TextBlock Text="{Binding TextoNombre}"
                                                        Foreground="#0F172A"
                                                        FontSize="16"
                                                        FontWeight="Bold"
@@ -259,7 +281,41 @@
                                                            FontSize="11"
                                                            FontWeight="Bold"/>
                                             </Border>
+                                            <Border Padding="8,2"
+                                                    CornerRadius="999"
+                                                    Background="#EEF2F6"
+                                                    VerticalAlignment="Center"
+                                                    IsVisible="{Binding VenceHolgado}"
+                                                    ToolTip.Tip="Si el cliente no pasa a caja antes, el ticket se cancela solo y se libera el inventario">
+                                                <TextBlock Text="{Binding TextoVence}"
+                                                           Foreground="#475569"
+                                                           FontSize="11"
+                                                           FontWeight="Bold"/>
+                                            </Border>
+                                            <Border Padding="8,2"
+                                                    CornerRadius="999"
+                                                    Background="#FEE2E2"
+                                                    VerticalAlignment="Center"
+                                                    IsVisible="{Binding VencePronto}"
+                                                    ToolTip.Tip="Si el cliente no pasa a caja antes, el ticket se cancela solo y se libera el inventario">
+                                                <TextBlock Text="{Binding TextoVence}"
+                                                           Foreground="#B91C1C"
+                                                           FontSize="11"
+                                                           FontWeight="Bold"/>
+                                            </Border>
                                         </StackPanel>
+                                        <WrapPanel IsVisible="{Binding TieneLugarEntrega}">
+                                            <TextBlock Text="{Binding LugarEntrega, StringFormat='Entrega: {0}'}"
+                                                       Foreground="#1E4F8A"
+                                                       FontSize="13"
+                                                       FontWeight="SemiBold"
+                                                       Margin="0,0,14,0"/>
+                                        </WrapPanel>
+                                        <TextBlock Text="{Binding Observaciones, StringFormat='Obs: {0}'}"
+                                                   IsVisible="{Binding TieneObservaciones}"
+                                                   Foreground="#9A3412"
+                                                   FontSize="13"
+                                                   TextTrimming="CharacterEllipsis"/>
                                         <WrapPanel>
                                             <TextBlock Text="{Binding TextoOrigen}"
                                                        Foreground="#475569"

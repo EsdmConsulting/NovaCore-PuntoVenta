@@ -23,6 +23,10 @@ public class VentaActualData
     [JsonPropertyName("detalles")]
     public List<VentaActualDetalle> Detalles { get; set; }
         = new();
+
+    /// <summary>Datos del envío si la venta vino de otra caja (null si no).</summary>
+    [JsonPropertyName("envio")]
+    public NovaCoreESDM.Models.CobroTickets.EnvioVenta? Envio { get; set; }
 }
 
 public class VentaActual
@@ -85,12 +89,20 @@ public class VentaActual
     [JsonPropertyName("estado")]
     public string Estado { get; set; }
         = string.Empty;
+
+    /// <summary>Por si el servidor manda "envio" dentro de la venta.</summary>
+    [JsonPropertyName("envio")]
+    public NovaCoreESDM.Models.CobroTickets.EnvioVenta? Envio { get; set; }
 }
 
 public class VentaActualDetalle
 {
     [JsonPropertyName("id_detalle")]
     public int IdDetalle { get; set; }
+
+    /// <summary>Ubicación física en la unidad (orden de surtido); null si no está capturada.</summary>
+    [JsonPropertyName("ubicacion")]
+    public string? Ubicacion { get; set; }
 
     [JsonPropertyName("numero_linea")]
     public int NumeroLinea { get; set; }

@@ -172,7 +172,7 @@ public partial class CobroTicketsViewModel : ViewModelBase
                      palabras.Length == 0 ||
                      palabras.All(Normalizar(string.Join(' ',
                          t.NumeroPase, t.CodigoPase, t.CajaOrigen?.Codigo, t.CajaOrigen?.Nombre,
-                         t.Vendedor, t.Cliente)).Contains)))
+                         t.Vendedor, t.Cliente, t.Alias, t.LugarEntrega, t.ClienteRfc, t.TextoTipo)).Contains)))
         {
             Tickets.Add(ticket);
         }
@@ -220,7 +220,7 @@ public partial class CobroTicketsViewModel : ViewModelBase
 
         try
         {
-            if (await VentaAparte.TomarTicketParaCobroAparteAsync(ticket.IdVenta, ticket.CodigoPase))
+            if (await VentaAparte.TomarTicketParaCobroAparteAsync(ticket.IdVenta, ticket.CodigoPase, ticket.ComoEnvio()))
                 return true;
 
             MensajeError = string.IsNullOrWhiteSpace(VentaAparte.MensajeError)

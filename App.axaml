@@ -19,6 +19,8 @@
              xmlns:devolucionesViews="using:NovaCoreESDM.Views.Devoluciones"
              xmlns:cobroTicketsViews="using:NovaCoreESDM.Views.CobroTickets"
              xmlns:cobroTicketsViewModels="using:NovaCoreESDM.ViewModels.CobroTickets"
+             xmlns:surtidoViews="using:NovaCoreESDM.Views.Surtido"
+             xmlns:surtidoViewModels="using:NovaCoreESDM.ViewModels.Surtido"
              xmlns:devolucionesViewModels="using:NovaCoreESDM.ViewModels.Devoluciones"
 
              xmlns:reimpresionViews="using:NovaCoreESDM.Views.Reimpresion"
@@ -73,6 +75,10 @@
         <!-- COBRO DE TICKETS (cajas que solo venden) -->
         <DataTemplate DataType="cobroTicketsViewModels:CobroTicketsViewModel">
             <cobroTicketsViews:CobroTicketsView/>
+        </DataTemplate>
+
+        <DataTemplate DataType="surtidoViewModels:ChecadorAndenViewModel">
+            <surtidoViews:ChecadorAndenView/>
         </DataTemplate>
 
         <!-- REIMPRESIÓN DE TICKETS -->

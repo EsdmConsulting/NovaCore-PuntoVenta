@@ -10,6 +10,7 @@ using NovaCoreESDM.Models.Session;
 
 using NovaCoreESDM.ViewModels.Cancelaciones;
 using NovaCoreESDM.ViewModels.CobroTickets;
+using NovaCoreESDM.ViewModels.Surtido;
 using NovaCoreESDM.ViewModels.Configuracion;
 using NovaCoreESDM.ViewModels.Cortes;
 using NovaCoreESDM.ViewModels.Credito;
@@ -42,6 +43,8 @@ public partial class MainViewModel : ViewModelBase
 
     /// <summary>Tickets que las cajas que solo venden enviaron a esta caja.</summary>
     public CobroTicketsViewModel CobroTicketsModulo { get; }
+
+    public ChecadorAndenViewModel ChecadorAndenModulo { get; } = new();
 
     public ReimpresionViewModel ReimpresionModulo { get; }
 
@@ -113,6 +116,10 @@ public partial class MainViewModel : ViewModelBase
 
                 OnPropertyChanged(
                     nameof(EsCobroTickets)
+                );
+
+                OnPropertyChanged(
+                    nameof(EsChecadorAnden)
                 );
 
                 OnPropertyChanged(
@@ -274,6 +281,10 @@ public partial class MainViewModel : ViewModelBase
 
     public bool EsCobroTickets =>
         VistaActual is CobroTicketsViewModel;
+
+
+    public bool EsChecadorAnden =>
+        VistaActual is ChecadorAndenViewModel;
 
 
     /// <summary>«Cobro de tickets» solo en cajas que cobran (no en las que solo venden).</summary>
@@ -603,6 +614,22 @@ public partial class MainViewModel : ViewModelBase
                     "Tickets que otras cajas de la sucursal enviaron a esta caja para cobrar";
 
                 await CobroTicketsModulo.IniciarAsync();
+
+                break;
+
+
+            case "ChecadorAnden":
+
+                VistaActual =
+                    ChecadorAndenModulo;
+
+                TituloPagina =
+                    "Checador de andén";
+
+                SubtituloPagina =
+                    "Escanea la orden de surtido para entregar el pedido; bloquea copias y entregas dobles";
+
+                await ChecadorAndenModulo.IniciarAsync();
 
                 break;
 

@@ -223,4 +223,7 @@ public class TicketVentaDetalle
     public decimal PrecioUnitario { get; set; }
 
     public decimal Importe { get; set; }
+
+    /// <summary>Pasillo/ubicación en bodega (solo para la orden de surtido).</summary>
+    public string? Ubicacion { get; set; }
 }

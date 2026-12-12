@@ -28,6 +28,7 @@ public class ReimpresionService
     private readonly TicketVentaService _ticketService = new();
     private readonly TerminalConfigurationService _terminalConfiguracion = new();
     private readonly PrinterConfigurationService _impresoraConfiguracion = new();
+    private readonly BitacoraReimpresionService _bitacoraCentral = new();
 
 
     // =========================================================
@@ -178,14 +179,109 @@ public class ReimpresionService
                 impreso);
         }
 
+        var veces = await _bitacoraCentral.RegistrarAsync(
+            idVenta,
+            ticket.FolioTicket,
+            BitacoraReimpresionService.TipoCliente,
+            autorizadoPor,
+            impreso);
+
         if (!impreso)
         {
             throw new InvalidOperationException(
                 "La impresora no confirmó la impresión del ticket.");
         }
 
-        return $"Ticket {ticket.FolioTicket} enviado a la impresora.";
+        return $"Ticket {ticket.FolioTicket} enviado a la impresora." + TextoVeces(veces);
     }
+
+
+    // =========================================================
+    // REIMPRIMIR LA ORDEN DE SURTIDO (sin precios, COPIA)
+    // =========================================================
+
+    public async Task<string> ReimprimirSurtidoAsync(
+        int idVenta,
+        string autorizadoPor)
+    {
+        var respuesta =
+            await _cancelaciones.ObtenerDetalleAsync(idVenta);
+
+        if (respuesta.Res != 1 ||
+            respuesta.Data?.Venta is null)
+        {
+            throw new InvalidOperationException(
+                respuesta.Msg ??
+                "No fue posible obtener el detalle de la venta.");
+        }
+
+        if (string.Equals(
+                respuesta.Data.Venta.Estado,
+                "CANCELADA",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                "La venta está cancelada, no se puede reimprimir su orden de surtido.");
+        }
+
+        var ticket =
+            await ConstruirTicketAsync(
+                respuesta.Data,
+                autorizadoPor);
+
+        var envio = respuesta.Data.Envio;
+
+        var impreso = false;
+
+        try
+        {
+            impreso = await _ticketService.ImprimirSurtidoAsync(
+                new TicketVentaService.DatosSurtido
+                {
+                    IdVenta = idVenta,
+                    FolioTicket = ticket.FolioTicket,
+                    NumeroPase = envio?.NumeroPase ?? string.Empty,
+                    RequiereFactura = envio?.RequiereFactura ?? respuesta.Data.Venta.RequiereFactura,
+                    Cliente = envio?.Cliente ?? string.Empty,
+                    Alias = envio?.Alias ?? string.Empty,
+                    LugarEntrega = envio?.LugarEntrega ?? string.Empty,
+                    Observaciones = envio?.Observaciones ?? string.Empty,
+                    Caja = ticket.Caja,
+                    Cajero = ticket.Cajero,
+                    Vendedor = envio?.Vendedor ?? string.Empty,
+                    Fecha = ticket.Fecha,
+                    Productos = ticket.Productos,
+                    EsReimpresion = true,
+                    ReimpresoPor = autorizadoPor
+                });
+        }
+        finally
+        {
+            RegistrarBitacora(
+                $"{ticket.FolioTicket} (surtido)",
+                autorizadoPor,
+                impreso);
+        }
+
+        var veces = await _bitacoraCentral.RegistrarAsync(
+            idVenta,
+            ticket.FolioTicket,
+            BitacoraReimpresionService.TipoSurtido,
+            autorizadoPor,
+            impreso);
+
+        if (!impreso)
+        {
+            throw new InvalidOperationException(
+                "La impresora no confirmó la impresión de la orden de surtido.");
+        }
+
+        return $"Orden de surtido {ticket.FolioTicket} enviada a la impresora (COPIA)." + TextoVeces(veces);
+    }
+
+
+    private static string TextoVeces(int veces) =>
+        veces > 1 ? $" Es la reimpresión número {veces} de esta venta." : string.Empty;
 
 
     // =========================================================
@@ -250,7 +346,8 @@ public class ReimpresionService
                     Presentacion = linea.NombrePresentacion ?? string.Empty,
                     Cantidad = linea.CantidadComercial,
                     PrecioUnitario = linea.PrecioUnitario,
-                    Importe = linea.TotalLinea
+                    Importe = linea.TotalLinea,
+                    Ubicacion = linea.Ubicacion
                 });
         }
 

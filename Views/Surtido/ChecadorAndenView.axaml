@@ -1,0 +1,315 @@
+<UserControl
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:NovaCoreESDM.ViewModels.Surtido"
+    xmlns:models="using:NovaCoreESDM.Models.Surtido"
+    x:Class="NovaCoreESDM.Views.Surtido.ChecadorAndenView"
+    x:DataType="vm:ChecadorAndenViewModel"
+    x:Name="Root"
+    Background="#F4F6F8">
+
+    <UserControl.Styles>
+        <Style Selector="Border.seccion">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#EAEEF2"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="20"/>
+            <Setter Property="Padding" Value="22"/>
+            <Setter Property="BoxShadow" Value="0 1 2 0 #0A0F172A"/>
+        </Style>
+        <Style Selector="Border.estado">
+            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="Padding" Value="18,14"/>
+        </Style>
+        <Style Selector="Border.estado TextBlock.titulo">
+            <Setter Property="FontSize" Value="26"/>
+            <Setter Property="FontWeight" Value="Black"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="LetterSpacing" Value="0.5"/>
+        </Style>
+        <Style Selector="Border.estado TextBlock.sub">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Opacity" Value="0.92"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style Selector="Button.entregar">
+            <Setter Property="Height" Value="58"/>
+            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="18"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Background" Value="#16A34A"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.entregar:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#0E9A46"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.entregar:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#CFE9D8"/>
+            <Setter Property="Foreground" Value="#F7FCF9"/>
+        </Style>
+        <Style Selector="Button.pendiente">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E6EAEE"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.pendiente:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#F3FBF6"/>
+            <Setter Property="BorderBrush" Value="#86D5A3"/>
+        </Style>
+        <Style Selector="Button.chico">
+            <Setter Property="Padding" Value="12,7"/>
+            <Setter Property="CornerRadius" Value="999"/>
+            <Setter Property="Background" Value="#EEF2F6"/>
+            <Setter Property="Foreground" Value="#475569"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Grid Margin="28,22" ColumnDefinitions="*,360" ColumnSpacing="18">
+
+        <!-- ===================== IZQUIERDA: escanear y ver ===================== -->
+        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="14">
+
+            <Border Classes="seccion">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Escanea la orden de surtido"
+                                   Foreground="#334155"
+                                   FontSize="13"
+                                   FontWeight="SemiBold"/>
+                        <TextBox x:Name="EscaneoTextBox"
+                                 Text="{Binding CodigoEscaneado}"
+                                 Height="56"
+                                 FontSize="20"
+                                 CornerRadius="14"
+                                 VerticalContentAlignment="Center"
+                                 Watermark="SURT-…  (o el número de ticket) y Enter"/>
+                    </StackPanel>
+                    <Button Grid.Column="1"
+                            Classes="chico"
+                            VerticalAlignment="Bottom"
+                            Margin="0,0,0,10"
+                            Command="{Binding LimpiarCommand}"
+                            Content="Limpiar (Esc)"/>
+                </Grid>
+            </Border>
+
+            <StackPanel Grid.Row="1" Spacing="8">
+                <ProgressBar IsIndeterminate="True" Height="3" MinHeight="3"
+                             Foreground="#16A34A" Background="#EAF7EF"
+                             IsVisible="{Binding EstaCargando}"/>
+                <Border Padding="12,9" CornerRadius="12"
+                        Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1"
+                        IsVisible="{Binding MensajeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <TextBlock Text="{Binding MensajeError}" Foreground="#9F1239"
+                               FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                </Border>
+            </StackPanel>
+
+            <!-- Resultado -->
+            <Panel Grid.Row="2">
+
+                <StackPanel IsVisible="{Binding !HayConsulta}"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Spacing="8">
+                    <PathIcon Width="56" Height="56" Foreground="#CBD5E1"
+                              HorizontalAlignment="Center"
+                              Data="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9 1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>
+                    <TextBlock Text="Escanea el código de barras de la orden de surtido"
+                               Foreground="#334155" FontSize="16" FontWeight="SemiBold"
+                               HorizontalAlignment="Center"/>
+                    <TextBlock Text="Verás el pedido sin precios. Escanéalo otra vez o presiona Enter para registrar la entrega."
+                               Foreground="#94A3B8" FontSize="13" HorizontalAlignment="Center"/>
+                </StackPanel>
+
+                <Border Classes="seccion" Padding="0" IsVisible="{Binding HayConsulta}">
+                    <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+                        <!-- Estado grande -->
+                        <Panel Margin="16,16,16,0">
+                            <Border Classes="estado" Background="#16A34A"
+                                    IsVisible="{Binding RecienEntregado}">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Classes="titulo" Text="✓ ENTREGADO"/>
+                                    <TextBlock Classes="sub" Text="{Binding TextoEntregaReciente}"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Classes="estado" Background="#0E7490"
+                                    IsVisible="{Binding PuedeEntregar}">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Classes="titulo" Text="LISTO PARA ENTREGAR"/>
+                                    <TextBlock Classes="sub" Text="Revisa la mercancía y presiona Enter (o escanea otra vez) para registrar la entrega."/>
+                                </StackPanel>
+                            </Border>
+                            <Border Classes="estado" Background="#DC2626"
+                                    IsVisible="{Binding Consulta.EsEntregado, FallbackValue=False}">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Classes="titulo" Text="⛔ YA SE ENTREGÓ — NO SURTIR"/>
+                                    <TextBlock Classes="sub" Text="{Binding Consulta.Entrega.Texto, StringFormat='Entregado el {0}. Esta orden es una copia o un segundo escaneo.', FallbackValue='Esta orden ya se entregó.'}"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Classes="estado" Background="#D97706"
+                                    IsVisible="{Binding Consulta.EsNoCobrada, FallbackValue=False}">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Classes="titulo" Text="⚠ NO ESTÁ COBRADO — NO ENTREGAR"/>
+                                    <TextBlock Classes="sub" Text="El cliente todavía no paga en caja."/>
+                                </StackPanel>
+                            </Border>
+                            <Border Classes="estado" Background="#7F1D1D"
+                                    IsVisible="{Binding Consulta.EsCancelada, FallbackValue=False}">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Classes="titulo" Text="⛔ VENTA CANCELADA — NO ENTREGAR"/>
+                                    <TextBlock Classes="sub" Text="Esta venta se canceló; no se entrega mercancía."/>
+                                </StackPanel>
+                            </Border>
+                        </Panel>
+
+                        <!-- Pedido -->
+                        <Grid Grid.Row="1" Margin="22,16,22,10" ColumnDefinitions="Auto,*" ColumnSpacing="18">
+                            <Border Padding="16,8" CornerRadius="14" Background="#EEF2F6" VerticalAlignment="Top">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Consulta.TextoTipo, FallbackValue=''}"
+                                               FontSize="11" FontWeight="Bold" LetterSpacing="1"
+                                               Foreground="#1E4F8A" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="{Binding Consulta.TextoNumero, FallbackValue=''}"
+                                               FontSize="36" FontWeight="Black" Foreground="#0F172A"
+                                               HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                            <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Consulta.TextoNombre, FallbackValue=''}"
+                                           FontSize="26" FontWeight="Bold" Foreground="#0F172A"
+                                           TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding Consulta.Cliente, StringFormat='Cliente: {0}', FallbackValue=''}"
+                                           IsVisible="{Binding Consulta.MostrarCliente, FallbackValue=False}"
+                                           FontSize="13" Foreground="#64748B"/>
+                                <TextBlock Text="{Binding Consulta.LugarEntrega, StringFormat='Entrega: {0}', FallbackValue=''}"
+                                           IsVisible="{Binding Consulta.TieneLugarEntrega, FallbackValue=False}"
+                                           FontSize="18" FontWeight="SemiBold" Foreground="#1E4F8A"/>
+                                <TextBlock Text="{Binding Consulta.Observaciones, StringFormat='Obs: {0}', FallbackValue=''}"
+                                           IsVisible="{Binding Consulta.TieneObservaciones, FallbackValue=False}"
+                                           FontSize="15" FontWeight="SemiBold" Foreground="#9A3412"
+                                           TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding Consulta.TextoVenta, FallbackValue=''}"
+                                           FontSize="12" Foreground="#94A3B8"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Productos (sin precios) -->
+                        <ScrollViewer Grid.Row="2" Margin="22,0,12,0" Padding="0,0,10,0"
+                                      VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl ItemsSource="{Binding Consulta.Detalles, FallbackValue={x:Null}}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:DetalleSurtido">
+                                        <Border BorderBrush="#EEF2F6" BorderThickness="0,0,0,1" Padding="0,10">
+                                            <Grid ColumnDefinitions="110,*,Auto" ColumnSpacing="14">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding TextoCantidad}"
+                                                               FontSize="26" FontWeight="Black" Foreground="#0F172A"/>
+                                                    <TextBlock Text="{Binding TextoPresentacion}"
+                                                               FontSize="11" FontWeight="Bold" Foreground="#64748B"/>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Text="{Binding Producto}"
+                                                           FontSize="16" FontWeight="SemiBold" Foreground="#1E293B"
+                                                           TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                                <Border Grid.Column="2" Padding="10,4" CornerRadius="8"
+                                                        Background="#FFF4E5" VerticalAlignment="Center"
+                                                        IsVisible="{Binding TieneUbicacion}">
+                                                    <TextBlock Text="{Binding Ubicacion}" FontSize="13"
+                                                               FontWeight="Bold" Foreground="#9A3412"/>
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+
+                        <!-- Entregar -->
+                        <Border Grid.Row="3" Padding="22,14" BorderBrush="#EEF2F6" BorderThickness="0,1,0,0">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                                <TextBlock Text="{Binding Consulta.TextoRenglones, FallbackValue=''}"
+                                           FontSize="14" FontWeight="SemiBold" Foreground="#475569"
+                                           VerticalAlignment="Center"/>
+                                <Button Grid.Column="1" Classes="entregar" MinWidth="300"
+                                        Command="{Binding EntregarCommand}"
+                                        IsEnabled="{Binding PuedeEntregar}">
+                                    <TextBlock Text="Registrar entrega (Enter)" VerticalAlignment="Center"/>
+                                </Button>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Panel>
+        </Grid>
+
+        <!-- ===================== DERECHA: por entregar ===================== -->
+        <Border Grid.Column="1" Classes="seccion" Padding="16">
+            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="10">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel>
+                        <TextBlock Text="POR ENTREGAR" FontSize="11" FontWeight="Bold"
+                                   LetterSpacing="1.2" Foreground="#1E4F8A"/>
+                        <TextBlock Text="{Binding TextoPendientes}" FontSize="16"
+                                   FontWeight="Bold" Foreground="#0F172A"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="chico" Content="Actualizar"
+                            VerticalAlignment="Center"
+                            ToolTip.Tip="Volver a consultar (F5). También se actualiza sola."
+                            Command="{Binding CargarPendientesCommand}"/>
+                </Grid>
+                <TextBlock Grid.Row="1" Text="{Binding TextoActualizacion}"
+                           FontSize="11" Foreground="#94A3B8" TextWrapping="Wrap"/>
+                <Panel Grid.Row="2">
+                    <TextBlock Text="Los pedidos cobrados que vienen de otra caja aparecen aquí hasta que se entregan."
+                               IsVisible="{Binding SinPendientes}"
+                               Foreground="#94A3B8" FontSize="13" TextWrapping="Wrap"
+                               VerticalAlignment="Center" TextAlignment="Center"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  IsVisible="{Binding !SinPendientes}">
+                        <ItemsControl ItemsSource="{Binding Pendientes}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:SurtidoPendiente">
+                                    <Button Classes="pendiente"
+                                            Command="{ReflectionBinding DataContext.AbrirPendienteCommand, ElementName=Root}"
+                                            CommandParameter="{Binding}">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                            <TextBlock Text="{Binding TextoNumero}" FontSize="20"
+                                                       FontWeight="Black" Foreground="#0F172A"
+                                                       VerticalAlignment="Center"/>
+                                            <StackPanel Grid.Column="1" Spacing="2">
+                                                <TextBlock Text="{Binding TextoNombre}" FontSize="14"
+                                                           FontWeight="Bold" Foreground="#0F172A"
+                                                           TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding TextoDetalle}" FontSize="12"
+                                                           Foreground="#64748B" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Panel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

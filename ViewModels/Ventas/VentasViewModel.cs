@@ -2089,6 +2089,7 @@ public async Task CargarVentaActualAsync()
                 .ObtenerBorradoresAbandonados()
                 .Contains(resultado.Data.Venta.Id))
         {
+            EnvioActual = null;
             IdVentaActual = 0;
             UuidVentaActual = string.Empty;
             FolioVentaActual = string.Empty;
@@ -2107,6 +2108,10 @@ public async Task CargarVentaActualAsync()
 
         IdVentaActual =
             venta.Id;
+
+        // Datos del pedido si vino de otra caja (o se conservan los de
+        // «Cobro de tickets» si el servidor todavía no manda "envio").
+        AsignarEnvio(venta.Id, resultado.Data.Envio ?? venta.Envio);
 
         UuidVentaActual =
             venta.Uuid;
@@ -2140,6 +2145,8 @@ public async Task CargarVentaActualAsync()
         
 
         Carrito.Clear();
+
+        GuardarUbicaciones(resultado.Data.Detalles);
 
         foreach (var detalle in resultado.Data.Detalles)
         {
@@ -3664,7 +3671,10 @@ public async Task<bool> FinalizarVentaAsync()
                                 detalle.PrecioUnitario,
 
                             Importe =
-                                detalle.Importe
+                                detalle.Importe,
+
+                            Ubicacion =
+                                UbicacionDe(detalle.Producto.Id)
                         })
                 .ToList();
 
@@ -4126,6 +4136,10 @@ private async Task EntregarTicketYLimpiarAsync(
         }
 
         
+        // Pedido enviado desde otra caja: orden de surtido sin precios.
+        await ImprimirSurtidoSiAplicaAsync(ticket);
+
+
         // =====================================================
         // MOSTRAR CONFIRMACIÓN FINAL
         // =====================================================
@@ -4160,6 +4174,9 @@ private async Task EntregarTicketYLimpiarAsync(
 
         IdVentaActual =
             0;
+
+        EnvioActual =
+            null;
 
         UuidVentaActual =
             string.Empty;

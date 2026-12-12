@@ -518,6 +518,17 @@ protected override void OnKeyDown(Avalonia.Input.KeyEventArgs e)
         return; 
     }
 
+    // F8: reimpresión (pide la autorización de administrador como el menú).
+    if (e.Key == Avalonia.Input.Key.F8 &&
+        e.KeyModifiers == Avalonia.Input.KeyModifiers.None &&
+        DataContext is MainViewModel viewModel &&
+        viewModel.NavegarCommand.CanExecute("Reimpresion"))
+    {
+        e.Handled = true;
+        viewModel.NavegarCommand.Execute("Reimpresion");
+        return;
+    }
+
     base.OnKeyDown(e);
 }
 

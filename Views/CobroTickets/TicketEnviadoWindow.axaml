@@ -166,17 +166,25 @@
                     <!-- Datos -->
                     <Grid Margin="0,14,0,0"
                           ColumnDefinitions="Auto,*"
-                          RowDefinitions="Auto,Auto,Auto,Auto"
+                          RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
                           RowSpacing="6"
                           ColumnSpacing="12">
-                        <TextBlock Classes="etiqueta" Text="Cliente"/>
-                        <TextBlock Grid.Column="1" Classes="valor" Text="{Binding TextoCliente}"/>
-                        <TextBlock Grid.Row="1" Classes="etiqueta" Text="Vendió"/>
-                        <TextBlock Grid.Row="1" Grid.Column="1" Classes="valor" Text="{Binding Vendedor}"/>
-                        <TextBlock Grid.Row="2" Classes="etiqueta" Text="Caja que vendió"/>
-                        <TextBlock Grid.Row="2" Grid.Column="1" Classes="valor" Text="{Binding CajaOrigen.Texto}"/>
-                        <TextBlock Grid.Row="3" Classes="etiqueta" Text="Enviado"/>
-                        <TextBlock Grid.Row="3" Grid.Column="1" Classes="valor" Text="{Binding TextoFecha}"/>
+                        <TextBlock Classes="etiqueta" Text="Tipo"/>
+                        <TextBlock Grid.Column="1" Classes="valor" Text="{Binding TextoTipo}"/>
+                        <TextBlock Grid.Row="1" Classes="etiqueta" Text="Cliente"/>
+                        <TextBlock Grid.Row="1" Grid.Column="1" Classes="valor" Text="{Binding TextoCliente}"/>
+                        <TextBlock Grid.Row="2" Classes="etiqueta" Text="Alias" IsVisible="{Binding Alias, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                        <TextBlock Grid.Row="2" Grid.Column="1" Classes="valor" Text="{Binding Alias}" IsVisible="{Binding Alias, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                        <TextBlock Grid.Row="3" Classes="etiqueta" Text="Entrega" IsVisible="{Binding TieneLugarEntrega}"/>
+                        <TextBlock Grid.Row="3" Grid.Column="1" Classes="valor" Text="{Binding LugarEntrega}" IsVisible="{Binding TieneLugarEntrega}"/>
+                        <TextBlock Grid.Row="4" Classes="etiqueta" Text="Observaciones" IsVisible="{Binding TieneObservaciones}"/>
+                        <TextBlock Grid.Row="4" Grid.Column="1" Classes="valor" Text="{Binding Observaciones}" TextWrapping="Wrap" IsVisible="{Binding TieneObservaciones}"/>
+                        <TextBlock Grid.Row="5" Classes="etiqueta" Text="Vendió"/>
+                        <TextBlock Grid.Row="5" Grid.Column="1" Classes="valor" Text="{Binding Vendedor}"/>
+                        <TextBlock Grid.Row="6" Classes="etiqueta" Text="Caja que vendió"/>
+                        <TextBlock Grid.Row="6" Grid.Column="1" Classes="valor" Text="{Binding CajaOrigen.Texto}"/>
+                        <TextBlock Grid.Row="7" Classes="etiqueta" Text="Enviado"/>
+                        <TextBlock Grid.Row="7" Grid.Column="1" Classes="valor" Text="{Binding TextoFecha}"/>
                     </Grid>
 
                     <Line Classes="corte"/>

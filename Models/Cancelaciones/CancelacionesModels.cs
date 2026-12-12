@@ -305,6 +305,10 @@ public class CancelacionDetalleData
 
     [JsonPropertyName("puede_cancelar")]
     public bool PuedeCancelar { get; set; }
+
+    /// <summary>Datos del envío si la venta vino de otra caja (para la orden de surtido).</summary>
+    [JsonPropertyName("envio")]
+    public NovaCoreESDM.Models.CobroTickets.EnvioVenta? Envio { get; set; }
 }
 
 
@@ -415,6 +419,10 @@ public class VentaCancelacionDetalle
 
 public class DetalleProductoCancelacion
 {
+    /// <summary>Ubicación física en la unidad (orden de surtido).</summary>
+    [JsonPropertyName("ubicacion")]
+    public string? Ubicacion { get; set; }
+
     [JsonPropertyName("id_detalle")]
     public int IdDetalle { get; set; }
 

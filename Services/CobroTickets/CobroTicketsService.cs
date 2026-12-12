@@ -34,11 +34,16 @@ public class CobroTicketsService
         GetAsync<List<CajaCobro>>($"api/pos/cajas/cobro?id_caja={PosSession.IdCaja}", "cajas de cobro");
 
 
-    public Task<RespuestaCobroTickets<VentaEnviada>> EnviarAsync(int idVenta, int idCajaDestino) =>
-        PostAsync<VentaEnviada>(
+    public Task<RespuestaCobroTickets<VentaEnviada>> EnviarAsync(int idVenta, int idCajaDestino, DatosPedidoEnvio? datos = null)
+    {
+        var request = new EnviarVentaRequest { IdCajaDestino = idCajaDestino };
+        datos?.LlenarRequest(request);
+
+        return PostAsync<VentaEnviada>(
             $"api/pos/ventas/{idVenta}/enviar",
-            new EnviarVentaRequest { IdCajaDestino = idCajaDestino },
+            request,
             "enviar el ticket");
+    }
 
 
     /// <summary>Tickets enviados a esta caja, sin cobrar.</summary>

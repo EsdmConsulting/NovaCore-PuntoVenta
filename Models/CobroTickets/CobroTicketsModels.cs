@@ -91,6 +91,111 @@ public class EnviarVentaRequest
 {
     [JsonPropertyName("id_caja_destino")]
     public int IdCajaDestino { get; set; }
+
+    // ---- Datos del pedido (mayoreo). Todos opcionales: un servidor
+    // anterior los ignora y el envío funciona igual. ----
+
+    [JsonPropertyName("requiere_factura")]
+    public bool RequiereFactura { get; set; }
+
+    [JsonPropertyName("id_cliente")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? IdCliente { get; set; }
+
+    [JsonPropertyName("alias")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Alias { get; set; }
+
+    [JsonPropertyName("lugar_entrega")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LugarEntrega { get; set; }
+
+    [JsonPropertyName("observaciones")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Observaciones { get; set; }
+
+    [JsonPropertyName("telefono")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Telefono { get; set; }
+
+    [JsonPropertyName("correo")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Correo { get; set; }
+}
+
+
+/// <summary>Lo que captura la ventana de envío (F6) además de la caja.</summary>
+public class DatosPedidoEnvio
+{
+    public bool RequiereFactura { get; set; }
+
+    /// <summary>Cliente fiscal (con factura) o el que ya traía la venta.</summary>
+    public NovaCoreESDM.Models.Clientes.ClientePos? Cliente { get; set; }
+
+    public string Alias { get; set; } = string.Empty;
+    public string LugarEntrega { get; set; } = string.Empty;
+    public string Observaciones { get; set; } = string.Empty;
+    public string Telefono { get; set; } = string.Empty;
+    public string Correo { get; set; } = string.Empty;
+
+    private static string? Nulo(string texto) =>
+        string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
+
+    public void LlenarRequest(EnviarVentaRequest request)
+    {
+        request.RequiereFactura = RequiereFactura;
+        request.IdCliente = Cliente?.Id > 0 ? Cliente.Id : null;
+        request.Alias = Nulo(Alias);
+        request.LugarEntrega = Nulo(LugarEntrega);
+        request.Observaciones = Nulo(Observaciones);
+        request.Telefono = Nulo(Telefono);
+        request.Correo = Nulo(Correo);
+    }
+}
+
+
+/// <summary>
+/// Datos del envío de una venta (objeto "envio" de ventas/{id} y de
+/// cancelaciones/{id}). Con ellos se imprime el ticket de surtido.
+/// </summary>
+public class EnvioVenta
+{
+    [JsonPropertyName("numero_pase")]
+    [JsonConverter(typeof(TextoONumeroConverter))]
+    public string NumeroPase { get; set; } = string.Empty;
+
+    [JsonPropertyName("codigo_pase")]
+    public string? CodigoPase { get; set; }
+
+    [JsonPropertyName("fecha_envio")]
+    public string? FechaEnvio { get; set; }
+
+    [JsonPropertyName("caja_origen")]
+    public CajaReferencia? CajaOrigen { get; set; }
+
+    [JsonPropertyName("vendedor")]
+    public string? Vendedor { get; set; }
+
+    [JsonPropertyName("cliente")]
+    public string? Cliente { get; set; }
+
+    [JsonPropertyName("requiere_factura")]
+    public bool RequiereFactura { get; set; }
+
+    [JsonPropertyName("alias")]
+    public string? Alias { get; set; }
+
+    [JsonPropertyName("lugar_entrega")]
+    public string? LugarEntrega { get; set; }
+
+    [JsonPropertyName("observaciones")]
+    public string? Observaciones { get; set; }
+
+    [JsonPropertyName("telefono")]
+    public string? Telefono { get; set; }
+
+    [JsonPropertyName("correo")]
+    public string? Correo { get; set; }
 }
 
 
@@ -154,6 +259,83 @@ public class TicketEnviado
     /// <summary>Quedó a medio cobrar (se cerró la app): se puede volver a cobrar.</summary>
     [JsonPropertyName("en_cobro")]
     public bool EnCobro { get; set; }
+
+    [JsonPropertyName("requiere_factura")]
+    public bool RequiereFactura { get; set; }
+
+    [JsonPropertyName("alias")]
+    public string? Alias { get; set; }
+
+    [JsonPropertyName("lugar_entrega")]
+    public string? LugarEntrega { get; set; }
+
+    [JsonPropertyName("observaciones")]
+    public string? Observaciones { get; set; }
+
+    [JsonPropertyName("telefono")]
+    public string? Telefono { get; set; }
+
+    [JsonPropertyName("correo")]
+    public string? Correo { get; set; }
+
+    [JsonPropertyName("cliente_rfc")]
+    public string? ClienteRfc { get; set; }
+
+    /// <summary>Segundos para que venza el apartado (null = no vence).</summary>
+    [JsonPropertyName("vence_en_segundos")]
+    public int? VenceEnSegundos { get; set; }
+
+    /// <summary>Momento en que se leyó de la lista (para la cuenta regresiva).</summary>
+    [JsonIgnore]
+    public DateTime LeidoEn { get; set; } = DateTime.Now;
+
+    private int? SegundosRestantes =>
+        VenceEnSegundos is null ? null : VenceEnSegundos.Value - (int)(DateTime.Now - LeidoEn).TotalSeconds;
+
+    public bool TieneVencimiento => VenceEnSegundos is not null && !EnCobro;
+
+    /// <summary>Faltan 5 minutos o menos.</summary>
+    public bool VencePronto => TieneVencimiento && SegundosRestantes <= 300;
+
+    public bool VenceHolgado => TieneVencimiento && !VencePronto;
+
+    public string TextoVence =>
+        SegundosRestantes switch
+        {
+            null => string.Empty,
+            <= 0 => "Vencido",
+            < 60 => "Vence en menos de 1 min",
+            var s => $"Vence en {(s.Value + 59) / 60} min"
+        };
+
+    public string TextoTipo => RequiereFactura ? "FACTURA" : "MOSTRADOR";
+
+    public bool EsMostrador => !RequiereFactura;
+
+    /// <summary>Alias si lo capturaron; si no, el cliente.</summary>
+    public string TextoNombre =>
+        !string.IsNullOrWhiteSpace(Alias) ? Alias!.Trim() : TextoCliente;
+
+    public bool TieneLugarEntrega => !string.IsNullOrWhiteSpace(LugarEntrega);
+
+    public bool TieneObservaciones => !string.IsNullOrWhiteSpace(Observaciones);
+
+    /// <summary>Datos del envío para el ticket de surtido (si el servidor no manda "envio").</summary>
+    public EnvioVenta ComoEnvio() => new()
+    {
+        NumeroPase = NumeroPase,
+        CodigoPase = CodigoPase,
+        FechaEnvio = FechaEnvio,
+        CajaOrigen = CajaOrigen,
+        Vendedor = Vendedor,
+        Cliente = Cliente,
+        RequiereFactura = RequiereFactura,
+        Alias = Alias,
+        LugarEntrega = LugarEntrega,
+        Observaciones = Observaciones,
+        Telefono = Telefono,
+        Correo = Correo
+    };
 
     /// <summary>Renglones del ticket (para verlo antes de tomarlo).</summary>
     [JsonPropertyName("detalles")]

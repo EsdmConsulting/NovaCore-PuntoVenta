@@ -240,6 +240,47 @@ public partial class ReimpresionViewModel : ViewModelBase
     }
 
 
+    /// <summary>Orden de surtido (sin precios) marcada como COPIA - NO SURTIR DOBLE.</summary>
+    [RelayCommand]
+    private async Task ReimprimirSurtidoAsync(VentaCancelacionItem? venta)
+    {
+        if (venta is null || EstaImprimiendo)
+            return;
+
+        LimpiarMensajes();
+
+        if (!venta.PuedeReimprimir)
+        {
+            MensajeError =
+                "Solo se pueden reimprimir ventas finalizadas.";
+            return;
+        }
+
+        try
+        {
+            EstaImprimiendo = true;
+
+            MensajeExito =
+                await _servicio.ReimprimirSurtidoAsync(
+                    venta.Id,
+                    AdministradorAutorizado);
+        }
+        catch (ImpresoraNoConfiguradaException ex)
+        {
+            MensajeError = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            MensajeError =
+                $"No fue posible reimprimir la orden de surtido: {ex.Message}";
+        }
+        finally
+        {
+            EstaImprimiendo = false;
+        }
+    }
+
+
     private void LimpiarMensajes()
     {
         MensajeError = string.Empty;

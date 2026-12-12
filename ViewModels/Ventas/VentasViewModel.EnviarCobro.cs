@@ -24,7 +24,8 @@ public partial class VentasViewModel
     private readonly CobroTicketsService _cobroTicketsService = new();
 
     /// <summary>La vista muestra la lista y regresa la caja elegida (null = canceló).</summary>
-    public Func<IReadOnlyList<CajaCobro>, Task<CajaCobro?>>? SolicitarCajaDestino { get; set; }
+    /// <summary>La vista muestra la ventana de envío: caja y datos del pedido (null = canceló).</summary>
+    public Func<IReadOnlyList<CajaCobro>, Task<(CajaCobro Caja, DatosPedidoEnvio Datos)?>>? SolicitarCajaDestino { get; set; }
 
     public bool EsCajaSoloVende => PosSession.CajaSoloVende;
 
@@ -44,7 +45,7 @@ public partial class VentasViewModel
     /// «Cobro de tickets»: toma el ticket para cobrarlo aparte (aunque la
     /// caja tenga otra venta en curso) y lo carga en esta instancia.
     /// </summary>
-    public async Task<bool> TomarTicketParaCobroAparteAsync(int idVenta, string? codigoPase)
+    public async Task<bool> TomarTicketParaCobroAparteAsync(int idVenta, string? codigoPase, EnvioVenta? envio = null)
     {
         MensajeError = string.Empty;
 
@@ -69,6 +70,9 @@ public partial class VentasViewModel
         }
 
         IdVentaACobrar = tomada.Data?.IdVenta > 0 ? tomada.Data.IdVenta : idVenta;
+
+        // Datos del pedido de la lista (si el servidor manda "envio" se reemplazan).
+        AsignarEnvio(IdVentaACobrar, envio);
 
         await CargarVentaActualAsync();
 
@@ -186,12 +190,15 @@ public partial class VentasViewModel
             // La ventana se muestra sin el candado de «procesando».
             EstaProcesandoVenta = false;
 
-            var destino = SolicitarCajaDestino is null
+            var eleccion = SolicitarCajaDestino is null
                 ? null
                 : await SolicitarCajaDestino(lista);
 
-            if (destino is null)
+            if (eleccion is null)
                 return;
+
+            var destino = eleccion.Value.Caja;
+            var pedido = eleccion.Value.Datos;
 
             EstaProcesandoVenta = true;
 
@@ -207,10 +214,10 @@ public partial class VentasViewModel
                 })
                 .ToList();
 
-            var cliente = ClientePosSeleccionado?.Nombre ?? string.Empty;
+            var cliente = pedido.Cliente?.Nombre ?? ClientePosSeleccionado?.Nombre ?? string.Empty;
             var total = Total;
 
-            var enviada = await _cobroTicketsService.EnviarAsync(IdVentaActual, destino.Id);
+            var enviada = await _cobroTicketsService.EnviarAsync(IdVentaActual, destino.Id, pedido);
 
             if (!enviada.Ok || enviada.Data is null)
             {
@@ -238,6 +245,9 @@ public partial class VentasViewModel
                 CajaOrigen = PosSession.CodigoCaja,
                 Vendedor = PosSession.NombreUsuario,
                 Cliente = cliente,
+                RequiereFactura = pedido.RequiereFactura,
+                Alias = pedido.Alias,
+                LugarEntrega = pedido.LugarEntrega,
                 Total = datos.Total > 0m ? datos.Total : total,
                 Productos = productos
             });
@@ -263,6 +273,7 @@ public partial class VentasViewModel
 
     private void LimpiarVentaEnviada()
     {
+        EnvioActual = null;
         IdVentaActual = 0;
         UuidVentaActual = string.Empty;
         FolioVentaActual = string.Empty;

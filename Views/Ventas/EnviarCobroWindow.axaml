@@ -1,12 +1,13 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:models="using:NovaCoreESDM.Models.CobroTickets"
+        xmlns:clientes="using:NovaCoreESDM.Models.Clientes"
         x:Class="NovaCoreESDM.Views.Ventas.EnviarCobroWindow"
         Title="Enviar a otra caja"
         Icon="/Assets/Brand/esdm-app-icon.ico"
-        Width="580"
+        Width="1000"
         SizeToContent="Height"
-        MaxHeight="720"
+        MaxHeight="760"
         WindowStartupLocation="CenterOwner"
         CanResize="False"
         ShowInTaskbar="False"
@@ -119,6 +120,59 @@
             <Setter Property="Background" Value="#CFE9D8"/>
             <Setter Property="Foreground" Value="#F7FCF9"/>
         </Style>
+
+        <!-- Datos del pedido -->
+        <Style Selector="TextBlock.etiqueta">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#64748B"/>
+            <Setter Property="LetterSpacing" Value="0.6"/>
+            <Setter Property="Margin" Value="2,0,0,4"/>
+        </Style>
+        <Style Selector="TextBox.campo">
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="TextBox.campo:focus /template/ Border#PART_BorderElement">
+            <Setter Property="BorderBrush" Value="#3B82F6"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
+        <Style Selector="ToggleButton.modo">
+            <Setter Property="Height" Value="44"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#64748B"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+        </Style>
+        <Style Selector="ToggleButton.modo:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="Foreground" Value="#0F172A"/>
+            <Setter Property="BoxShadow" Value="0 1 4 0 #220F172A"/>
+        </Style>
+        <Style Selector="ToggleButton.modo:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Foreground" Value="#0F172A"/>
+        </Style>
+        <Style Selector="ToggleButton.factura:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#1E4F8A"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="ListBox.resultados ListBoxItem">
+            <Setter Property="Padding" Value="10,7"/>
+            <Setter Property="Margin" Value="0"/>
+            <Setter Property="CornerRadius" Value="8"/>
+        </Style>
     </Window.Styles>
 
     <Grid RowDefinitions="Auto,*,Auto">
@@ -174,9 +228,182 @@
             </Grid>
         </Border>
 
+        <Grid Grid.Row="1" ColumnDefinitions="440,*">
+
+        <!-- Datos del pedido -->
+        <Border Grid.Column="0"
+                Background="#EEF2F6"
+                BorderBrush="#E2E8F0"
+                BorderThickness="0,0,1,0"
+                Padding="0">
+            <ScrollViewer MaxHeight="520"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="10" Margin="22,14,22,14">
+
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="DATOS DEL PEDIDO"
+                               Foreground="#1E4F8A"
+                               FontSize="11"
+                               FontWeight="Bold"
+                               LetterSpacing="1.2"
+                               VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1"
+                               Text="Todo es opcional en mostrador"
+                               Foreground="#94A3B8"
+                               FontSize="11"
+                               VerticalAlignment="Center"/>
+                </Grid>
+
+                <!-- Switch factura (F4) -->
+                <Border Background="#E2E8F0" CornerRadius="12" Padding="4">
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+                        <ToggleButton x:Name="MostradorToggle"
+                                      Classes="modo"
+                                      IsChecked="True"
+                                      Click="Mostrador_Click">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="Mostrador" VerticalAlignment="Center"/>
+                                <TextBlock Text="sin factura" FontSize="11" FontWeight="Normal" Opacity="0.75" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </ToggleButton>
+                        <ToggleButton x:Name="FacturaToggle"
+                                      Grid.Column="1"
+                                      Classes="modo factura"
+                                      Click="Factura_Click">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="Con factura" VerticalAlignment="Center"/>
+                                <Border Classes="tecla" Padding="5,0"><TextBlock Text="F4"/></Border>
+                            </StackPanel>
+                        </ToggleButton>
+                    </Grid>
+                </Border>
+
+                <!-- Cliente fiscal (solo con factura) -->
+                <StackPanel x:Name="FacturaPanel" Spacing="6" IsVisible="False">
+                    <TextBlock Classes="etiqueta" Text="CLIENTE FISCAL (NOMBRE, RAZÓN SOCIAL O RFC)"/>
+                    <TextBox x:Name="BuscarClienteTextBox"
+                             Classes="campo"
+                             Watermark="Escribe para buscar…"/>
+                    <ListBox x:Name="ClientesListBox"
+                             Classes="resultados"
+                             IsVisible="False"
+                             MaxHeight="190"
+                             Background="White"
+                             CornerRadius="10"
+                             BorderBrush="#E2E8F0"
+                             BorderThickness="1">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="clientes:ClientePos">
+                                <StackPanel Spacing="1">
+                                    <TextBlock Text="{Binding Nombre}"
+                                               FontWeight="SemiBold"
+                                               FontSize="13"
+                                               Foreground="#0F172A"
+                                               TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding TextoFiscal}"
+                                               FontSize="11"
+                                               Foreground="#64748B"
+                                               TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <Border x:Name="ClienteElegidoBorder"
+                            IsVisible="False"
+                            Background="White"
+                            BorderBrush="#1E4F8A"
+                            BorderThickness="2"
+                            CornerRadius="10"
+                            Padding="12,8">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <StackPanel Spacing="2">
+                                <TextBlock x:Name="ClienteNombreTextBlock"
+                                           FontWeight="Bold"
+                                           FontSize="14"
+                                           Foreground="#0F172A"
+                                           TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="ClienteFiscalTextBlock"
+                                           FontSize="12"
+                                           Foreground="#475569"
+                                           TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <Button Grid.Column="1"
+                                    Content="Cambiar"
+                                    FontSize="12"
+                                    Padding="10,4"
+                                    CornerRadius="8"
+                                    VerticalAlignment="Center"
+                                    Click="CambiarCliente_Click"/>
+                        </Grid>
+                    </Border>
+                    <TextBlock x:Name="BusquedaTextBlock"
+                               FontSize="11"
+                               Foreground="#94A3B8"
+                               IsVisible="False"/>
+                </StackPanel>
+
+                <StackPanel>
+                    <TextBlock Classes="etiqueta" Text="ALIAS / NOMBRE COMERCIAL"/>
+                    <TextBox x:Name="AliasTextBox"
+                             Classes="campo"
+                             MaxLength="60"
+                             Watermark="Ej. Pedrito"/>
+                </StackPanel>
+
+                <StackPanel>
+                    <TextBlock Classes="etiqueta" Text="LUGAR DE ENTREGA"/>
+                    <TextBox x:Name="LugarTextBox"
+                             Classes="campo"
+                             MaxLength="120"
+                             Watermark="Ej. Chinameca, andén 3"/>
+                </StackPanel>
+
+                <StackPanel>
+                    <TextBlock Classes="etiqueta" Text="OBSERVACIONES"/>
+                    <TextBox x:Name="ObservacionesTextBox"
+                             Classes="campo"
+                             MaxLength="250"
+                             Watermark="Ej. Vagoneta blanca, placas…"/>
+                </StackPanel>
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                    <StackPanel>
+                        <TextBlock Classes="etiqueta" Text="TELÉFONO"/>
+                        <TextBox x:Name="TelefonoTextBox"
+                                 Classes="campo"
+                                 MaxLength="20"
+                                 Watermark="10 dígitos"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Classes="etiqueta" Text="CORREO"/>
+                        <TextBox x:Name="CorreoTextBox"
+                                 Classes="campo"
+                                 MaxLength="120"
+                                 Watermark="cliente@correo.com"/>
+                    </StackPanel>
+                </Grid>
+
+                <Border x:Name="ErrorBorder"
+                        IsVisible="False"
+                        Background="#FEF2F2"
+                        BorderBrush="#FECACA"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Padding="12,8">
+                    <TextBlock x:Name="ErrorTextBlock"
+                               Foreground="#B91C1C"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               TextWrapping="Wrap"/>
+                </Border>
+            </StackPanel>
+            </ScrollViewer>
+        </Border>
+
         <!-- Cajas con turno abierto -->
-        <ScrollViewer Grid.Row="1"
-                      MaxHeight="440"
+        <ScrollViewer Grid.Column="1"
+                      MaxHeight="520"
                       Margin="0,16,0,0"
                       VerticalScrollBarVisibility="Auto">
             <ListBox x:Name="CajasListBox"
@@ -280,17 +507,23 @@
             </ListBox>
         </ScrollViewer>
 
+        </Grid>
+
         <!-- Pie -->
-        <StackPanel Grid.Row="2" Margin="26,6,26,22" Spacing="12">
+        <StackPanel Grid.Row="2" Margin="26,14,26,22" Spacing="12">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
-                <Border Classes="tecla"><TextBlock Text="↑ ↓"/></Border>
+                <Border Classes="tecla"><TextBlock Text="F4"/></Border>
+                <TextBlock Text="Factura sí/no" Foreground="#64748B" FontSize="12" VerticalAlignment="Center"/>
+                <Border Classes="tecla" Margin="10,0,0,0"><TextBlock Text="Tab"/></Border>
+                <TextBlock Text="Siguiente campo" Foreground="#64748B" FontSize="12" VerticalAlignment="Center"/>
+                <Border Classes="tecla" Margin="10,0,0,0"><TextBlock Text="PgUp PgDn"/></Border>
                 <TextBlock Text="Elegir caja" Foreground="#64748B" FontSize="12" VerticalAlignment="Center"/>
                 <Border Classes="tecla" Margin="10,0,0,0"><TextBlock Text="Enter"/></Border>
                 <TextBlock Text="Enviar" Foreground="#64748B" FontSize="12" VerticalAlignment="Center"/>
                 <Border Classes="tecla" Margin="10,0,0,0"><TextBlock Text="Esc"/></Border>
                 <TextBlock Text="Cancelar" Foreground="#64748B" FontSize="12" VerticalAlignment="Center"/>
             </StackPanel>
-            <Grid ColumnDefinitions="*,2*" ColumnSpacing="10">
+            <Grid ColumnDefinitions="*,2*" ColumnSpacing="10" MaxWidth="640">
                 <Button Classes="secundario"
                         Content="Cancelar"
                         IsCancel="True"
