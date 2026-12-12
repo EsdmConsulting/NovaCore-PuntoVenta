@@ -458,6 +458,101 @@ public class TicketVentaService
 
 
     // =========================================================
+    // VALES DE RETIRO PARCIAL DE EFECTIVO (2 tantos)
+    // =========================================================
+
+    public async Task<bool> ImprimirRetiroAsync(NovaCoreESDM.Models.Retiros.RetiroRegistrado r)
+    {
+        var bytes = new List<byte>();
+        bytes.AddRange(ConstruirRetiro(r, "RESGUARDO GAVETA CAJERO", "Firma del SUPERVISOR que retira"));
+        bytes.AddRange(ConstruirRetiro(r, "ENTREGA BOVEDA / SUPERVISOR", "Firma del CAJERO que entrega"));
+        return await _printerService.ImprimirAsync(bytes.ToArray(), $"Retiro {r.TextoFolio}");
+    }
+
+
+    public byte[] ConstruirRetiro(NovaCoreESDM.Models.Retiros.RetiroRegistrado r, string tanto, string firmaPrincipal)
+    {
+        var formato = _formatoService.Obtener();
+        var ancho = formato.AnchoCaracteres;
+        var bytes = new List<byte>();
+
+        bytes.AddRange(new byte[] { 0x1B, 0x40 });
+        Centrar(bytes);
+        Negrita(bytes, true);
+        foreach (var linea in formato.Encabezado)
+            AgregarTexto(bytes, linea + "\n");
+        AgregarTexto(bytes, "\n");
+        bytes.AddRange(new byte[] { 0x1D, 0x21, 0x11 });
+        AgregarTexto(bytes, "RETIRO DE EFECTIVO\n");
+        AgregarTexto(bytes, r.TextoFolio + "\n");
+        bytes.AddRange(new byte[] { 0x1D, 0x21, 0x00 });
+        Negrita(bytes, false);
+        AgregarTexto(bytes, tanto + "\n");
+
+        Izquierda(bytes);
+        SeparadorDoble(bytes, ancho);
+        var fecha = DateTime.TryParse(r.Fecha, CultureInfo.InvariantCulture, DateTimeStyles.None, out var f) ? f : DateTime.Now;
+        AgregarTexto(bytes, AlinearDosColumnas("Fecha:", fecha.ToString("dd/MM/yyyy HH:mm:ss"), ancho));
+        AgregarTexto(bytes, AlinearDosColumnas("Caja:", r.Caja?.Codigo ?? string.Empty, ancho));
+        AgregarTexto(bytes, AlinearDosColumnas("Cajero:", r.Cajero ?? string.Empty, ancho));
+        AgregarTexto(bytes, AlinearDosColumnas("Autorizo:", r.Supervisor ?? string.Empty, ancho));
+        SeparadorDoble(bytes, ancho);
+
+        Centrar(bytes);
+        AgregarTexto(bytes, "MONTO RETIRADO\n");
+        bytes.AddRange(new byte[] { 0x1D, 0x21, 0x11 });
+        Negrita(bytes, true);
+        AgregarTexto(bytes, $"${r.Monto:N2}\n");
+        Negrita(bytes, false);
+        bytes.AddRange(new byte[] { 0x1D, 0x21, 0x00 });
+        if (!string.IsNullOrWhiteSpace(r.MontoLetra))
+            AgregarTexto(bytes, $"({r.MontoLetra})\n");
+        Izquierda(bytes);
+
+        if (r.Desglose is { Count: > 0 })
+        {
+            Separador(bytes, ancho);
+            AgregarTexto(bytes, "Desglose de billetes:\n");
+            foreach (var par in r.Desglose.OrderByDescending(p => int.TryParse(p.Key, out var v) ? v : 0))
+            {
+                var valor = int.TryParse(par.Key, out var v) ? v : 0;
+                AgregarTexto(bytes, AlinearDosColumnas($"  {par.Value} x ${valor:N0}", $"${valor * par.Value:N2}", ancho));
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(r.Observaciones))
+        {
+            Separador(bytes, ancho);
+            AgregarTexto(bytes, $"Obs: {r.Observaciones}\n");
+        }
+
+        Centrar(bytes);
+        var codigo = Encoding.ASCII.GetBytes("{B" + r.TextoFolio);
+        AgregarTexto(bytes, "\n");
+        bytes.AddRange(new byte[] { 0x1D, 0x68, 60 });
+        bytes.AddRange(new byte[] { 0x1D, 0x77, 2 });
+        bytes.AddRange(new byte[] { 0x1D, 0x48, 2 });
+        bytes.AddRange(new byte[] { 0x1D, 0x6B, 73, (byte)codigo.Length });
+        bytes.AddRange(codigo);
+
+        AgregarTexto(bytes, "\n\n\n_____________________________\n");
+        AgregarTexto(bytes, "Entrega: " + (r.Cajero ?? "Cajero") + "\n");
+        AgregarTexto(bytes, "\n\n_____________________________\n");
+        AgregarTexto(bytes, "Recibe: " + (r.Supervisor ?? "Supervisor") + "\n");
+        Negrita(bytes, true);
+        AgregarTexto(bytes, $"\n{tanto}\n");
+        Negrita(bytes, false);
+        AgregarTexto(bytes, firmaPrincipal + "\n");
+
+        AgregarTexto(bytes, new string('\n', Math.Max(0, formato.LineasEnBlancoAlFinal)));
+        if (formato.CortarPapel)
+            bytes.AddRange(new byte[] { 0x1D, 0x56, 0x01 });
+
+        return bytes.ToArray();
+    }
+
+
+    // =========================================================
     // LEYENDA GIGANTE DE COPIA (toda reimpresión)
     // =========================================================
 
@@ -1437,6 +1532,11 @@ public class TicketVentaService
 
         var espacios =
             ancho - izquierda.Length - derecha.Length;
+
+        // Etiqueta corta («Cajero:») con un valor largo: el valor baja al
+        // siguiente renglón en lugar de recortar la etiqueta.
+        if (espacios < 1 && izquierda.EndsWith(':') && izquierda.Length <= 24)
+            return izquierda + "\n  " + derecha + "\n";
 
         if (espacios < 1)
         {

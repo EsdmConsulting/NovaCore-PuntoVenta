@@ -443,6 +443,11 @@ public partial class CortesViewModel
     public string RetirosTexto =>
         Retiros.ToString("C2");
 
+    /// <summary>Cada retiro parcial del turno (se resta del efectivo esperado).</summary>
+    public System.Collections.ObjectModel.ObservableCollection<NovaCoreESDM.Models.Retiros.RetiroDelTurno> RetirosDetalle { get; } = new();
+
+    public bool HayRetirosDetalle => RetirosDetalle.Count > 0;
+
 
     private decimal _egresos;
 
@@ -853,6 +858,11 @@ public partial class CortesViewModel
             Retiros =
                 resumen.Caja?.Retiros ??
                 0m;
+
+            RetirosDetalle.Clear();
+            foreach (var retiro in resumen.Caja?.RetirosDetalle ?? new())
+                RetirosDetalle.Add(retiro);
+            OnPropertyChanged(nameof(HayRetirosDetalle));
 
 
             Egresos =

@@ -3,6 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="using:NovaCoreESDM.ViewModels.Cortes"
     xmlns:controls="using:NovaCoreESDM.Controls"
+    xmlns:retiros="using:NovaCoreESDM.Models.Retiros"
 
     x:Class="NovaCoreESDM.Views.Cortes.CortesView"
     x:DataType="vm:CortesViewModel"
@@ -675,6 +676,22 @@
                                 <TextBlock Grid.Column="1" Classes="renglonEtiqueta" Text="Retiros"/>
                                 <TextBlock Grid.Column="2" Classes="renglonValor negativo" Text="{Binding RetirosTexto}"/>
                             </Grid>
+
+                            <!-- Detalle de retiros parciales (sangrías) -->
+                            <ItemsControl ItemsSource="{Binding RetirosDetalle}" IsVisible="{Binding HayRetirosDetalle}"
+                                          Margin="22,-6,0,10">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="retiros:RetiroDelTurno">
+                                        <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="10" Margin="0,1">
+                                            <TextBlock Text="{Binding Folio}" FontSize="12" FontWeight="SemiBold" Foreground="#475569"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding TextoHora}" FontSize="12" Foreground="#94A3B8"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding Supervisor}" FontSize="12" Foreground="#64748B" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Grid.Column="3" Text="{Binding TextoEstado}" FontSize="11" Foreground="#94A3B8"/>
+                                            <TextBlock Grid.Column="4" Text="{Binding Monto, StringFormat='−${0:N2}'}" FontSize="12" Foreground="#E11D48"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
 
                             <Grid Classes="renglon" ColumnDefinitions="Auto,*,Auto">
                                 <Ellipse Classes="punto" Fill="#E11D48"/>

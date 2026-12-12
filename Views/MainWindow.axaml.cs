@@ -518,6 +518,15 @@ protected override void OnKeyDown(Avalonia.Input.KeyEventArgs e)
         return; 
     }
 
+    // F4: retiro parcial de efectivo (modal; la venta en curso no se pierde).
+    if (e.Key == Avalonia.Input.Key.F4 &&
+        e.KeyModifiers == Avalonia.Input.KeyModifiers.None)
+    {
+        e.Handled = true;
+        AbrirRetiroEfectivo();
+        return;
+    }
+
     // F7: abono a crédito (modal, desde cualquier pantalla).
     if (e.Key == Avalonia.Input.Key.F7 &&
         e.KeyModifiers == Avalonia.Input.KeyModifiers.None)
@@ -566,4 +575,29 @@ private async void AbrirAbonoCredito()
 
 private void AbonoCredito_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
     AbrirAbonoCredito();
+
+
+private bool _retiroAbierto;
+
+private async void AbrirRetiroEfectivo()
+{
+    if (_retiroAbierto)
+        return;
+
+    _retiroAbierto = true;
+
+    try
+    {
+        await new NovaCoreESDM.Views.Retiros.RetiroEfectivoWindow().ShowDialog(this);
+    }
+    finally
+    {
+        _retiroAbierto = false;
+        NovaCoreESDM.Services.Retiros.AlertaEfectivo.RevisarAhora();
+    }
+}
+
+
+private void RetiroEfectivo_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
+    AbrirRetiroEfectivo();
 }

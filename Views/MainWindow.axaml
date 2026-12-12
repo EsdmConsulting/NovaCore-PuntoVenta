@@ -208,6 +208,21 @@
                         </Button>
 
 
+                        <!-- RETIRO DE EFECTIVO (F4) -->
+                        <Button Classes="menuItem"
+                                Click="RetiroEfectivo_Click"
+                                ToolTip.Tip="Retiro parcial de efectivo autorizado por supervisor (F4)">
+                            <Grid ColumnDefinitions="Auto,*">
+                                <Border Classes="iconoMenu">
+                                    <PathIcon Data="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>
+                                </Border>
+                                <TextBlock Grid.Column="1"
+                                           Classes="etiqueta textoMenu"
+                                           Text="Retiro de efectivo"/>
+                            </Grid>
+                        </Button>
+
+
                         <!-- ABONO A CRÉDITO (F7) -->
                         <Button Classes="menuItem"
                                 Click="AbonoCredito_Click"
@@ -581,6 +596,24 @@
                                     Orientation="Horizontal"
                                     Spacing="10"
                                     VerticalAlignment="Center">
+
+                            <!-- Aviso discreto: la gaveta pasó el tope de efectivo -->
+                            <Button Classes="chipEncabezado"
+                                    IsVisible="{Binding HayAlertaEfectivo}"
+                                    Click="RetiroEfectivo_Click"
+                                    Background="#FFF7E6"
+                                    BorderBrush="#FCD9A0"
+                                    BorderThickness="1"
+                                    CornerRadius="999"
+                                    Padding="12,6"
+                                    Cursor="Hand"
+                                    ToolTip.Tip="El efectivo en gaveta pasó el tope de la caja: pide un retiro parcial (F4)">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Ellipse Width="8" Height="8" Fill="#F59E0B" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding TextoAlertaEfectivo}" Foreground="#9A3412"
+                                               FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
 
                             <Border Classes="chipEncabezado">
                                 <StackPanel Orientation="Horizontal" Spacing="8">

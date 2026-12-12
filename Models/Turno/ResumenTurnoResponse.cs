@@ -200,6 +200,17 @@ public class ResumenTurnoCaja
 
     [JsonPropertyName("efectivo_esperado")]
     public decimal EfectivoEsperado { get; set; }
+
+    /// <summary>Efectivo teórico en gaveta y si pasó el tope de la caja.</summary>
+    [JsonPropertyName("efectivo_teorico")]
+    public decimal? EfectivoTeorico { get; set; }
+
+    [JsonPropertyName("alerta_limite")]
+    public bool AlertaLimite { get; set; }
+
+    /// <summary>Retiros parciales del turno (folio, hora, supervisor, monto).</summary>
+    [JsonPropertyName("retiros_detalle")]
+    public System.Collections.Generic.List<NovaCoreESDM.Models.Retiros.RetiroDelTurno> RetirosDetalle { get; set; } = new();
 }
 
 

@@ -287,6 +287,12 @@ public partial class MainViewModel : ViewModelBase
         VistaActual is ChecadorAndenViewModel;
 
 
+    /// <summary>La gaveta pasó el tope de efectivo de la caja (solo aviso).</summary>
+    public bool HayAlertaEfectivo => NovaCoreESDM.Services.Retiros.AlertaEfectivo.Activa;
+
+    public string TextoAlertaEfectivo => NovaCoreESDM.Services.Retiros.AlertaEfectivo.Texto;
+
+
     /// <summary>«Cobro de tickets» solo en cajas que cobran (no en las que solo venden).</summary>
     public bool EsCajaQueCobra =>
         !PosSession.CajaSoloVende;
@@ -306,6 +312,14 @@ public partial class MainViewModel : ViewModelBase
 
     public MainViewModel()
     {
+        NovaCoreESDM.Services.Retiros.AlertaEfectivo.Cambio += () =>
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                OnPropertyChanged(nameof(HayAlertaEfectivo));
+                OnPropertyChanged(nameof(TextoAlertaEfectivo));
+            });
+        NovaCoreESDM.Services.Retiros.AlertaEfectivo.Iniciar();
+
         InicioModulo =
             new InicioViewModel();
 

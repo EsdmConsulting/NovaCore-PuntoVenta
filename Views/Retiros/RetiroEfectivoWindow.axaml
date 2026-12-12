@@ -1,0 +1,183 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:NovaCoreESDM.ViewModels.Retiros"
+        xmlns:models="using:NovaCoreESDM.Models.Retiros"
+        x:Class="NovaCoreESDM.Views.Retiros.RetiroEfectivoWindow"
+        x:DataType="vm:RetiroEfectivoViewModel"
+        Title="Retiro de efectivo"
+        Icon="/Assets/Brand/esdm-app-icon.ico"
+        Width="820"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        ShowInTaskbar="False"
+        Background="#F4F6F8">
+
+    <Window.Styles>
+        <Style Selector="TextBlock.etiqueta">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="LetterSpacing" Value="0.6"/>
+            <Setter Property="Foreground" Value="#64748B"/>
+            <Setter Property="Margin" Value="2,0,0,4"/>
+        </Style>
+        <Style Selector="TextBox.campo">
+            <Setter Property="Height" Value="42"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Background" Value="White"/>
+        </Style>
+        <Style Selector="Border.tecla">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Padding" Value="6,1"/>
+        </Style>
+        <Style Selector="Border.tecla TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#334155"/>
+        </Style>
+        <Style Selector="Button.principal">
+            <Setter Property="Height" Value="52"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Background" Value="#B91C1C"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.principal:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#991B1B"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.principal:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#F1C7C7"/>
+            <Setter Property="Foreground" Value="#FDF4F4"/>
+        </Style>
+        <Style Selector="Button.chico">
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="CornerRadius" Value="999"/>
+            <Setter Property="Background" Value="#EEF2F6"/>
+            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="Auto,Auto,Auto">
+
+        <!-- Encabezado -->
+        <Border Background="White" BorderBrush="#EAEEF2" BorderThickness="0,0,0,1" Padding="22,16">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                <Border Width="46" Height="46" CornerRadius="14" Background="#B91C1C" VerticalAlignment="Center">
+                    <PathIcon Width="22" Height="22" Foreground="White"
+                              Data="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="RETIRO PARCIAL DE EFECTIVO" Foreground="#B91C1C" FontSize="11" FontWeight="Bold" LetterSpacing="1.2"/>
+                    <TextBlock Text="Lo autoriza un supervisor; la venta en curso no se pierde" Foreground="#0F172A" FontSize="17" FontWeight="Bold"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right">
+                    <TextBlock Text="EN GAVETA (TEÓRICO)" Classes="etiqueta" HorizontalAlignment="Right"/>
+                    <TextBlock Text="{Binding TextoDisponible}" FontSize="22" FontWeight="Bold" Foreground="#0F172A" HorizontalAlignment="Right"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Captura -->
+        <Grid Grid.Row="1" Margin="22,16" ColumnDefinitions="*,*" ColumnSpacing="18" IsVisible="{Binding SinResultado}">
+            <StackPanel Spacing="10">
+                <TextBlock Classes="etiqueta" Text="MONTO A RETIRAR"/>
+                <TextBox x:Name="MontoTextBox" Text="{Binding TextoMonto}" Height="58" FontSize="28" FontWeight="Bold"
+                         CornerRadius="14" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Watermark="$0.00"/>
+                <Button Classes="chico" HorizontalAlignment="Left" Command="{Binding AlternarCalculadoraCommand}">
+                    <TextBlock Text="Contar billetes (F3)"/>
+                </Button>
+
+                <Border IsVisible="{Binding MostrarCalculadora}" Background="White" BorderBrush="#E2E8F0" BorderThickness="1"
+                        CornerRadius="12" Padding="12,8">
+                    <StackPanel Spacing="6">
+                        <ItemsControl ItemsSource="{Binding Billetes}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:Denominacion">
+                                    <Grid ColumnDefinitions="80,*,110" ColumnSpacing="10" Margin="0,2">
+                                        <TextBlock Text="{Binding TextoValor}" FontSize="15" FontWeight="Bold" Foreground="#0F172A" VerticalAlignment="Center"/>
+                                        <TextBox Grid.Column="1" Text="{Binding Cantidad}" Height="34" FontSize="14" CornerRadius="8"
+                                                 HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Watermark="0"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding TextoSubtotal}" FontSize="14" Foreground="#475569"
+                                                   HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="{Binding TextoTotalBilletes}" FontSize="13" FontWeight="Bold" Foreground="#0F172A" HorizontalAlignment="Right"/>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Classes="etiqueta" Text="OBSERVACIONES (OPCIONAL)"/>
+                <TextBox Classes="campo" Text="{Binding Observaciones}" MaxLength="200" Watermark="Ej. Recolección de mediodía"/>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Spacing="10">
+                <Border Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1" CornerRadius="12" Padding="12,10">
+                    <TextBlock Text="Autoriza un supervisor, gerente o administrador con su usuario y contraseña. No se cierra la sesión del cajero."
+                               FontSize="12" Foreground="#9F1239" TextWrapping="Wrap"/>
+                </Border>
+                <TextBlock Classes="etiqueta" Text="USUARIO DEL SUPERVISOR"/>
+                <TextBox x:Name="UsuarioTextBox" Classes="campo" Text="{Binding SupervisorUsuario}"/>
+                <TextBlock Classes="etiqueta" Text="CONTRASEÑA"/>
+                <TextBox x:Name="PasswordTextBox" Classes="campo" PasswordChar="●" Text="{Binding SupervisorPassword}"/>
+
+                <Border Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1" CornerRadius="10" Padding="12,8"
+                        IsVisible="{Binding MensajeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <TextBlock Text="{Binding MensajeError}" Foreground="#9F1239" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                </Border>
+                <ProgressBar IsIndeterminate="True" Height="3" MinHeight="3" Foreground="#B91C1C" IsVisible="{Binding EstaCargando}"/>
+
+                <Button Classes="principal" Command="{Binding ConfirmarCommand}" IsEnabled="{Binding PuedeConfirmar}">
+                    <TextBlock Text="Autorizar retiro e imprimir vales (F10)" VerticalAlignment="Center"/>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- Resultado -->
+        <StackPanel Grid.Row="1" Margin="22,18" Spacing="12" IsVisible="{Binding HayResultado}">
+            <Border Background="#EAF7EF" BorderBrush="#BBE5C9" BorderThickness="1" CornerRadius="14" Padding="18">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{Binding Resultado.TextoFolio, FallbackValue=''}" FontSize="28" FontWeight="Black" Foreground="#0B6B33"/>
+                    <TextBlock Text="{Binding TextoResultado}" FontSize="14" Foreground="#0B6B33" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding TextoDisponible, StringFormat='Queda en gaveta (teórico): {0}'}" FontSize="13" Foreground="#334155"/>
+                </StackPanel>
+            </Border>
+            <Grid ColumnDefinitions="*,2*" ColumnSpacing="10">
+                <Button Classes="chico" Content="Reimprimir vales" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                        Command="{Binding ReimprimirCommand}"/>
+                <Button Grid.Column="1" Classes="principal" Background="#0B6B3A" Click="Cerrar_Click">
+                    <TextBlock Text="Seguir vendiendo (Enter)" VerticalAlignment="Center"/>
+                </Button>
+            </Grid>
+        </StackPanel>
+
+        <!-- Pie -->
+        <Border Grid.Row="2" Background="White" BorderBrush="#EAEEF2" BorderThickness="0,1,0,0" Padding="20,10">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
+                <Border Classes="tecla"><TextBlock Text="F3"/></Border>
+                <TextBlock Text="Contar billetes" FontSize="12" Foreground="#64748B" VerticalAlignment="Center"/>
+                <Border Classes="tecla" Margin="8,0,0,0"><TextBlock Text="Tab"/></Border>
+                <TextBlock Text="Siguiente campo" FontSize="12" Foreground="#64748B" VerticalAlignment="Center"/>
+                <Border Classes="tecla" Margin="8,0,0,0"><TextBlock Text="F10"/></Border>
+                <TextBlock Text="Autorizar" FontSize="12" Foreground="#64748B" VerticalAlignment="Center"/>
+                <Border Classes="tecla" Margin="8,0,0,0"><TextBlock Text="Esc"/></Border>
+                <TextBlock Text="Cerrar" FontSize="12" Foreground="#64748B" VerticalAlignment="Center"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>
