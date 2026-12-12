@@ -25,6 +25,11 @@ public partial class RetiroEfectivoViewModel : ViewModelBase
 
     public Func<RetiroRegistrado, Task<bool>>? Imprimir { get; set; }
 
+    /// <summary>MainViewModel regresa a Nueva venta (la venta en curso sigue ahí).</summary>
+    public Action? VolverAVender { get; set; }
+
+    public Action? EnfocarMonto { get; set; }
+
     public ObservableCollection<Denominacion> Billetes { get; } =
         new(new[] { 1000, 500, 200, 100, 50 }.Select(v => new Denominacion(v)));
 
@@ -83,6 +88,31 @@ public partial class RetiroEfectivoViewModel : ViewModelBase
                     SumarBilletes();
             };
     }
+
+
+    /// <summary>Al entrar a la pantalla: formulario limpio y efectivo actualizado.</summary>
+    public async Task IniciarAsync()
+    {
+        Resultado = null;
+        TextoResultado = string.Empty;
+        MensajeError = string.Empty;
+        Observaciones = string.Empty;
+        SupervisorUsuario = string.Empty;
+        SupervisorPassword = string.Empty;
+        MostrarCalculadora = false;
+        _sincronizando = true;
+        foreach (var b in Billetes) b.Cantidad = string.Empty;
+        _sincronizando = false;
+        TextoMonto = string.Empty;
+        Disponible = null;
+        TextoDisponible = "Consultando efectivo en gaveta…";
+        EnfocarMonto?.Invoke();
+        await CargarDisponibleAsync();
+    }
+
+
+    [RelayCommand]
+    private void SeguirVendiendo() => VolverAVender?.Invoke();
 
 
     public async Task CargarDisponibleAsync()

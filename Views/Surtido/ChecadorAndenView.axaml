@@ -85,28 +85,37 @@
         <!-- ===================== IZQUIERDA: escanear y ver ===================== -->
         <Grid RowDefinitions="Auto,Auto,*" RowSpacing="14">
 
-            <Border Classes="seccion">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                    <StackPanel Spacing="6">
-                        <TextBlock Text="Escanea la orden de surtido"
-                                   Foreground="#334155"
-                                   FontSize="13"
-                                   FontWeight="SemiBold"/>
-                        <TextBox x:Name="EscaneoTextBox"
-                                 Text="{Binding CodigoEscaneado}"
-                                 Height="56"
-                                 FontSize="20"
-                                 CornerRadius="14"
-                                 VerticalContentAlignment="Center"
-                                 Watermark="SURT-…  (o el número de ticket) y Enter"/>
-                    </StackPanel>
-                    <Button Grid.Column="1"
-                            Classes="chico"
-                            VerticalAlignment="Bottom"
-                            Margin="0,0,0,10"
-                            Command="{Binding LimpiarCommand}"
-                            Content="Limpiar (Esc)"/>
-                </Grid>
+            <Border Padding="22,18" CornerRadius="18">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                        <GradientStop Offset="0" Color="#1E4F8A"/>
+                        <GradientStop Offset="1" Color="#0F2E52"/>
+                    </LinearGradientBrush>
+                </Border.Background>
+                <StackPanel Spacing="12">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                        <Border Width="44" Height="44" CornerRadius="13" Background="#2EFFFFFF" VerticalAlignment="Center">
+                            <PathIcon Width="22" Height="22" Foreground="White"
+                                      Data="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9 1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="CHECADOR DE ANDÉN" Foreground="#BFDBFE" FontSize="11" FontWeight="Bold" LetterSpacing="1.2"/>
+                            <TextBlock Text="Entrega la mercancía contra la orden de surtido" Foreground="White" FontSize="20" FontWeight="Bold"/>
+                            <TextBlock Text="Evita entregar dos veces el mismo pedido o entregar algo que no se ha cobrado."
+                                       Foreground="#DBEAFE" FontSize="12" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Button Grid.Column="2" Classes="chico" VerticalAlignment="Top"
+                                Command="{Binding LimpiarCommand}" Content="Limpiar (Esc)"/>
+                    </Grid>
+                    <TextBox x:Name="EscaneoTextBox"
+                             Text="{Binding CodigoEscaneado}"
+                             Height="56"
+                             FontSize="20"
+                             CornerRadius="14"
+                             Background="White"
+                             VerticalContentAlignment="Center"
+                             Watermark="Escanea el código SURT-… de la orden de surtido (o escribe el número de ticket) y Enter"/>
+                </StackPanel>
             </Border>
 
             <StackPanel Grid.Row="1" Spacing="8">
@@ -124,19 +133,64 @@
             <!-- Resultado -->
             <Panel Grid.Row="2">
 
-                <StackPanel IsVisible="{Binding !HayConsulta}"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
-                            Spacing="8">
-                    <PathIcon Width="56" Height="56" Foreground="#CBD5E1"
-                              HorizontalAlignment="Center"
-                              Data="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9 1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>
-                    <TextBlock Text="Escanea el código de barras de la orden de surtido"
-                               Foreground="#334155" FontSize="16" FontWeight="SemiBold"
-                               HorizontalAlignment="Center"/>
-                    <TextBlock Text="Verás el pedido sin precios. Escanéalo otra vez o presiona Enter para registrar la entrega."
-                               Foreground="#94A3B8" FontSize="13" HorizontalAlignment="Center"/>
-                </StackPanel>
+                <Border Classes="seccion" IsVisible="{Binding !HayConsulta}">
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="22">
+                        <!-- Cómo funciona -->
+                        <StackPanel Spacing="14" VerticalAlignment="Top" Margin="0,8,0,0">
+                            <TextBlock Text="CÓMO FUNCIONA" FontSize="11" FontWeight="Bold" LetterSpacing="1.2" Foreground="#1E4F8A"/>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                <Border Width="34" Height="34" CornerRadius="17" Background="#1E4F8A">
+                                    <TextBlock Text="1" Foreground="White" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <TextBlock Text="El cliente paga en caja" FontSize="14" FontWeight="Bold" Foreground="#0F172A"/>
+                                    <TextBlock Text="Al cobrar un pedido, la caja imprime la «Orden de surtido» (sin precios) con un código de barras SURT-." FontSize="12" Foreground="#64748B" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Grid>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                <Border Width="34" Height="34" CornerRadius="17" Background="#1E4F8A">
+                                    <TextBlock Text="2" Foreground="White" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <TextBlock Text="En el andén, escanea esa orden" FontSize="14" FontWeight="Bold" Foreground="#0F172A"/>
+                                    <TextBlock Text="Aparece el pedido: quién es, a dónde va, observaciones y qué cantidades entregar." FontSize="12" Foreground="#64748B" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Grid>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                <Border Width="34" Height="34" CornerRadius="17" Background="#1E4F8A">
+                                    <TextBlock Text="3" Foreground="White" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <TextBlock Text="Revisa y presiona Enter" FontSize="14" FontWeight="Bold" Foreground="#0F172A"/>
+                                    <TextBlock Text="Queda registrado quién entregó y a qué hora. Si alguien vuelve a escanear esa orden (o una copia), el sistema lo bloquea." FontSize="12" Foreground="#64748B" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+
+                        <!-- Qué significa cada color -->
+                        <StackPanel Grid.Column="1" Spacing="10" VerticalAlignment="Top" Margin="0,8,0,0">
+                            <TextBlock Text="QUÉ VERÁS AL ESCANEAR" FontSize="11" FontWeight="Bold" LetterSpacing="1.2" Foreground="#1E4F8A"/>
+                            <Border CornerRadius="12" Padding="14,10" Background="#0E7490">
+                                <StackPanel>
+                                    <TextBlock Text="LISTO PARA ENTREGAR" Foreground="White" FontWeight="Black" FontSize="15"/>
+                                    <TextBlock Text="Está cobrado y nadie lo ha entregado: entrega y presiona Enter." Foreground="White" FontSize="12" Opacity="0.9" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+                            <Border CornerRadius="12" Padding="14,10" Background="#DC2626">
+                                <StackPanel>
+                                    <TextBlock Text="⛔ YA SE ENTREGÓ — NO SURTIR" Foreground="White" FontWeight="Black" FontSize="15"/>
+                                    <TextBlock Text="Es una copia o un segundo escaneo. Dice quién lo entregó y cuándo." Foreground="White" FontSize="12" Opacity="0.9" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+                            <Border CornerRadius="12" Padding="14,10" Background="#D97706">
+                                <StackPanel>
+                                    <TextBlock Text="⚠ NO ESTÁ COBRADO — NO ENTREGAR" Foreground="White" FontWeight="Black" FontSize="15"/>
+                                    <TextBlock Text="El cliente todavía no paga en caja (o la venta se canceló)." Foreground="White" FontSize="12" Opacity="0.9" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </Border>
 
                 <Border Classes="seccion" Padding="0" IsVisible="{Binding HayConsulta}">
                     <Grid RowDefinitions="Auto,Auto,*,Auto">

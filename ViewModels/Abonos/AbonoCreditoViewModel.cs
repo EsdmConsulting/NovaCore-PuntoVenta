@@ -27,8 +27,28 @@ public partial class AbonoCreditoViewModel : ViewModelBase
     /// <summary>Mismo uuid mientras no cambie el abono: un reintento no lo duplica.</summary>
     private string _uuidOperacion = Guid.NewGuid().ToString();
 
+    public ObservableCollection<ClienteConAdeudo> Sugeridos { get; } = new();
+
+    /// <summary>Abonos recibidos en este turno (para revisar y reimprimir).</summary>
+    public ObservableCollection<AbonoRegistrado> AbonosTurno { get; } = new();
+
+    public bool HaySugeridos => Sugeridos.Count > 0;
+    public bool HayAbonosTurno => AbonosTurno.Count > 0;
+    public bool SinAbonosTurno => AbonosTurno.Count == 0;
+
+    public string TextoTotalTurno =>
+        $"{AbonosTurno.Count} abono(s) · ${AbonosTurno.Where(a => a.Estado != "RECHAZADO").Sum(a => a.Monto):N2}";
+
+    public bool MostrarSugeridos => Resultados.Count == 0 && HaySugeridos && string.IsNullOrWhiteSpace(TextoBusqueda);
+
+    /// <summary>Sin búsqueda y sin sugeridos: ilustración de bienvenida.</summary>
+    public bool MostrarBienvenida => Resultados.Count == 0 && !HaySugeridos && string.IsNullOrWhiteSpace(TextoBusqueda);
+
     public Action? EnfocarMonto { get; set; }
     public Action? EnfocarBusqueda { get; set; }
+
+    /// <summary>«¿Estás seguro?»: cliente, forma, monto, saldo anterior, nuevo, notas y aviso → true = confirmar.</summary>
+    public Func<string, string, decimal, decimal, decimal, string, string?, Task<bool>>? SolicitarConfirmacion { get; set; }
 
     /// <summary>La vista imprime los 2 tantos.</summary>
     public Func<AbonoRegistrado, Task<bool>>? Imprimir { get; set; }
@@ -160,11 +180,84 @@ public partial class AbonoCreditoViewModel : ViewModelBase
 
 
     // =========================================================
+    // AL ENTRAR A LA PANTALLA
+    // =========================================================
+
+    public async Task IniciarAsync()
+    {
+        if (Resultado is null && EstadoCuenta is null)
+            TextoBusqueda = string.Empty;
+
+        Resultados.CollectionChanged -= ResultadosCambiaron;
+        Resultados.CollectionChanged += ResultadosCambiaron;
+
+        await Task.WhenAll(CargarSugeridosAsync(), CargarAbonosTurnoAsync());
+
+        if (EstadoCuenta is null)
+            EnfocarBusqueda?.Invoke();
+    }
+
+
+    private void ResultadosCambiaron(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+    {
+        OnPropertyChanged(nameof(MostrarSugeridos));
+        OnPropertyChanged(nameof(MostrarBienvenida));
+    }
+
+
+    /// <summary>Clientes con más adeudo vencido (sin escribir nada).</summary>
+    private async Task CargarSugeridosAsync()
+    {
+        var r = await _servicio.BuscarClientesAsync(string.Empty);
+        Sugeridos.Clear();
+        if (r.Ok)
+            foreach (var c in r.Data ?? new())
+                Sugeridos.Add(c);
+
+        OnPropertyChanged(nameof(HaySugeridos));
+        OnPropertyChanged(nameof(MostrarSugeridos));
+        OnPropertyChanged(nameof(MostrarBienvenida));
+    }
+
+
+    [RelayCommand]
+    public async Task CargarAbonosTurnoAsync()
+    {
+        if (!PosSession.TieneTurnoActivo)
+            return;
+
+        var r = await _servicio.DelTurnoAsync(PosSession.IdTurno);
+        AbonosTurno.Clear();
+        if (r.Ok)
+            foreach (var a in r.Data ?? new())
+                AbonosTurno.Add(a);
+
+        OnPropertyChanged(nameof(HayAbonosTurno));
+        OnPropertyChanged(nameof(SinAbonosTurno));
+        OnPropertyChanged(nameof(TextoTotalTurno));
+    }
+
+
+    [RelayCommand]
+    private async Task ReimprimirDelTurnoAsync(AbonoRegistrado? abono)
+    {
+        if (abono is null || Imprimir is null)
+            return;
+
+        abono.Caja ??= PosSession.CodigoCaja;
+        await Imprimir(abono);
+    }
+
+
+    // =========================================================
     // BÚSQUEDA
     // =========================================================
 
     partial void OnTextoBusquedaChanged(string value)
     {
+        OnPropertyChanged(nameof(MostrarSugeridos));
+        OnPropertyChanged(nameof(MostrarBienvenida));
+
         _busqueda?.Cancel();
         _busqueda = new CancellationTokenSource();
         var token = _busqueda.Token;
@@ -292,7 +385,16 @@ public partial class AbonoCreditoViewModel : ViewModelBase
     // REPARTO (vista previa)
     // =========================================================
 
-    partial void OnTextoMontoChanged(string value) => Recalcular();
+    /// <summary>El monto lo puso el sistema (suma de notas marcadas), no el cajero.</summary>
+    private bool _montoAutomatico;
+
+    partial void OnTextoMontoChanged(string value)
+    {
+        if (!_recalculando)
+            _montoAutomatico = false;
+
+        Recalcular();
+    }
     partial void OnModoManualChanged(bool value) => Recalcular();
     partial void OnFormaPagoChanged(FormaPagoAbono value) => NuevoUuid();
 
@@ -326,6 +428,12 @@ public partial class AbonoCreditoViewModel : ViewModelBase
     [RelayCommand]
     private void UsarFifo()
     {
+        if (_montoAutomatico)
+        {
+            _montoAutomatico = false;
+            TextoMonto = string.Empty;
+        }
+
         foreach (var d in Documentos)
             d.Seleccionado = false;
         ModoManual = false;
@@ -358,9 +466,15 @@ public partial class AbonoCreditoViewModel : ViewModelBase
 
             var monto = LeerMonto(TextoMonto);
 
-            // Manual sin monto escrito: se paga lo marcado completo.
-            if (ModoManual && monto is null)
+            // Notas marcadas: el monto se llena solo con la suma de lo marcado
+            // (y se puede corregir a mano; si lo corrigen, ya no se toca).
+            if (ModoManual && (monto is null || _montoAutomatico))
+            {
                 monto = candidatos.Sum(d => d.SaldoAbonable);
+                TextoMonto = monto > 0 ? monto.Value.ToString("N2", CultureInfo.InvariantCulture) : string.Empty;
+                _montoAutomatico = true;
+                if (monto == 0) monto = null;
+            }
 
             var restante = monto ?? 0m;
 
@@ -451,6 +565,29 @@ public partial class AbonoCreditoViewModel : ViewModelBase
             return;
         }
 
+        // ¿Estás seguro? (con el resumen de lo que se va a aplicar)
+        if (SolicitarConfirmacion is not null)
+        {
+            var notas = string.Join(Environment.NewLine, candidatos.Select(d =>
+                $"• {d.Folio}: ${d.MontoAplicar:N2}" + (d.SeLiquida ? " (liquida)" : $" (queda ${d.SaldoAbonable - d.MontoAplicar:N2})")));
+            var anterior = EstadoCuenta.Credito.SaldoDeudor;
+            var aviso = FormaPago.QuedaPendiente
+                ? "Transferencia o cheque: se entrega recibo PROVISIONAL y el saldo baja cuando Crédito valide el depósito."
+                : null;
+
+            var seguro = await SolicitarConfirmacion(
+                NombreCliente,
+                FormaPago.Texto + (string.IsNullOrWhiteSpace(Referencia) ? string.Empty : $" · Ref. {Referencia.Trim()}"),
+                MontoCalculado,
+                anterior,
+                Math.Max(0m, anterior - (FormaPago.QuedaPendiente ? 0m : MontoCalculado)),
+                notas,
+                aviso);
+
+            if (!seguro)
+                return;
+        }
+
         EstaCargando = true;
 
         try
@@ -503,6 +640,7 @@ public partial class AbonoCreditoViewModel : ViewModelBase
 
             // Los recuadros y las notas muestran ya los saldos nuevos.
             await RefrescarEstadoAsync(EstadoCuenta.Cliente.Id);
+            await CargarAbonosTurnoAsync();
         }
         finally
         {

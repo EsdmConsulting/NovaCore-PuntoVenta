@@ -33,6 +33,29 @@ public class ClienteConAdeudo
 
     public bool TieneVencido => SaldoVencido > 0;
 
+    public string Iniciales
+    {
+        get
+        {
+            var nombre = string.IsNullOrWhiteSpace(NombreComercial) ? Nombre : NombreComercial!;
+            var partes = nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(p => char.IsLetterOrDigit(p[0])).ToArray();
+            return partes.Length switch
+            {
+                0 => "?",
+                1 => partes[0][..1].ToUpperInvariant(),
+                _ => (partes[0][..1] + partes[1][..1]).ToUpperInvariant()
+            };
+        }
+    }
+
+    /// <summary>Color del semáforo: rojo con vencido, ámbar si lo pide el servidor, verde al corriente.</summary>
+    public string ColorSemaforo => (Semaforo ?? string.Empty).ToUpperInvariant() switch
+    {
+        "ROJO" => "#DC2626",
+        "AMARILLO" => "#F59E0B",
+        _ => TieneVencido ? "#DC2626" : "#16A34A"
+    };
+
     public string TextoNombre =>
         string.IsNullOrWhiteSpace(NombreComercial) || NombreComercial == Nombre
             ? Nombre
@@ -254,12 +277,52 @@ public class AbonoRegistrado
     public bool EsPendienteValidacion => string.Equals(Estado, EstadoAbono.PendienteValidacion, StringComparison.OrdinalIgnoreCase);
 
     public string TextoFolio => !string.IsNullOrWhiteSpace(Folio) ? Folio! : $"ABN-{IdAbono:00000}";
+
+    public string TextoHora =>
+        DateTime.TryParse(Fecha, CultureInfo.InvariantCulture, DateTimeStyles.None, out var f)
+            ? f.ToString("HH:mm", CultureInfo.InvariantCulture)
+            : string.Empty;
+
+    public string TextoEstado => Estado switch
+    {
+        EstadoAbono.PendienteValidacion => "Por validar",
+        "RECHAZADO" => "Rechazado",
+        "CONCILIADO" => "Conciliado",
+        _ => "Aplicado"
+    };
+
+    public string ColorEstado => Estado switch
+    {
+        EstadoAbono.PendienteValidacion => "#B45309",
+        "RECHAZADO" => "#B91C1C",
+        _ => "#0B6B33"
+    };
 }
 
 
 /// <summary>Formas de pago que acepta la caja para abonos.</summary>
 public sealed record FormaPagoAbono(string Clave, string Nombre, bool RequiereReferencia, bool QuedaPendiente)
 {
+    /// <summary>Ícono de la tarjeta de selección.</summary>
+    public string Icono => Clave switch
+    {
+        "01" => "M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z",
+        "04" or "28" => "M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z",
+        "03" => "M4 10h3v7H4zm6.5 0h3v7h-3zM2 19h20v3H2zm15-9h3v7h-3zm-5-9L2 6v2h20V6z",
+        _ => "M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"
+    };
+
+    public string NombreCorto => Clave switch
+    {
+        "04" => "T. crédito",
+        "28" => "T. débito",
+        "03" => "Transferencia",
+        "02" => "Cheque",
+        _ => "Efectivo"
+    };
+
+    public string Etiqueta => QuedaPendiente ? "por validar" : "al momento";
+
     public string Texto => QuedaPendiente ? $"{Clave} · {Nombre} (por validar)" : $"{Clave} · {Nombre}";
 
     public override string ToString() => Texto;

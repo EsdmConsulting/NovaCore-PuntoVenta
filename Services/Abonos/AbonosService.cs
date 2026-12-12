@@ -27,7 +27,9 @@ public class AbonosService
 
 
     public Task<RespuestaCobroTickets<List<ClienteConAdeudo>>> BuscarClientesAsync(string texto) =>
-        EnviarAsync<List<ClienteConAdeudo>>(HttpMethod.Get, $"api/pos/abonos/clientes?q={Uri.EscapeDataString(texto.Trim())}", null, 20, "buscar clientes");
+        EnviarAsync<List<ClienteConAdeudo>>(HttpMethod.Get,
+            string.IsNullOrWhiteSpace(texto) ? "api/pos/abonos/clientes" : $"api/pos/abonos/clientes?q={Uri.EscapeDataString(texto.Trim())}",
+            null, 20, "buscar clientes");
 
     public Task<RespuestaCobroTickets<EstadoCuentaCliente>> EstadoCuentaAsync(int idCliente) =>
         EnviarAsync<EstadoCuentaCliente>(HttpMethod.Get, $"api/pos/abonos/clientes/{idCliente}", null, 20, "consultar el estado de cuenta");

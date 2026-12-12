@@ -534,7 +534,8 @@ protected override void OnKeyDown(Avalonia.Input.KeyEventArgs e)
         e.KeyModifiers == Avalonia.Input.KeyModifiers.None)
     {
         e.Handled = true;
-        AbrirRetiroEfectivo();
+        if (DataContext is MainViewModel vmRetiro && vmRetiro.NavegarCommand.CanExecute("RetiroEfectivo"))
+            vmRetiro.NavegarCommand.Execute("RetiroEfectivo");
         return;
     }
 
@@ -543,7 +544,8 @@ protected override void OnKeyDown(Avalonia.Input.KeyEventArgs e)
         e.KeyModifiers == Avalonia.Input.KeyModifiers.None)
     {
         e.Handled = true;
-        AbrirAbonoCredito();
+        if (DataContext is MainViewModel vmAbono && vmAbono.NavegarCommand.CanExecute("AbonoCredito"))
+            vmAbono.NavegarCommand.Execute("AbonoCredito");
         return;
     }
 
@@ -564,51 +566,12 @@ protected override void OnKeyDown(Avalonia.Input.KeyEventArgs e)
 
 
 
-private bool _abonoAbierto;
 
-private async void AbrirAbonoCredito()
+
+// Aviso de tope de efectivo en la barra: abre el retiro.
+private void RetiroEfectivo_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
 {
-    if (_abonoAbierto)
-        return;
-
-    _abonoAbierto = true;
-
-    try
-    {
-        await new NovaCoreESDM.Views.Abonos.AbonoCreditoWindow().ShowDialog(this);
-    }
-    finally
-    {
-        _abonoAbierto = false;
-    }
+    if (DataContext is MainViewModel vm && vm.NavegarCommand.CanExecute("RetiroEfectivo"))
+        vm.NavegarCommand.Execute("RetiroEfectivo");
 }
-
-
-private void AbonoCredito_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
-    AbrirAbonoCredito();
-
-
-private bool _retiroAbierto;
-
-private async void AbrirRetiroEfectivo()
-{
-    if (_retiroAbierto)
-        return;
-
-    _retiroAbierto = true;
-
-    try
-    {
-        await new NovaCoreESDM.Views.Retiros.RetiroEfectivoWindow().ShowDialog(this);
-    }
-    finally
-    {
-        _retiroAbierto = false;
-        NovaCoreESDM.Services.Retiros.AlertaEfectivo.RevisarAhora();
-    }
-}
-
-
-private void RetiroEfectivo_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
-    AbrirRetiroEfectivo();
 }

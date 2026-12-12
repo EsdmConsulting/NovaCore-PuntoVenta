@@ -3,6 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="using:NovaCoreESDM.ViewModels.Transferencias"
     xmlns:models="using:NovaCoreESDM.Models.Transferencias"
+    xmlns:controls="using:NovaCoreESDM.Controls"
     x:Class="NovaCoreESDM.Views.Transferencias.TransferenciasView"
     x:DataType="vm:TransferenciasViewModel"
     x:Name="Root"
@@ -161,8 +162,8 @@
                                 <TextBlock Text="Autoriza un supervisor, gerente o administrador con su usuario y contraseña."
                                            FontSize="12" Foreground="#334155" TextWrapping="Wrap"/>
                             </Border>
-                            <TextBlock Classes="etiqueta" Text="USUARIO DEL SUPERVISOR"/>
-                            <TextBox Classes="campo" Text="{Binding SupervisorUsuario}"/>
+                            <TextBlock Classes="etiqueta" Text="SUPERVISOR QUE AUTORIZA"/>
+                            <controls:SelectorSupervisor Usuario="{Binding SupervisorUsuario}" Siguiente="{Binding #PasswordTextBox}"/>
                             <TextBlock Classes="etiqueta" Text="CONTRASEÑA"/>
                             <TextBox x:Name="PasswordTextBox" Classes="campo" PasswordChar="●" Text="{Binding SupervisorPassword}"/>
                             <Button Classes="principal" Margin="0,6,0,0" Command="{Binding EnviarCommand}" IsEnabled="{Binding !EstaCargando}">
@@ -330,10 +331,10 @@
                             <StackPanel Spacing="8" IsVisible="{Binding DiaAbierto}">
                                 <TextBlock Text="Al cerrar se sellan las transferencias enviadas hoy desde esta bodega y se imprime el reporte consolidado (por folio y por producto)."
                                            FontSize="12" Foreground="#475569" TextWrapping="Wrap"/>
-                                <TextBlock Classes="etiqueta" Text="USUARIO DEL SUPERVISOR"/>
-                                <TextBox Classes="campo" Text="{Binding SupervisorUsuario}"/>
+                                <TextBlock Classes="etiqueta" Text="SUPERVISOR QUE AUTORIZA"/>
+                                <controls:SelectorSupervisor Usuario="{Binding SupervisorUsuario}" Siguiente="{Binding #PasswordCierreTextBox}"/>
                                 <TextBlock Classes="etiqueta" Text="CONTRASEÑA"/>
-                                <TextBox Classes="campo" PasswordChar="●" Text="{Binding SupervisorPassword}"/>
+                                <TextBox x:Name="PasswordCierreTextBox" Classes="campo" PasswordChar="●" Text="{Binding SupervisorPassword}"/>
                                 <Button Classes="principal" Background="#B45309" Command="{Binding CerrarDiaCommand}">
                                     <TextBlock Text="Cerrar día de transferencias" VerticalAlignment="Center"/>
                                 </Button>

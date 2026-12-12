@@ -21,6 +21,10 @@
              xmlns:cobroTicketsViewModels="using:NovaCoreESDM.ViewModels.CobroTickets"
              xmlns:surtidoViews="using:NovaCoreESDM.Views.Surtido"
              xmlns:transferenciasViews="using:NovaCoreESDM.Views.Transferencias"
+             xmlns:abonosViews="using:NovaCoreESDM.Views.Abonos"
+             xmlns:abonosViewModels="using:NovaCoreESDM.ViewModels.Abonos"
+             xmlns:retirosViews="using:NovaCoreESDM.Views.Retiros"
+             xmlns:retirosViewModels="using:NovaCoreESDM.ViewModels.Retiros"
              xmlns:transferenciasViewModels="using:NovaCoreESDM.ViewModels.Transferencias"
              xmlns:surtidoViewModels="using:NovaCoreESDM.ViewModels.Surtido"
              xmlns:devolucionesViewModels="using:NovaCoreESDM.ViewModels.Devoluciones"
@@ -85,6 +89,14 @@
 
         <DataTemplate DataType="transferenciasViewModels:TransferenciasViewModel">
             <transferenciasViews:TransferenciasView/>
+        </DataTemplate>
+
+        <DataTemplate DataType="abonosViewModels:AbonoCreditoViewModel">
+            <abonosViews:AbonoCreditoView/>
+        </DataTemplate>
+
+        <DataTemplate DataType="retirosViewModels:RetiroEfectivoViewModel">
+            <retirosViews:RetiroEfectivoView/>
         </DataTemplate>
 
         <!-- REIMPRESIÓN DE TICKETS -->

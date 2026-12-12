@@ -1,19 +1,13 @@
-<Window xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:NovaCoreESDM.ViewModels.Retiros"
         xmlns:models="using:NovaCoreESDM.Models.Retiros"
-        x:Class="NovaCoreESDM.Views.Retiros.RetiroEfectivoWindow"
+        xmlns:controls="using:NovaCoreESDM.Controls"
+        x:Class="NovaCoreESDM.Views.Retiros.RetiroEfectivoView"
         x:DataType="vm:RetiroEfectivoViewModel"
-        Title="Retiro de efectivo"
-        Icon="/Assets/Brand/esdm-app-icon.ico"
-        Width="820"
-        SizeToContent="Height"
-        WindowStartupLocation="CenterOwner"
-        CanResize="False"
-        ShowInTaskbar="False"
         Background="#F4F6F8">
 
-    <Window.Styles>
+    <UserControl.Styles>
         <Style Selector="TextBlock.etiqueta">
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="FontWeight" Value="Bold"/>
@@ -70,12 +64,11 @@
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Focusable" Value="False"/>
         </Style>
-    </Window.Styles>
+        </UserControl.Styles>
 
-    <Grid RowDefinitions="Auto,Auto,Auto">
-
+    <Grid Margin="24,16" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="14">
         <!-- Encabezado -->
-        <Border Background="White" BorderBrush="#EAEEF2" BorderThickness="0,0,0,1" Padding="22,16">
+        <Border Background="White" BorderBrush="#EAEEF2" BorderThickness="1" CornerRadius="18" Padding="22,16">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
                 <Border Width="46" Height="46" CornerRadius="14" Background="#B91C1C" VerticalAlignment="Center">
                     <PathIcon Width="22" Height="22" Foreground="White"
@@ -93,7 +86,7 @@
         </Border>
 
         <!-- Captura -->
-        <Grid Grid.Row="1" Margin="22,16" ColumnDefinitions="*,*" ColumnSpacing="18" IsVisible="{Binding SinResultado}">
+        <Grid Grid.Row="1" Margin="0,4" ColumnDefinitions="*,*" ColumnSpacing="18" IsVisible="{Binding SinResultado}">
             <StackPanel Spacing="10">
                 <TextBlock Classes="etiqueta" Text="MONTO A RETIRAR"/>
                 <TextBox x:Name="MontoTextBox" Text="{Binding TextoMonto}" Height="58" FontSize="28" FontWeight="Bold"
@@ -131,8 +124,8 @@
                     <TextBlock Text="Autoriza un supervisor, gerente o administrador con su usuario y contraseña. No se cierra la sesión del cajero."
                                FontSize="12" Foreground="#9F1239" TextWrapping="Wrap"/>
                 </Border>
-                <TextBlock Classes="etiqueta" Text="USUARIO DEL SUPERVISOR"/>
-                <TextBox x:Name="UsuarioTextBox" Classes="campo" Text="{Binding SupervisorUsuario}"/>
+                <TextBlock Classes="etiqueta" Text="SUPERVISOR QUE AUTORIZA"/>
+                <controls:SelectorSupervisor Usuario="{Binding SupervisorUsuario}" Siguiente="{Binding #PasswordTextBox}"/>
                 <TextBlock Classes="etiqueta" Text="CONTRASEÑA"/>
                 <TextBox x:Name="PasswordTextBox" Classes="campo" PasswordChar="●" Text="{Binding SupervisorPassword}"/>
 
@@ -149,7 +142,7 @@
         </Grid>
 
         <!-- Resultado -->
-        <StackPanel Grid.Row="1" Margin="22,18" Spacing="12" IsVisible="{Binding HayResultado}">
+        <StackPanel Grid.Row="1" Margin="0,4" Spacing="12" MaxWidth="760" HorizontalAlignment="Left" IsVisible="{Binding HayResultado}">
             <Border Background="#EAF7EF" BorderBrush="#BBE5C9" BorderThickness="1" CornerRadius="14" Padding="18">
                 <StackPanel Spacing="6">
                     <TextBlock Text="{Binding Resultado.TextoFolio, FallbackValue=''}" FontSize="28" FontWeight="Black" Foreground="#0B6B33"/>
@@ -160,24 +153,22 @@
             <Grid ColumnDefinitions="*,2*" ColumnSpacing="10">
                 <Button Classes="chico" Content="Reimprimir vales" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                         Command="{Binding ReimprimirCommand}"/>
-                <Button Grid.Column="1" Classes="principal" Background="#0B6B3A" Click="Cerrar_Click">
+                <Button Grid.Column="1" Classes="principal" Background="#0B6B3A" Command="{Binding SeguirVendiendoCommand}">
                     <TextBlock Text="Seguir vendiendo (Enter)" VerticalAlignment="Center"/>
                 </Button>
             </Grid>
         </StackPanel>
 
-        <!-- Pie -->
-        <Border Grid.Row="2" Background="White" BorderBrush="#EAEEF2" BorderThickness="0,1,0,0" Padding="20,10">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
-                <Border Classes="tecla"><TextBlock Text="F3"/></Border>
-                <TextBlock Text="Contar billetes" FontSize="12" Foreground="#64748B" VerticalAlignment="Center"/>
-                <Border Classes="tecla" Margin="8,0,0,0"><TextBlock Text="Tab"/></Border>
-                <TextBlock Text="Siguiente campo" FontSize="12" Foreground="#64748B" VerticalAlignment="Center"/>
-                <Border Classes="tecla" Margin="8,0,0,0"><TextBlock Text="F10"/></Border>
-                <TextBlock Text="Autorizar" FontSize="12" Foreground="#64748B" VerticalAlignment="Center"/>
-                <Border Classes="tecla" Margin="8,0,0,0"><TextBlock Text="Esc"/></Border>
-                <TextBlock Text="Cerrar" FontSize="12" Foreground="#64748B" VerticalAlignment="Center"/>
-            </StackPanel>
-        </Border>
+
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
+            <Border Classes="tecla"><TextBlock Text="F3"/></Border>
+            <TextBlock Text="Contar billetes" FontSize="12" Foreground="#64748B" VerticalAlignment="Center"/>
+            <Border Classes="tecla" Margin="8,0,0,0"><TextBlock Text="Tab"/></Border>
+            <TextBlock Text="Siguiente campo" FontSize="12" Foreground="#64748B" VerticalAlignment="Center"/>
+            <Border Classes="tecla" Margin="8,0,0,0"><TextBlock Text="F10"/></Border>
+            <TextBlock Text="Autorizar" FontSize="12" Foreground="#64748B" VerticalAlignment="Center"/>
+            <Border Classes="tecla" Margin="8,0,0,0"><TextBlock Text="Esc"/></Border>
+            <TextBlock Text="Volver a vender" FontSize="12" Foreground="#64748B" VerticalAlignment="Center"/>
+        </StackPanel>
     </Grid>
-</Window>
+</UserControl>

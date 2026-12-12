@@ -12,6 +12,8 @@ using NovaCoreESDM.ViewModels.Cancelaciones;
 using NovaCoreESDM.ViewModels.CobroTickets;
 using NovaCoreESDM.ViewModels.Surtido;
 using NovaCoreESDM.ViewModels.Transferencias;
+using NovaCoreESDM.ViewModels.Abonos;
+using NovaCoreESDM.ViewModels.Retiros;
 using NovaCoreESDM.ViewModels.Configuracion;
 using NovaCoreESDM.ViewModels.Cortes;
 using NovaCoreESDM.ViewModels.Credito;
@@ -48,6 +50,10 @@ public partial class MainViewModel : ViewModelBase
     public ChecadorAndenViewModel ChecadorAndenModulo { get; } = new();
 
     public TransferenciasViewModel TransferenciasModulo { get; } = new();
+
+    public AbonoCreditoViewModel AbonoCreditoModulo { get; } = new();
+
+    public RetiroEfectivoViewModel RetiroEfectivoModulo { get; } = new();
 
     public ReimpresionViewModel ReimpresionModulo { get; }
 
@@ -127,6 +133,14 @@ public partial class MainViewModel : ViewModelBase
 
                 OnPropertyChanged(
                     nameof(EsTransferencias)
+                );
+
+                OnPropertyChanged(
+                    nameof(EsAbonoCredito)
+                );
+
+                OnPropertyChanged(
+                    nameof(EsRetiroEfectivo)
                 );
 
                 OnPropertyChanged(
@@ -298,6 +312,14 @@ public partial class MainViewModel : ViewModelBase
         VistaActual is TransferenciasViewModel;
 
 
+    public bool EsAbonoCredito =>
+        VistaActual is AbonoCreditoViewModel;
+
+
+    public bool EsRetiroEfectivo =>
+        VistaActual is RetiroEfectivoViewModel;
+
+
     /// <summary>La gaveta pasó el tope de efectivo de la caja (solo aviso).</summary>
     public bool HayAlertaEfectivo => NovaCoreESDM.Services.Retiros.AlertaEfectivo.Activa;
 
@@ -330,6 +352,12 @@ public partial class MainViewModel : ViewModelBase
                 OnPropertyChanged(nameof(TextoAlertaEfectivo));
             });
         NovaCoreESDM.Services.Retiros.AlertaEfectivo.Iniciar();
+
+        RetiroEfectivoModulo.VolverAVender = () =>
+        {
+            NovaCoreESDM.Services.Retiros.AlertaEfectivo.RevisarAhora();
+            NavegarCommand.Execute("NuevaVenta");
+        };
 
         InicioModulo =
             new InicioViewModel();
@@ -639,6 +667,38 @@ public partial class MainViewModel : ViewModelBase
                     "Tickets que otras cajas de la sucursal enviaron a esta caja para cobrar";
 
                 await CobroTicketsModulo.IniciarAsync();
+
+                break;
+
+
+            case "AbonoCredito":
+
+                VistaActual =
+                    AbonoCreditoModulo;
+
+                TituloPagina =
+                    "Abono a crédito";
+
+                SubtituloPagina =
+                    "Recibe abonos de clientes con adeudo y emite su comprobante (F7)";
+
+                await AbonoCreditoModulo.IniciarAsync();
+
+                break;
+
+
+            case "RetiroEfectivo":
+
+                VistaActual =
+                    RetiroEfectivoModulo;
+
+                TituloPagina =
+                    "Retiro de efectivo";
+
+                SubtituloPagina =
+                    "Retiro parcial autorizado por supervisor; la venta en curso no se pierde (F4)";
+
+                await RetiroEfectivoModulo.IniciarAsync();
 
                 break;
 

@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NovaCoreESDM.ViewModels"
+             x:Class="NovaCoreESDM.Controls.SelectorSupervisor"
+             x:Name="Raiz">
+    <StackPanel Spacing="4">
+        <AutoCompleteBox x:Name="Caja"
+                         MinimumPrefixLength="1"
+                         MinimumPopulateDelay="0"
+                         MaxDropDownHeight="260"
+                         FilterMode="Custom"
+                         Height="42"
+                         FontSize="14"
+                         CornerRadius="10"
+                         Watermark="Escribe el nombre o usuario del supervisor">
+            <AutoCompleteBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:UsuarioCatalogoItem">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="2,4">
+                        <Border Width="32" Height="32" CornerRadius="16" Background="{Binding ColorAvatar}">
+                            <TextBlock Text="{Binding Iniciales}" Foreground="White" FontWeight="Bold" FontSize="12"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Nombre}" FontWeight="SemiBold" FontSize="13"/>
+                            <TextBlock FontSize="11" Foreground="#64748B">
+                                <Run Text="{Binding Usuario}"/>
+                                <Run Text=" · "/>
+                                <Run Text="{Binding Rol}"/>
+                            </TextBlock>
+                        </StackPanel>
+                    </Grid>
+                </DataTemplate>
+            </AutoCompleteBox.ItemTemplate>
+        </AutoCompleteBox>
+        <TextBlock x:Name="NombreTextBlock" FontSize="11" Foreground="#0B6B33" IsVisible="False"/>
+    </StackPanel>
+</UserControl>

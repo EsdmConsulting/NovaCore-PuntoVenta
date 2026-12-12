@@ -227,7 +227,9 @@
 
                         <!-- RETIRO DE EFECTIVO (F4) -->
                         <Button Classes="menuItem"
-                                Click="RetiroEfectivo_Click"
+                                Classes.active="{Binding EsRetiroEfectivo}"
+                                Command="{Binding NavegarCommand}"
+                                CommandParameter="RetiroEfectivo"
                                 ToolTip.Tip="Retiro parcial de efectivo autorizado por supervisor (F4)">
                             <Grid ColumnDefinitions="Auto,*">
                                 <Border Classes="iconoMenu">
@@ -242,7 +244,9 @@
 
                         <!-- ABONO A CRÉDITO (F7) -->
                         <Button Classes="menuItem"
-                                Click="AbonoCredito_Click"
+                                Classes.active="{Binding EsAbonoCredito}"
+                                Command="{Binding NavegarCommand}"
+                                CommandParameter="AbonoCredito"
                                 ToolTip.Tip="Recibir abono de un cliente con crédito (F7)">
                             <Grid ColumnDefinitions="Auto,*">
                                 <Border Classes="iconoMenu">

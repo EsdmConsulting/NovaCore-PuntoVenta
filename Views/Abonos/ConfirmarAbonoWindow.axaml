@@ -1,0 +1,61 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="NovaCoreESDM.Views.Abonos.ConfirmarAbonoWindow"
+        Title="Confirmar abono"
+        Icon="/Assets/Brand/esdm-app-icon.ico"
+        Width="520"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        ShowInTaskbar="False"
+        Background="#F4F6F8">
+    <StackPanel>
+        <Border Background="White" BorderBrush="#EAEEF2" BorderThickness="0,0,0,1" Padding="24,20">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <Border Width="48" Height="48" CornerRadius="14" Background="#0B6B3A" VerticalAlignment="Center">
+                    <TextBlock Text="?" Foreground="White" FontSize="26" FontWeight="Black" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                    <TextBlock Text="¿ESTÁS SEGURO?" Foreground="#0B6B3A" FontSize="11" FontWeight="Bold" LetterSpacing="1.2"/>
+                    <TextBlock x:Name="TituloTextBlock" Foreground="#0F172A" FontSize="18" FontWeight="Bold" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <StackPanel Margin="24,16" Spacing="10">
+            <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="14" Padding="16,12">
+                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
+                    <TextBlock Text="Cliente" Foreground="#64748B" FontSize="13"/>
+                    <TextBlock Grid.Column="1" x:Name="ClienteTextBlock" Foreground="#0F172A" FontSize="13" FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis" MaxWidth="300" HorizontalAlignment="Right"/>
+                    <TextBlock Grid.Row="1" Text="Forma de pago" Foreground="#64748B" FontSize="13"/>
+                    <TextBlock Grid.Row="1" Grid.Column="1" x:Name="FormaTextBlock" Foreground="#0F172A" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                    <TextBlock Grid.Row="2" Text="Saldo anterior" Foreground="#64748B" FontSize="13"/>
+                    <TextBlock Grid.Row="2" Grid.Column="1" x:Name="AnteriorTextBlock" Foreground="#0F172A" FontSize="13" HorizontalAlignment="Right"/>
+                    <TextBlock Grid.Row="3" Text="Abono" Foreground="#0B6B3A" FontSize="16" FontWeight="Bold"/>
+                    <TextBlock Grid.Row="3" Grid.Column="1" x:Name="MontoTextBlock" Foreground="#0B6B3A" FontSize="22" FontWeight="Black" HorizontalAlignment="Right"/>
+                    <TextBlock Grid.Row="4" Text="Nuevo saldo" Foreground="#0F172A" FontSize="14" FontWeight="Bold"/>
+                    <TextBlock Grid.Row="4" Grid.Column="1" x:Name="NuevoTextBlock" Foreground="#0F172A" FontSize="14" FontWeight="Bold" HorizontalAlignment="Right"/>
+                </Grid>
+            </Border>
+
+            <TextBlock Text="Se aplicará a:" Foreground="#64748B" FontSize="12" FontWeight="Bold"/>
+            <TextBlock x:Name="NotasTextBlock" Foreground="#334155" FontSize="13" TextWrapping="Wrap"/>
+
+            <Border x:Name="AvisoBorder" Background="#FFF7E6" BorderBrush="#FCD9A0" BorderThickness="1" CornerRadius="10" Padding="12,8" IsVisible="False">
+                <TextBlock x:Name="AvisoTextBlock" Foreground="#9A3412" FontSize="12" TextWrapping="Wrap"/>
+            </Border>
+
+            <TextBlock Text="Una vez confirmado, el cajero ya no puede cancelarlo (solo el Área de Crédito)." Foreground="#94A3B8" FontSize="11" TextWrapping="Wrap"/>
+
+            <Grid ColumnDefinitions="*,2*" ColumnSpacing="10" Margin="0,4,0,4">
+                <Button Content="Revisar (Esc)" IsCancel="True" Height="50" CornerRadius="14" FontSize="15" FontWeight="SemiBold"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                        Click="No_Click"/>
+                <Button Grid.Column="1" x:Name="SiButton" IsDefault="True" Height="50" CornerRadius="14" Background="#0B6B3A" Foreground="White"
+                        FontSize="15" FontWeight="Bold" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                        Click="Si_Click" Content="Sí, abonar e imprimir (Enter)"/>
+            </Grid>
+        </StackPanel>
+    </StackPanel>
+</Window>
