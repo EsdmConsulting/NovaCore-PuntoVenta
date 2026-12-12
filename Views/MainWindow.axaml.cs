@@ -518,6 +518,15 @@ protected override void OnKeyDown(Avalonia.Input.KeyEventArgs e)
         return; 
     }
 
+    // F7: abono a crédito (modal, desde cualquier pantalla).
+    if (e.Key == Avalonia.Input.Key.F7 &&
+        e.KeyModifiers == Avalonia.Input.KeyModifiers.None)
+    {
+        e.Handled = true;
+        AbrirAbonoCredito();
+        return;
+    }
+
     // F8: reimpresión (pide la autorización de administrador como el menú).
     if (e.Key == Avalonia.Input.Key.F8 &&
         e.KeyModifiers == Avalonia.Input.KeyModifiers.None &&
@@ -533,4 +542,28 @@ protected override void OnKeyDown(Avalonia.Input.KeyEventArgs e)
 }
 
 
+
+
+private bool _abonoAbierto;
+
+private async void AbrirAbonoCredito()
+{
+    if (_abonoAbierto)
+        return;
+
+    _abonoAbierto = true;
+
+    try
+    {
+        await new NovaCoreESDM.Views.Abonos.AbonoCreditoWindow().ShowDialog(this);
+    }
+    finally
+    {
+        _abonoAbierto = false;
+    }
+}
+
+
+private void AbonoCredito_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
+    AbrirAbonoCredito();
 }

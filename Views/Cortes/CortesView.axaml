@@ -911,6 +911,9 @@
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
                             <TextBlock Classes="miniEtiqueta" Text="Abonos de crédito · transferencia"/>
                             <TextBlock Classes="miniValor" Text="{Binding AbonosCreditoTransferenciaTexto}"/>
+                            <TextBlock Text="{Binding AbonosPorValidarTexto}"
+                                       IsVisible="{Binding HayAbonosPorValidar}"
+                                       Foreground="#9A3412" FontSize="11" TextWrapping="Wrap"/>
                         </StackPanel>
                     </Grid>
 

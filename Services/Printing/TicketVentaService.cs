@@ -296,6 +296,168 @@ public class TicketVentaService
 
 
     // =========================================================
+    // COMPROBANTE DE ABONO A CRÉDITO (original cliente + copia caja)
+    // =========================================================
+
+    /// <summary>Imprime los 2 tantos en un solo trabajo (cada uno con su corte).</summary>
+    public async Task<bool> ImprimirAbonoAsync(NovaCoreESDM.Models.Abonos.AbonoRegistrado a, bool esReimpresion = false)
+    {
+        var bytes = new List<byte>();
+        bytes.AddRange(ConstruirAbono(a, "ORIGINAL - CLIENTE", esReimpresion));
+        bytes.AddRange(ConstruirAbono(a, "COPIA - CAJA / CREDITO", esReimpresion));
+
+        return await _printerService.ImprimirAsync(bytes.ToArray(), $"Abono {a.TextoFolio}");
+    }
+
+
+    public byte[] ConstruirAbono(NovaCoreESDM.Models.Abonos.AbonoRegistrado a, string tanto, bool esReimpresion = false)
+    {
+        var formato = _formatoService.Obtener();
+        var ancho = formato.AnchoCaracteres;
+        var bytes = new List<byte>();
+
+        bytes.AddRange(new byte[] { 0x1B, 0x40 });
+
+        if (esReimpresion)
+            LeyendaCopia(bytes);
+
+        Centrar(bytes);
+        Negrita(bytes, true);
+        foreach (var linea in formato.Encabezado)
+            AgregarTexto(bytes, linea + "\n");
+        Negrita(bytes, false);
+
+        AgregarTexto(bytes, "\n");
+        bytes.AddRange(new byte[] { 0x1D, 0x21, 0x11 });
+        Negrita(bytes, true);
+        AgregarTexto(bytes, a.EsPendienteValidacion ? "RECIBO PROVISIONAL\n" : "ABONO A CREDITO\n");
+        AgregarTexto(bytes, a.TextoFolio + "\n");
+        Negrita(bytes, false);
+        bytes.AddRange(new byte[] { 0x1D, 0x21, 0x00 });
+        AgregarTexto(bytes, tanto + "\n");
+
+        if (a.EsPendienteValidacion)
+        {
+            Negrita(bytes, true);
+            AgregarTexto(bytes, "PENDIENTE DE VALIDACION BANCARIA\n");
+            Negrita(bytes, false);
+            AgregarTexto(bytes, "El saldo se actualiza cuando Credito\nconfirme el deposito.\n");
+        }
+
+        Izquierda(bytes);
+        SeparadorDoble(bytes, ancho);
+
+        var fecha = DateTime.TryParse(a.Fecha, CultureInfo.InvariantCulture, DateTimeStyles.None, out var f) ? f : DateTime.Now;
+        AgregarTexto(bytes, AlinearDosColumnas("Fecha:", fecha.ToString("dd/MM/yyyy HH:mm:ss"), ancho));
+        AgregarTexto(bytes, AlinearDosColumnas("Caja:", a.Caja ?? string.Empty, ancho));
+        if (!string.IsNullOrWhiteSpace(a.Cajero))
+            AgregarTexto(bytes, AlinearDosColumnas("Cajero:", a.Cajero, ancho));
+        Separador(bytes, ancho);
+
+        Negrita(bytes, true);
+        AgregarTexto(bytes, (a.Cliente?.Nombre ?? string.Empty) + "\n");
+        Negrita(bytes, false);
+        if (!string.IsNullOrWhiteSpace(a.Cliente?.Rfc))
+            AgregarTexto(bytes, $"RFC: {a.Cliente!.Rfc}\n");
+        SeparadorDoble(bytes, ancho);
+
+        AgregarTexto(bytes, AlinearDosColumnas("Saldo anterior:", $"${a.SaldoAnterior:N2}", ancho));
+        Negrita(bytes, true);
+        AgregarTexto(bytes, AlinearDosColumnas("ABONO:", $"${a.Monto:N2}", ancho));
+        Negrita(bytes, false);
+        AgregarTexto(bytes, AlinearDosColumnas("Forma de pago:", a.FormaPagoTexto ?? a.FormaPagoSat ?? string.Empty, ancho));
+        if (!string.IsNullOrWhiteSpace(a.Referencia))
+            AgregarTexto(bytes, AlinearDosColumnas("Referencia:", a.Referencia, ancho));
+
+        Separador(bytes, ancho);
+        Negrita(bytes, true);
+        if (a.EsPendienteValidacion)
+        {
+            AgregarTexto(bytes, AlinearDosColumnas("SALDO ACTUAL:", $"${a.SaldoNuevo:N2}", ancho));
+            Negrita(bytes, false);
+            if (a.SaldoPrevisto is { } previsto)
+                AgregarTexto(bytes, AlinearDosColumnas("Al validarse quedara:", $"${previsto:N2}", ancho));
+        }
+        else
+        {
+            AgregarTexto(bytes, AlinearDosColumnas("NUEVO SALDO:", $"${a.SaldoNuevo:N2}", ancho));
+            Negrita(bytes, false);
+        }
+        if (a.DisponibleNuevo is { } disponible)
+            AgregarTexto(bytes, AlinearDosColumnas("Credito disponible:", $"${disponible:N2}", ancho));
+        if (a.CreditoLiberado)
+            AgregarTexto(bytes, "Linea de credito liberada.\n");
+
+        if (a.Documentos.Count > 0)
+        {
+            SeparadorDoble(bytes, ancho);
+            AgregarTexto(bytes, a.EsPendienteValidacion ? "Se aplicara a:\n" : "Notas / facturas abonadas:\n");
+            Separador(bytes, ancho);
+
+            foreach (var d in a.Documentos)
+            {
+                AgregarTexto(bytes, AlinearDosColumnas(d.Folio, $"${d.MontoAplicado:N2}", ancho));
+                AgregarTexto(bytes, AlinearDosColumnas(
+                    d.Liquidado ? "  LIQUIDADO" : "  Saldo parcial",
+                    d.Liquidado ? "$0.00" : $"${d.SaldoRestante:N2}",
+                    ancho));
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(a.Observaciones))
+        {
+            Separador(bytes, ancho);
+            AgregarTexto(bytes, $"Obs: {a.Observaciones}\n");
+        }
+
+        // Complemento de pago timbrado: UUID y QR del SAT.
+        if (a.Rep is { Timbrado: true } rep)
+        {
+            SeparadorDoble(bytes, ancho);
+            Negrita(bytes, true);
+            AgregarTexto(bytes, "COMPLEMENTO DE PAGO CFDI 4.0\n");
+            Negrita(bytes, false);
+            if (!string.IsNullOrWhiteSpace(rep.SerieFolio))
+                AgregarTexto(bytes, $"Folio: {rep.SerieFolio}\n");
+            AgregarTexto(bytes, $"UUID:\n{rep.Uuid}\n");
+
+            if (!string.IsNullOrWhiteSpace(rep.UrlVerificacion))
+            {
+                Centrar(bytes);
+                AgregarQr(bytes, rep.UrlVerificacion);
+                Izquierda(bytes);
+            }
+        }
+        else if (a.Rep is { NoAplica: false })
+        {
+            Separador(bytes, ancho);
+            AgregarTexto(bytes, "Complemento de pago (REP) en tramite.\n");
+        }
+
+        // Código de barras de auditoría.
+        Centrar(bytes);
+        var codigo = System.Text.Encoding.ASCII.GetBytes("{B" + a.TextoFolio);
+        AgregarTexto(bytes, "\n");
+        bytes.AddRange(new byte[] { 0x1D, 0x68, 60 });
+        bytes.AddRange(new byte[] { 0x1D, 0x77, 2 });
+        bytes.AddRange(new byte[] { 0x1D, 0x48, 2 });
+        bytes.AddRange(new byte[] { 0x1D, 0x6B, 73, (byte)codigo.Length });
+        bytes.AddRange(codigo);
+
+        AgregarTexto(bytes, "\n\n\n_____________________________\n");
+        AgregarTexto(bytes, tanto.StartsWith("ORIGINAL") ? "Firma de quien recibe (caja)\n" : "Firma de conformidad del cliente\n");
+        AgregarTexto(bytes, "\nEste comprobante no es una factura.\n");
+
+        AgregarTexto(bytes, new string('\n', Math.Max(0, formato.LineasEnBlancoAlFinal)));
+
+        if (formato.CortarPapel)
+            bytes.AddRange(new byte[] { 0x1D, 0x56, 0x01 });
+
+        return bytes.ToArray();
+    }
+
+
+    // =========================================================
     // LEYENDA GIGANTE DE COPIA (toda reimpresión)
     // =========================================================
 

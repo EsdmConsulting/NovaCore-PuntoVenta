@@ -563,6 +563,30 @@ public partial class CortesViewModel
         AbonosCreditoTransferencia.ToString("C2");
 
 
+    // Abonos por transferencia/cheque que Crédito todavía no valida: solo informativo.
+    private NovaCoreESDM.Models.Abonos.PendientesValidacion? _abonosPorValidar;
+
+    public NovaCoreESDM.Models.Abonos.PendientesValidacion? AbonosPorValidar
+    {
+        get => _abonosPorValidar;
+        set
+        {
+            if (SetProperty(ref _abonosPorValidar, value))
+            {
+                OnPropertyChanged(nameof(HayAbonosPorValidar));
+                OnPropertyChanged(nameof(AbonosPorValidarTexto));
+            }
+        }
+    }
+
+    public bool HayAbonosPorValidar => AbonosPorValidar is { Cantidad: > 0 };
+
+    public string AbonosPorValidarTexto =>
+        AbonosPorValidar is { Cantidad: > 0 } p
+            ? $"{p.Cantidad} abono(s) por transferencia/cheque por ${p.Total:N2} esperan validación de Crédito (no cuentan en el efectivo)."
+            : string.Empty;
+
+
     // ============================================================
     // HISTORIAL
     // ============================================================
@@ -811,6 +835,9 @@ public partial class CortesViewModel
             AbonosCreditoTransferencia =
                 resumen.AbonosCredito?.Transferencias ??
                 0m;
+
+            AbonosPorValidar =
+                resumen.AbonosCredito?.PendientesValidacion;
 
 
             // ====================================================

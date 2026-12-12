@@ -147,6 +147,10 @@ public class ResumenTurnoAbonosCredito
 
     [JsonPropertyName("transferencias")]
     public decimal Transferencias { get; set; }
+
+    /// <summary>Abonos por transferencia/cheque esperando validación de Crédito (informativo, no suma al efectivo).</summary>
+    [JsonPropertyName("pendientes_validacion")]
+    public NovaCoreESDM.Models.Abonos.PendientesValidacion? PendientesValidacion { get; set; }
 }
 
 
