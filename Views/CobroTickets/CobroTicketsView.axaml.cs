@@ -144,4 +144,13 @@ public partial class CobroTicketsView : UserControl
 
         return aceptado ? ventana.Motivo : null;
     }
+
+
+    private async void FacturasPendientes_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (TopLevel.GetTopLevel(this) is not Window owner)
+            return;
+
+        await new NovaCoreESDM.Views.Facturacion.FacturasPendientesWindow().ShowDialog(owner);
+    }
 }

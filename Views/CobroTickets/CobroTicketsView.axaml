@@ -122,6 +122,11 @@
                             HorizontalAlignment="Right"
                             Spacing="4">
                     <Button Classes="actualizar"
+                            Click="FacturasPendientes_Click"
+                            ToolTip.Tip="Ventas cobradas cuya factura no se pudo timbrar: reintentar">
+                        <TextBlock Text="Facturas pendientes" VerticalAlignment="Center"/>
+                    </Button>
+                    <Button Classes="actualizar"
                             Command="{Binding CargarCommand}"
                             IsEnabled="{Binding !EstaCargando}"
                             ToolTip.Tip="Volver a consultar (F5). También se actualiza sola.">

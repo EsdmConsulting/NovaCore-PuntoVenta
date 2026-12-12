@@ -58,6 +58,7 @@ public sealed class FlujoCobro
         _viewModel.SolicitarEntregaTicket += EntregaTicketAsync;
         _viewModel.SolicitarTelefonoWhatsApp += TelefonoWhatsAppAsync;
         _viewModel.SolicitarConfirmacionVentaFinalizada += ConfirmacionVentaFinalizadaAsync;
+        _viewModel.SolicitarFactura += FacturaAsync;
     }
 
 
@@ -69,6 +70,25 @@ public sealed class FlujoCobro
         _viewModel.SolicitarEntregaTicket -= EntregaTicketAsync;
         _viewModel.SolicitarTelefonoWhatsApp -= TelefonoWhatsAppAsync;
         _viewModel.SolicitarConfirmacionVentaFinalizada -= ConfirmacionVentaFinalizadaAsync;
+        _viewModel.SolicitarFactura -= FacturaAsync;
+    }
+
+
+    /// <summary>Venta con factura: ventana de timbrado (la venta ya está cobrada).</summary>
+    public async Task<NovaCoreESDM.Models.Facturacion.ResultadoFactura?> FacturaAsync(
+        int idVenta,
+        string folioTicket,
+        decimal total)
+    {
+        var owner = _owner();
+
+        if (owner is null)
+            return null;
+
+        var ventana = new NovaCoreESDM.Views.Facturacion.FacturarVentaWindow(idVenta, folioTicket, total);
+        await ventana.ShowDialog<bool>(owner);
+
+        return ventana.Resultado;
     }
 
 

@@ -309,6 +309,10 @@ public class CancelacionDetalleData
     /// <summary>Datos del envío si la venta vino de otra caja (para la orden de surtido).</summary>
     [JsonPropertyName("envio")]
     public NovaCoreESDM.Models.CobroTickets.EnvioVenta? Envio { get; set; }
+
+    /// <summary>Factura timbrada desde la caja (para reimprimir con UUID y QR del SAT).</summary>
+    [JsonPropertyName("factura")]
+    public NovaCoreESDM.Models.Facturacion.FacturaDeVenta? Factura { get; set; }
 }
 
 

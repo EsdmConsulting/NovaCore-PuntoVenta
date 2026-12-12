@@ -201,6 +201,41 @@ public partial class DetalleVenta : ObservableObject
     // catálogo no cambia. Producto.FactorConversion es el del renglón.
     // =========================================================
 
+    // =========================================================
+    // PRECIO POR VOLUMEN (fase 3): «MAYOREO desde 3» y cuánto falta
+    // para el siguiente nivel. Lo decide el servidor.
+    // =========================================================
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TieneEscalaAplicada), nameof(TextoEscala), nameof(TieneSiguienteEscala), nameof(TextoSiguienteEscala))]
+    private NovaCoreESDM.Models.Ventas.EscalaPrecioLinea? _escala;
+
+    public bool TieneEscalaAplicada => !string.IsNullOrWhiteSpace(Escala?.TipoAplicado);
+
+    public string TextoEscala =>
+        TieneEscalaAplicada
+            ? $"{Escala!.TipoAplicado} desde {NovaCoreESDM.Models.Ventas.SiguienteEscalaPrecio.Numero(Escala.Desde ?? 0m)}"
+            : string.Empty;
+
+    public bool TieneSiguienteEscala => Escala?.Siguiente is { Desde: > 0 } && !EsPromocion;
+
+    /// <summary>«Lleva 1 más → MAYOREO $624.91».</summary>
+    public string TextoSiguienteEscala
+    {
+        get
+        {
+            if (Escala?.Siguiente is not { } siguiente)
+                return string.Empty;
+
+            var faltan = siguiente.Desde - Cantidad;
+
+            return faltan > 0
+                ? $"Lleva {NovaCoreESDM.Models.Ventas.SiguienteEscalaPrecio.Numero(faltan)} más → {siguiente.TipoPrecio} ${siguiente.PrecioUnitario:N2}"
+                : $"{siguiente.TipoPrecio} ${siguiente.PrecioUnitario:N2} desde {NovaCoreESDM.Models.Ventas.SiguienteEscalaPrecio.Numero(siguiente.Desde)}";
+        }
+    }
+
+
     /// <summary>Factor de la presentación en el catálogo (0 = no se conoce).</summary>
     [ObservableProperty]
     private decimal _factorCatalogo;

@@ -313,6 +313,14 @@ public partial class VentasViewModel : ViewModelBase
     public event Func<
         Task<string?>
     >? SolicitarTelefonoWhatsApp;
+
+    /// <summary>Venta con factura: la vista abre la ventana de timbrado (id, folio, total).</summary>
+    public event Func<
+        int,
+        string,
+        decimal,
+        Task<NovaCoreESDM.Models.Facturacion.ResultadoFactura?>
+    >? SolicitarFactura;
     
     public event Func<
         string,
@@ -1125,6 +1133,9 @@ public async Task AgregarPresentacionAlCarritoAsync(
         nuevoDetalle.TipoPrecioAplicado =
             resultadoDetalle.Data.TipoPrecioAplicado;
 
+        nuevoDetalle.Escala =
+            resultadoDetalle.Data.Escala;
+
 
         nuevoDetalle.IdPrecioAplicado =
             resultadoDetalle.Data.IdPrecioAplicado;
@@ -1803,6 +1814,9 @@ private void AplicarActualizacionDetalle(
         detalle.TipoPrecioAplicado =
             detalleBackend.TipoPrecioAplicado;
 
+        detalle.Escala =
+            resultado.Data?.Escala;
+
 
         detalle.IdPrecioAplicado =
             detalleBackend.IdPrecioAplicado;
@@ -2232,6 +2246,9 @@ public async Task CargarVentaActualAsync()
 
             nuevoDetalle.TipoPrecioAplicado =
                 detalle.TipoPrecioAplicado;
+
+            nuevoDetalle.Escala =
+                detalle.Escala;
 
             nuevoDetalle.IdPrecioAplicado =
                 detalle.IdPrecioAplicado;
@@ -3877,6 +3894,13 @@ public async Task<bool> FinalizarVentaAsync()
         Console.WriteLine(
             "====================================");
 
+
+        // Venta con factura (pedido de mayoreo [FACTURA] o marcada así):
+        // se timbra antes de imprimir para que el ticket lleve el UUID.
+        await FacturarSiAplicaAsync(
+            resultado.Data.IdVenta,
+            resultado.Data.RequiereFactura || EnvioActual?.RequiereFactura == true,
+            ticket);
 
         await EntregarTicketYLimpiarAsync(
             ticket);

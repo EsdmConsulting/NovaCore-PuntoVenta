@@ -157,6 +157,10 @@ public class ProductoVentaAgregado
     [JsonPropertyName("siguiente_nivel")]
     public SiguienteNivelPrecio? SiguienteNivel { get; set; }
 
+    /// <summary>Precio por volumen (fase 3).</summary>
+    [JsonPropertyName("escala")]
+    public EscalaPrecioLinea? Escala { get; set; }
+
 
     // =========================================================
     // IMPORTES

@@ -104,6 +104,10 @@ public class VentaActualDetalle
     [JsonPropertyName("ubicacion")]
     public string? Ubicacion { get; set; }
 
+    /// <summary>Precio por volumen (fase 3).</summary>
+    [JsonPropertyName("escala")]
+    public EscalaPrecioLinea? Escala { get; set; }
+
     [JsonPropertyName("numero_linea")]
     public int NumeroLinea { get; set; }
 

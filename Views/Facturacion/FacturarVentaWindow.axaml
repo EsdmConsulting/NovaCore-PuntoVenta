@@ -1,0 +1,153 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="NovaCoreESDM.Views.Facturacion.FacturarVentaWindow"
+        Title="Factura electrónica"
+        Icon="/Assets/Brand/esdm-app-icon.ico"
+        Width="620"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        ShowInTaskbar="False"
+        Background="#F4F6F8">
+
+    <Window.Styles>
+        <Style Selector="TextBlock.etiqueta">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#64748B"/>
+            <Setter Property="LetterSpacing" Value="0.6"/>
+            <Setter Property="Margin" Value="2,0,0,4"/>
+        </Style>
+        <Style Selector="ComboBox.campo">
+            <Setter Property="Height" Value="42"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="Background" Value="White"/>
+        </Style>
+        <Style Selector="TextBox.campo">
+            <Setter Property="Height" Value="42"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Background" Value="White"/>
+        </Style>
+        <Style Selector="Button.principal">
+            <Setter Property="Height" Value="50"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Background" Value="#1E4F8A"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.principal:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#173E6D"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.principal:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#C7D4E4"/>
+            <Setter Property="Foreground" Value="#F7F9FC"/>
+        </Style>
+        <Style Selector="Button.secundario">
+            <Setter Property="Height" Value="50"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Border.resultado">
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Padding" Value="16,12"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="Auto,Auto,Auto">
+
+        <!-- Encabezado -->
+        <Border Background="White" BorderBrush="#EAEEF2" BorderThickness="0,0,0,1" Padding="24,20,24,16">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                <Border Width="50" Height="50" CornerRadius="15" Background="#1E4F8A" VerticalAlignment="Center">
+                    <PathIcon Width="22" Height="22" Foreground="White"
+                              Data="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                    <TextBlock Text="FACTURA ELECTRÓNICA (CFDI 4.0)" Foreground="#1E4F8A" FontSize="11"
+                               FontWeight="Bold" LetterSpacing="1.2"/>
+                    <TextBlock x:Name="TituloTextBlock" Text="Timbrar la factura de esta venta"
+                               Foreground="#0F172A" FontSize="18" FontWeight="Bold"/>
+                    <TextBlock x:Name="DetalleTextBlock" Foreground="#64748B" FontSize="13"/>
+                </StackPanel>
+                <TextBlock Grid.Column="2" x:Name="TotalTextBlock" Foreground="#0F172A"
+                           FontSize="24" FontWeight="Bold" VerticalAlignment="Center"/>
+            </Grid>
+        </Border>
+
+        <!-- Cuerpo -->
+        <StackPanel Grid.Row="1" Margin="24,16,24,8" Spacing="12">
+
+            <StackPanel x:Name="CargandoPanel" Spacing="8">
+                <ProgressBar IsIndeterminate="True" Height="4" MinHeight="4" Foreground="#1E4F8A"/>
+                <TextBlock x:Name="CargandoTextBlock" Text="Preparando la factura…" Foreground="#475569" FontSize="14"/>
+            </StackPanel>
+
+            <!-- Datos -->
+            <StackPanel x:Name="DatosPanel" Spacing="12" IsVisible="False">
+                <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="12" Padding="14,10">
+                    <StackPanel Spacing="2">
+                        <TextBlock Classes="etiqueta" Text="RECEPTOR"/>
+                        <TextBlock x:Name="ClienteTextBlock" FontSize="15" FontWeight="Bold" Foreground="#0F172A"
+                                   TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="FiscalTextBlock" FontSize="12" Foreground="#475569"/>
+                    </StackPanel>
+                </Border>
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    <StackPanel>
+                        <TextBlock Classes="etiqueta" Text="USO DE CFDI"/>
+                        <ComboBox x:Name="UsoComboBox" Classes="campo"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Classes="etiqueta" Text="FORMA DE PAGO (PUE)"/>
+                        <ComboBox x:Name="FormaComboBox" Classes="campo"/>
+                    </StackPanel>
+                </Grid>
+
+                <StackPanel>
+                    <TextBlock Classes="etiqueta" Text="ENVIAR PDF Y XML A (OPCIONAL)"/>
+                    <TextBox x:Name="CorreoTextBox" Classes="campo" MaxLength="120" Watermark="cliente@correo.com"/>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Resultado / avisos -->
+            <Border x:Name="ResultadoBorder" Classes="resultado" IsVisible="False">
+                <StackPanel Spacing="4">
+                    <TextBlock x:Name="ResultadoTituloTextBlock" FontSize="17" FontWeight="Bold" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="ResultadoTextBlock" FontSize="13" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="SugerenciaTextBlock" FontSize="12" FontStyle="Italic" TextWrapping="Wrap" IsVisible="False"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <!-- Pie -->
+        <Grid Grid.Row="2" Margin="24,8,24,22" ColumnDefinitions="*,2*" ColumnSpacing="10">
+            <Button x:Name="OmitirButton" Classes="secundario" Content="Sin factura ahora (Esc)"
+                    IsCancel="True" Click="Omitir_Click"/>
+            <Button x:Name="TimbrarButton" Grid.Column="1" Classes="principal" IsDefault="True"
+                    IsEnabled="False" Click="Timbrar_Click">
+                <TextBlock x:Name="TimbrarTextBlock" Text="Timbrar factura (Enter)" VerticalAlignment="Center"/>
+            </Button>
+        </Grid>
+    </Grid>
+</Window>

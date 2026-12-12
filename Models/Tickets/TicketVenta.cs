@@ -104,6 +104,45 @@ public class TicketVenta
 
     public bool EsReimpresion { get; set; }
 
+
+    // =========================================================
+    // FACTURA TIMBRADA AL COBRAR (fase 3)
+    // =========================================================
+
+    public string FacturaSerieFolio { get; set; } = string.Empty;
+    public string FacturaUuid { get; set; } = string.Empty;
+    public string FacturaFechaTimbrado { get; set; } = string.Empty;
+    public string FacturaSelloCorto { get; set; } = string.Empty;
+
+    /// <summary>Se pidió factura pero el SAT no la timbró todavía.</summary>
+    public bool FacturaPendiente { get; set; }
+
+    public bool TieneFactura => !string.IsNullOrWhiteSpace(FacturaUuid);
+
+    /// <summary>
+    /// Total del CFDI (parámetro tt de la URL del SAT). Puede diferir un
+    /// centavo del ticket por el redondeo de impuestos por concepto.
+    /// </summary>
+    public decimal? FacturaTotal
+    {
+        get
+        {
+            if (!TieneFactura || string.IsNullOrWhiteSpace(ContenidoQr))
+                return null;
+
+            var i = ContenidoQr.IndexOf("&tt=", StringComparison.OrdinalIgnoreCase);
+            if (i < 0)
+                return null;
+
+            var resto = ContenidoQr[(i + 4)..];
+            var fin = resto.IndexOf('&');
+            var texto = fin < 0 ? resto : resto[..fin];
+
+            return decimal.TryParse(texto, System.Globalization.NumberStyles.Number,
+                System.Globalization.CultureInfo.InvariantCulture, out var total) ? total : null;
+        }
+    }
+
     // Administrador que autorizó la reimpresión
     public string ReimpresoPor { get; set; } =
         string.Empty;

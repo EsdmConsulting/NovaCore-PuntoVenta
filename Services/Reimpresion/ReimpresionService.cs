@@ -164,6 +164,21 @@ public class ReimpresionService
                 respuesta.Data,
                 autorizadoPor);
 
+        // Factura timbrada desde la caja: la copia lleva UUID y QR del SAT.
+        if (respuesta.Data.Factura is { } factura &&
+            string.Equals(factura.Estado, NovaCoreESDM.Models.Facturacion.EstadoFactura.Timbrada, StringComparison.OrdinalIgnoreCase))
+        {
+            NovaCoreESDM.ViewModels.Ventas.VentasViewModel.AplicarFactura(ticket, new NovaCoreESDM.Models.Facturacion.ResultadoFactura
+            {
+                Estado = NovaCoreESDM.Models.Facturacion.EstadoFactura.Timbrada,
+                Uuid = factura.Uuid,
+                SerieFolio = factura.SerieFolio,
+                FechaTimbrado = factura.FechaTimbrado,
+                SelloCorto = factura.SelloCorto,
+                UrlVerificacion = factura.UrlVerificacion
+            });
+        }
+
         var impreso = false;
 
         try

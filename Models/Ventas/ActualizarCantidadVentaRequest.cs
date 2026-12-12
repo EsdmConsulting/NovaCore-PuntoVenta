@@ -210,6 +210,10 @@ public class ActualizarCantidadVentaData
     /// <summary>Solo al cambiar el contenido del renglón (factor_conversion).</summary>
     [JsonPropertyName("contenido")]
     public ContenidoLineaActualizado? Contenido { get; set; }
+
+    /// <summary>Precio por volumen del renglón después del cambio (fase 3).</summary>
+    [JsonPropertyName("escala")]
+    public EscalaPrecioLinea? Escala { get; set; }
 }
 
 

@@ -888,6 +888,22 @@
                                                                FontWeight="SemiBold"/>
                                                 </Border>
 
+                                                <!-- Precio por volumen: nivel aplicado y cuánto falta para el siguiente -->
+                                                <Border Classes="dato" Background="#1E4F8A"
+                                                        IsVisible="{Binding TieneEscalaAplicada}"
+                                                        ToolTip.Tip="Precio por volumen aplicado automáticamente por la cantidad">
+                                                    <TextBlock Text="{Binding TextoEscala}"
+                                                               Foreground="White"
+                                                               FontWeight="Bold"/>
+                                                </Border>
+                                                <Border Classes="dato" Background="#FFF4E5"
+                                                        IsVisible="{Binding TieneSiguienteEscala}"
+                                                        ToolTip.Tip="Si el cliente lleva más, el precio baja solo">
+                                                    <TextBlock Text="{Binding TextoSiguienteEscala}"
+                                                               Foreground="#9A3412"
+                                                               FontWeight="SemiBold"/>
+                                                </Border>
+
                                             </WrapPanel>
 
                                             <!-- FILA 2: CANTIDAD, ACCIONES E IMPORTE -->

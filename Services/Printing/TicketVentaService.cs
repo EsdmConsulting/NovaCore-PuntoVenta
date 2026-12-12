@@ -823,19 +823,53 @@ public class TicketVentaService
 
 
         // =====================================================
+        // FACTURA ELECTRÓNICA (timbrada al cobrar)
+        // =====================================================
+
+        if (ticket.TieneFactura)
+        {
+            SeparadorDoble(bytes, ancho);
+            Negrita(bytes, true);
+            AgregarTexto(bytes, "FACTURA ELECTRONICA CFDI 4.0\n");
+            Negrita(bytes, false);
+            if (!string.IsNullOrWhiteSpace(ticket.FacturaSerieFolio))
+                AgregarTexto(bytes, $"Factura: {ticket.FacturaSerieFolio}\n");
+            AgregarTexto(bytes, $"Folio fiscal (UUID):\n{ticket.FacturaUuid}\n");
+            if (!string.IsNullOrWhiteSpace(ticket.FacturaFechaTimbrado))
+                AgregarTexto(bytes, $"Timbrado: {ticket.FacturaFechaTimbrado}\n");
+            if (!string.IsNullOrWhiteSpace(ticket.FacturaSelloCorto))
+                AgregarTexto(bytes, $"Sello: ...{ticket.FacturaSelloCorto}\n");
+            if (ticket.FacturaTotal is { } totalCfdi && totalCfdi != ticket.Total)
+                AgregarTexto(bytes, $"Total CFDI: ${totalCfdi:N2} (redondeo SAT)\n");
+            AgregarTexto(bytes, "\n");
+        }
+        else if (ticket.FacturaPendiente)
+        {
+            SeparadorDoble(bytes, ancho);
+            Negrita(bytes, true);
+            AgregarTexto(bytes, "FACTURA EN PROCESO\n");
+            Negrita(bytes, false);
+            AgregarTexto(bytes, "Su factura se timbrara en breve y se\nenviara a su correo. Tambien puede\nfacturar en el portal con este ticket.\n\n");
+        }
+
+
+        // =====================================================
         // QR
         // =====================================================
 
         if (formato.MostrarQr &&
             !string.IsNullOrWhiteSpace(ticket.ContenidoQr))
         {
-            if (!string.IsNullOrWhiteSpace(formato.TextoQr))
+            if (ticket.TieneFactura)
+                AgregarTexto(bytes, "Verifique su factura en el SAT:\n");
+            else if (!string.IsNullOrWhiteSpace(formato.TextoQr))
                 AgregarTexto(bytes, formato.TextoQr + "\n");
 
             AgregarQr(bytes, ticket.ContenidoQr);
 
-            // Plazo para facturar, en un solo renglón justo debajo del QR.
-            if (!string.IsNullOrWhiteSpace(formato.TextoAvisoQr))
+            // Plazo para facturar, en un solo renglón justo debajo del QR
+            // (no aplica si la venta ya se facturó).
+            if (!ticket.TieneFactura && !string.IsNullOrWhiteSpace(formato.TextoAvisoQr))
             {
                 Negrita(bytes, true);
                 AgregarTexto(bytes, formato.TextoAvisoQr + "\n");

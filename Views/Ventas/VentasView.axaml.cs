@@ -148,6 +148,9 @@ public partial class VentasView : UserControl
                 _viewModel.SolicitarEntregaTicket -=
                     OnSolicitarEntregaTicket;
 
+                _viewModel.SolicitarFactura -=
+                    OnSolicitarFactura;
+
                 _viewModel.SolicitarTelefonoWhatsApp -=
                     OnSolicitarTelefonoWhatsApp;
 
@@ -203,6 +206,9 @@ public partial class VentasView : UserControl
 
             _viewModel.SolicitarEntregaTicket +=
                 OnSolicitarEntregaTicket;
+
+            _viewModel.SolicitarFactura +=
+                OnSolicitarFactura;
 
             _viewModel.SolicitarTelefonoWhatsApp +=
                 OnSolicitarTelefonoWhatsApp;
@@ -1169,6 +1175,9 @@ public partial class VentasView : UserControl
     private Task<string?> OnSolicitarEntregaTicket(TicketVenta ticket) =>
         Flujo()?.EntregaTicketAsync(ticket) ?? Task.FromResult<string?>(null);
 
+    private Task<NovaCoreESDM.Models.Facturacion.ResultadoFactura?> OnSolicitarFactura(int idVenta, string folio, decimal total) =>
+        Flujo()?.FacturaAsync(idVenta, folio, total) ?? Task.FromResult<NovaCoreESDM.Models.Facturacion.ResultadoFactura?>(null);
+
     private Task<string?> OnSolicitarTelefonoWhatsApp() =>
         Flujo()?.TelefonoWhatsAppAsync() ?? Task.FromResult<string?>(null);
 
@@ -1233,6 +1242,9 @@ public partial class VentasView : UserControl
 
             _viewModel.SolicitarEntregaTicket -=
                 OnSolicitarEntregaTicket;
+
+            _viewModel.SolicitarFactura -=
+                OnSolicitarFactura;
 
 
             _viewModel.SolicitarTelefonoWhatsApp -=
