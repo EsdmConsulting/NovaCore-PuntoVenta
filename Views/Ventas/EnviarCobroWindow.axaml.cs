@@ -12,6 +12,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using NovaCoreESDM.Models.Clientes;
 using NovaCoreESDM.Models.CobroTickets;
+using NovaCoreESDM.Models.Session;
 using NovaCoreESDM.Services.Clientes;
 
 namespace NovaCoreESDM.Views.Ventas;
@@ -53,6 +54,21 @@ public partial class EnviarCobroWindow : Window
     private ClientePos? _clienteFiscalElegido;
     private readonly ClientePos? _clienteVenta;
 
+    // Alta de cliente nuevo (no está en el sistema): se guarda al enviar.
+    private readonly Button _nuevoClienteBoton;
+    private readonly Border _nuevoClienteBorde;
+    private readonly TextBox _nuevoNombre;
+    private readonly TextBox _nuevoRfc;
+    private readonly TextBox _nuevoCp;
+    private readonly ComboBox _nuevoRegimen;
+    private readonly ComboBox _nuevoUso;
+    private readonly ClienteNuevoService _clienteNuevoService = new();
+    private CatalogosFiscales _catalogos = CatalogosFiscales.Sat();
+    private bool _modoClienteNuevo;
+    private bool _enviando;
+    // El mismo uuid en cada reintento: el servidor no duplica el cliente.
+    private string _uuidAlta = Guid.NewGuid().ToString();
+
 
     // Constructor sin parámetros para el diseñador.
     public EnviarCobroWindow() : this(new List<CajaCobro>(), 0m) { }
@@ -86,6 +102,17 @@ public partial class EnviarCobroWindow : Window
         _correo = this.FindControl<TextBox>("CorreoTextBox")!;
         _errorBorde = this.FindControl<Border>("ErrorBorder")!;
         _error = this.FindControl<TextBlock>("ErrorTextBlock")!;
+
+        _nuevoClienteBoton = this.FindControl<Button>("NuevoClienteButton")!;
+        _nuevoClienteBorde = this.FindControl<Border>("NuevoClienteBorder")!;
+        _nuevoNombre = this.FindControl<TextBox>("NuevoNombreTextBox")!;
+        _nuevoRfc = this.FindControl<TextBox>("NuevoRfcTextBox")!;
+        _nuevoCp = this.FindControl<TextBox>("NuevoCpTextBox")!;
+        _nuevoRegimen = this.FindControl<ComboBox>("NuevoRegimenComboBox")!;
+        _nuevoUso = this.FindControl<ComboBox>("NuevoUsoComboBox")!;
+
+        _nuevoRfc.TextChanged += (_, _) => FiltrarRegimenes();
+        _nuevoRegimen.SelectionChanged += (_, _) => FiltrarUsos();
 
         _clienteVenta = clienteVenta;
 
@@ -280,7 +307,7 @@ public partial class EnviarCobroWindow : Window
 
             var respuesta = await _clientesService.BuscarClientesAsync(texto);
 
-            if (token.IsCancellationRequested)
+            if (token.IsCancellationRequested || _modoClienteNuevo)
                 return;
 
             var lista = respuesta.Data ?? new List<ClientePos>();
@@ -312,6 +339,8 @@ public partial class EnviarCobroWindow : Window
         _buscarCliente.IsVisible = false;
         _clientes.IsVisible = false;
         _busquedaEstado.IsVisible = false;
+        SalirDeClienteNuevo();
+        _nuevoClienteBoton.IsVisible = false;
 
         // Autollenado (editable) con lo que tiene el cliente.
         if (string.IsNullOrWhiteSpace(_alias.Text))
@@ -334,7 +363,182 @@ public partial class EnviarCobroWindow : Window
         _clienteElegidoBorde.IsVisible = false;
         _buscarCliente.IsVisible = true;
         _buscarCliente.Text = string.Empty;
+        _nuevoClienteBoton.IsVisible = true;
         _buscarCliente.Focus();
+    }
+
+
+    // =========================================================
+    // CLIENTE NUEVO
+    // =========================================================
+
+    private async void NuevoCliente_Click(object? sender, RoutedEventArgs e)
+    {
+        _busqueda?.Cancel();
+        _modoClienteNuevo = true;
+        _clienteFiscalElegido = null;
+        _uuidAlta = Guid.NewGuid().ToString();
+
+        // Lo que ya escribió en el buscador se aprovecha (RFC o nombre).
+        var buscado = (_buscarCliente.Text ?? string.Empty).Trim().ToUpperInvariant();
+        if (buscado.Length > 0)
+        {
+            if (CatalogosFiscales.RfcValido(buscado))
+                _nuevoRfc.Text = buscado;
+            else if (string.IsNullOrWhiteSpace(_nuevoNombre.Text))
+                _nuevoNombre.Text = buscado;
+        }
+
+        _buscarCliente.IsVisible = false;
+        _clientes.IsVisible = false;
+        _busquedaEstado.IsVisible = false;
+        _clienteElegidoBorde.IsVisible = false;
+        _nuevoClienteBoton.IsVisible = false;
+        _nuevoClienteBorde.IsVisible = true;
+        OcultarError();
+        ActualizarBoton();
+
+        Dispatcher.UIThread.Post(() => _nuevoNombre.Focus());
+
+        _catalogos = await _clienteNuevoService.CatalogosAsync();
+        FiltrarRegimenes();
+    }
+
+
+    private void CancelarNuevoCliente_Click(object? sender, RoutedEventArgs e)
+    {
+        SalirDeClienteNuevo();
+        _nuevoClienteBoton.IsVisible = true;
+        _buscarCliente.IsVisible = true;
+        _buscarCliente.Focus();
+    }
+
+
+    private void SalirDeClienteNuevo()
+    {
+        _modoClienteNuevo = false;
+        _nuevoClienteBorde.IsVisible = false;
+        OcultarError();
+        ActualizarBoton();
+    }
+
+
+    /// <summary>RFC de 12 = persona moral, 13 = física: solo sus regímenes.</summary>
+    private void FiltrarRegimenes()
+    {
+        var rfc = (_nuevoRfc.Text ?? string.Empty).Trim().ToUpperInvariant();
+        var anterior = (_nuevoRegimen.SelectedItem as RegimenFiscalSat)?.Clave;
+
+        var lista = rfc.Length switch
+        {
+            12 => _catalogos.Regimenes.Where(r => r.Aplica(personaMoral: true)).ToList(),
+            13 => _catalogos.Regimenes.Where(r => r.Aplica(personaMoral: false)).ToList(),
+            _ => _catalogos.Regimenes.ToList()
+        };
+
+        _nuevoRegimen.ItemsSource = lista;
+        _nuevoRegimen.PlaceholderText = rfc.Length is 12 or 13
+            ? (rfc.Length == 12 ? "Persona moral: elige su régimen" : "Persona física: elige su régimen")
+            : "Elige el régimen";
+        _nuevoRegimen.SelectedItem =
+            lista.FirstOrDefault(r => r.Clave == anterior)
+            ?? (rfc.Length == 12 ? lista.FirstOrDefault(r => r.Clave == "601") : null);
+
+        FiltrarUsos();
+    }
+
+
+    private void FiltrarUsos()
+    {
+        var regimen = (_nuevoRegimen.SelectedItem as RegimenFiscalSat)?.Clave;
+        var anterior = (_nuevoUso.SelectedItem as UsoCfdiSat)?.Clave;
+
+        var lista = regimen is null
+            ? new List<UsoCfdiSat>()
+            : _catalogos.Usos.Where(u => u.Regimenes.Contains(regimen)).ToList();
+
+        _nuevoUso.ItemsSource = lista;
+        _nuevoUso.PlaceholderText = regimen is null ? "Elige el régimen primero" : "Elige el uso";
+        _nuevoUso.SelectedItem =
+            lista.FirstOrDefault(u => u.Clave == anterior)
+            ?? lista.FirstOrDefault(u => u.Clave == "G03")
+            ?? lista.FirstOrDefault(u => u.Clave == "S01");
+    }
+
+
+    private static readonly string[] RegimenesSocietarios =
+    {
+        " S.A. DE C.V.", " SA DE CV", " S.A.", " S. DE R.L.", " S DE RL", " S.A.P.I.", " SAPI DE CV",
+        " S.C.", " A.C.", " S.A.S.", " SAS DE CV", " DE C.V.", " DE CV"
+    };
+
+
+    /// <summary>Valida lo capturado; devuelve el error o null.</summary>
+    private string? ValidarClienteNuevo(out NuevoClienteRequest request)
+    {
+        var nombre = string.Join(' ', (_nuevoNombre.Text ?? string.Empty)
+            .ToUpperInvariant()
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        var rfc = (_nuevoRfc.Text ?? string.Empty).Trim().ToUpperInvariant().Replace(" ", "").Replace("-", "");
+        var cp = (_nuevoCp.Text ?? string.Empty).Trim();
+        var regimen = _nuevoRegimen.SelectedItem as RegimenFiscalSat;
+        var uso = _nuevoUso.SelectedItem as UsoCfdiSat;
+
+        request = new NuevoClienteRequest
+        {
+            UuidOperacion = _uuidAlta,
+            IdTurno = PosSession.IdTurno,
+            IdCaja = PosSession.IdCaja,
+            Nombre = nombre,
+            Rfc = rfc,
+            CodigoPostal = cp,
+            RegimenFiscal = regimen?.Clave ?? string.Empty,
+            UsoCfdi = uso?.Clave ?? string.Empty
+        };
+
+        if (nombre.Length < 3)
+        {
+            _nuevoNombre.Focus();
+            return "Escribe el nombre o razón social del cliente, como viene en su constancia.";
+        }
+
+        if (RegimenesSocietarios.Any(r => (" " + nombre).EndsWith(r, StringComparison.Ordinal)))
+        {
+            _nuevoNombre.Focus();
+            return "Quita el régimen societario del nombre (por ejemplo «S.A. DE C.V.»): el SAT lo rechaza en CFDI 4.0.";
+        }
+
+        if (CatalogosFiscales.EsRfcGenerico(rfc))
+        {
+            _nuevoRfc.Focus();
+            return "Con el RFC genérico no se puede facturar. Pide el RFC del cliente o cambia a Mostrador con F4.";
+        }
+
+        if (!CatalogosFiscales.RfcValido(rfc))
+        {
+            _nuevoRfc.Focus();
+            return "El RFC no es válido: 12 caracteres para empresa, 13 para persona física.";
+        }
+
+        if (cp.Length != 5 || !cp.All(char.IsDigit))
+        {
+            _nuevoCp.Focus();
+            return "El código postal fiscal debe tener 5 dígitos.";
+        }
+
+        if (regimen is null || !regimen.Aplica(personaMoral: rfc.Length == 12))
+        {
+            _nuevoRegimen.Focus();
+            return "Elige el régimen fiscal del cliente (viene en su constancia).";
+        }
+
+        if (uso is null)
+        {
+            _nuevoUso.Focus();
+            return "Elige el uso de CFDI.";
+        }
+
+        return null;
     }
 
 
@@ -346,19 +550,33 @@ public partial class EnviarCobroWindow : Window
     {
         var caja = _lista.SelectedItem as CajaCobro;
 
-        _enviar.IsEnabled = caja is not null;
+        _enviar.IsEnabled = caja is not null && !_enviando;
         _textoEnviar.Text = caja is null
             ? "Elige una caja"
-            : $"Enviar a {caja.Codigo} e imprimir pase";
+            : _enviando
+                ? "Guardando cliente…"
+                : _modoClienteNuevo && _factura.IsChecked == true
+                    ? $"Guardar cliente y enviar a {caja.Codigo}"
+                    : $"Enviar a {caja.Codigo} e imprimir pase";
     }
 
 
-    private void Enviar()
+    private async void Enviar()
     {
-        if (_lista.SelectedItem is not CajaCobro caja)
+        if (_enviando || _lista.SelectedItem is not CajaCobro caja)
             return;
 
         var conFactura = _factura.IsChecked == true;
+
+        if (conFactura && _modoClienteNuevo)
+        {
+            if (!await GuardarClienteNuevoAsync())
+                return;
+
+            // Ya existía: se muestra el registrado para que lo confirme.
+            if (_clienteFiscalElegido is null)
+                return;
+        }
 
         if (conFactura)
         {
@@ -408,6 +626,64 @@ public partial class EnviarCobroWindow : Window
     }
 
 
+    /// <summary>
+    /// Da de alta el cliente nuevo. true = se puede seguir con el envío;
+    /// si ya existía se elige el registrado y se pide confirmar (Enviar otra vez).
+    /// </summary>
+    private async Task<bool> GuardarClienteNuevoAsync()
+    {
+        var error = ValidarClienteNuevo(out var request);
+        if (error is not null)
+        {
+            MostrarError(error);
+            return false;
+        }
+
+        var telefono = new string((_telefono.Text ?? string.Empty).Where(char.IsDigit).ToArray());
+        var correo = _correo.Text?.Trim() ?? string.Empty;
+
+        if (correo.Length > 0 && !CorreoValido(correo))
+        {
+            MostrarError("El correo no parece válido (o déjalo vacío).");
+            _correo.Focus();
+            return false;
+        }
+
+        request.Telefono = telefono.Length == 10 ? telefono : null;
+        request.Correo = correo.Length > 0 ? correo : null;
+
+        _enviando = true;
+        OcultarError();
+        ActualizarBoton();
+
+        try
+        {
+            var respuesta = await _clienteNuevoService.CrearAsync(request);
+
+            if (!respuesta.Ok || respuesta.Data is not { Id: > 0 } cliente)
+            {
+                MostrarError(respuesta.Msg ?? "No fue posible dar de alta el cliente.");
+                return false;
+            }
+
+            ElegirCliente(cliente, moverFoco: false);
+
+            if (string.Equals(respuesta.Codigo, "CLIENTE_EXISTENTE", StringComparison.OrdinalIgnoreCase))
+            {
+                MostrarError($"Ese RFC ya estaba registrado como «{cliente.Nombre}». Revisa que sea el cliente y presiona Enviar otra vez.");
+                return false;
+            }
+
+            return true;
+        }
+        finally
+        {
+            _enviando = false;
+            ActualizarBoton();
+        }
+    }
+
+
     private static bool CorreoValido(string correo)
     {
         try
@@ -426,6 +702,8 @@ public partial class EnviarCobroWindow : Window
     {
         _error.Text = mensaje;
         _errorBorde.IsVisible = true;
+        // El aviso está al final del panel con scroll: que se vea.
+        Dispatcher.UIThread.Post(() => _errorBorde.BringIntoView(), DispatcherPriority.Background);
     }
 
 

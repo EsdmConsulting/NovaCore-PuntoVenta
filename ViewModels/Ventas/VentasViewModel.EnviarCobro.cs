@@ -237,7 +237,14 @@ public partial class VentasViewModel
             var datos = enviada.Data;
             var cajaDestino = datos.CajaDestino?.Codigo ?? destino.Codigo;
 
-            var impreso = await _ticketVentaService.ImprimirPaseAsync(new TicketVentaService.DatosPase
+            // El ticket YA está en la otra caja: si la impresión falla (sin
+            // impresora configurada, apagada…) la venta igual se limpia aquí.
+            var impreso = false;
+            var motivoSinImprimir = string.Empty;
+
+            try
+            {
+            impreso = await _ticketVentaService.ImprimirPaseAsync(new TicketVentaService.DatosPase
             {
                 NumeroPase = string.IsNullOrWhiteSpace(datos.NumeroPase) ? datos.IdVenta.ToString() : datos.NumeroPase,
                 CodigoPase = string.IsNullOrWhiteSpace(datos.CodigoPase) ? $"PASE-{datos.IdVenta}" : datos.CodigoPase,
@@ -251,13 +258,23 @@ public partial class VentasViewModel
                 Total = datos.Total > 0m ? datos.Total : total,
                 Productos = productos
             });
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"PASE ENVIADO PERO NO IMPRESO: {ex.Message}");
+                motivoSinImprimir = ex is ImpresoraNoConfiguradaException
+                    ? " (no hay impresora configurada en este equipo: Configuración > Impresora)"
+                    : string.Empty;
+            }
 
             // La venta ya es de la otra caja: esta queda lista para el siguiente cliente.
             LimpiarVentaEnviada();
 
             MostrarAviso(
                 $"Pase {datos.NumeroPase} enviado a {cajaDestino} · ${(datos.Total > 0m ? datos.Total : total):N2}" +
-                (impreso ? string.Empty : ". No se pudo imprimir el pase: el cliente puede dar el número en la caja."));
+                (impreso
+                    ? string.Empty
+                    : $". No se pudo imprimir el pase{motivoSinImprimir}: el cliente da el número {datos.NumeroPase} en la caja."));
         }
         catch (Exception ex)
         {

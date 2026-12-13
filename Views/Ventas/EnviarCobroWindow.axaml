@@ -341,6 +341,110 @@
                                FontSize="11"
                                Foreground="#94A3B8"
                                IsVisible="False"/>
+
+                    <!-- Cliente que no está en el sistema: se da de alta al enviar -->
+                    <Button x:Name="NuevoClienteButton"
+                            Classes="secundario"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            Padding="10,8"
+                            Click="NuevoCliente_Click">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="+" FontWeight="Bold" FontSize="15" VerticalAlignment="Center"/>
+                            <TextBlock Text="¿No aparece? Dar de alta cliente nuevo" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+
+                    <Border x:Name="NuevoClienteBorder"
+                            IsVisible="False"
+                            Background="White"
+                            BorderBrush="#1E4F8A"
+                            BorderThickness="2"
+                            CornerRadius="12"
+                            Padding="14,12">
+                        <StackPanel Spacing="8">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Spacing="1">
+                                    <TextBlock Text="CLIENTE NUEVO"
+                                               Foreground="#1E4F8A"
+                                               FontSize="11"
+                                               FontWeight="Bold"
+                                               LetterSpacing="1.2"/>
+                                    <TextBlock Text="Cópialo tal cual de su constancia de situación fiscal. Se guarda al enviar."
+                                               FontSize="11"
+                                               Foreground="#64748B"
+                                               TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <Button Grid.Column="1"
+                                        Content="Buscar otra vez"
+                                        FontSize="12"
+                                        Padding="10,4"
+                                        CornerRadius="8"
+                                        VerticalAlignment="Top"
+                                        Click="CancelarNuevoCliente_Click"/>
+                            </Grid>
+
+                            <StackPanel>
+                                <TextBlock Classes="etiqueta" Text="NOMBRE O RAZÓN SOCIAL (SIN «S.A. DE C.V.»)"/>
+                                <TextBox x:Name="NuevoNombreTextBox"
+                                         Classes="campo"
+                                         MaxLength="254"
+                                         Watermark="Ej. ESCUELA KEMPER URGATE"/>
+                            </StackPanel>
+
+                            <Grid ColumnDefinitions="*,120" ColumnSpacing="10">
+                                <StackPanel>
+                                    <TextBlock Classes="etiqueta" Text="RFC"/>
+                                    <TextBox x:Name="NuevoRfcTextBox"
+                                             Classes="campo"
+                                             MaxLength="13"
+                                             Watermark="12 o 13 caracteres"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Classes="etiqueta" Text="C.P. FISCAL"/>
+                                    <TextBox x:Name="NuevoCpTextBox"
+                                             Classes="campo"
+                                             MaxLength="5"
+                                             Watermark="5 dígitos"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <StackPanel>
+                                <TextBlock Classes="etiqueta" Text="RÉGIMEN FISCAL"/>
+                                <ComboBox x:Name="NuevoRegimenComboBox"
+                                          HorizontalAlignment="Stretch"
+                                          MinHeight="40"
+                                          CornerRadius="10"
+                                          PlaceholderText="Escribe el RFC primero">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="clientes:RegimenFiscalSat">
+                                            <TextBlock Text="{Binding Texto}" FontSize="13" TextTrimming="CharacterEllipsis"/>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+
+                            <StackPanel>
+                                <TextBlock Classes="etiqueta" Text="USO DE CFDI"/>
+                                <ComboBox x:Name="NuevoUsoComboBox"
+                                          HorizontalAlignment="Stretch"
+                                          MinHeight="40"
+                                          CornerRadius="10"
+                                          PlaceholderText="Elige el régimen primero">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="clientes:UsoCfdiSat">
+                                            <TextBlock Text="{Binding Texto}" FontSize="13" TextTrimming="CharacterEllipsis"/>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+
+                            <TextBlock Text="El correo y el teléfono de abajo también se guardan en el cliente."
+                                       FontSize="11"
+                                       Foreground="#94A3B8"
+                                       TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
 
                 <StackPanel>
