@@ -11,7 +11,6 @@ using Avalonia.Threading;
 using NovaCoreESDM.Models.Session;
 
 using NovaCoreESDM.Services.Configuration;
-using NovaCoreESDM.Services.Printing;
 using NovaCoreESDM.Services.Turnos;
 
 using NovaCoreESDM.ViewModels;
@@ -622,60 +621,6 @@ public partial class LoginWindow : Window
                 "====================================");
         }
     }
-
-
-    // =========================================================
-    // TEMPORAL: PRUEBA DEL CAJÓN DE EFECTIVO
-    // =========================================================
-
-    private async void AbrirCajonPrueba_Click(
-        object? sender,
-        RoutedEventArgs e)
-    {
-        try
-        {
-            var printerService =
-                new WindowsRawPrinterService();
-
-
-            var resultado =
-                await printerService
-                    .AbrirCajonAsync();
-
-
-            if (resultado)
-            {
-                Console.WriteLine(
-                    "====================================");
-
-                Console.WriteLine(
-                    "COMANDO DE APERTURA ENVIADO AL CAJÓN");
-
-                Console.WriteLine(
-                    "====================================");
-            }
-            else
-            {
-                Console.WriteLine(
-                    "La impresora no confirmó el comando del cajón.");
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine(
-                "====================================");
-
-            Console.WriteLine(
-                "ERROR AL ABRIR CAJÓN:");
-
-            Console.WriteLine(
-                ex.Message);
-
-            Console.WriteLine(
-                "====================================");
-        }
-    }
-
 
     // =========================================================
     // LIMPIEZA

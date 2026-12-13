@@ -849,24 +849,14 @@
             </Panel>
 
             <!-- Pie -->
-            <Grid Grid.Row="2"
-                  ColumnDefinitions="*,Auto"
-                  Margin="48,0,40,28">
-
-                <TextBlock Grid.Column="0"
-                           x:Name="TextoPie"
-                           Text="© Grupo Luis Fer · Desarrollado por ESDM Consulting"
-                           Foreground="#94A3B8"
-                           FontSize="11"
-                           VerticalAlignment="Center"/>
-
-                <!-- TEMPORAL: PRUEBA DEL CAJÓN -->
-                <Button Grid.Column="1"
-                        Classes="enlace"
-                        Content="Prueba: abrir cajón"
-                        Click="AbrirCajonPrueba_Click"/>
-
-            </Grid>
+            <TextBlock Grid.Row="2"
+                       x:Name="TextoPie"
+                       Margin="48,0,40,28"
+                       Text="© Grupo Luis Fer · Desarrollado por ESDM Consulting"
+                       Foreground="#94A3B8"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       VerticalAlignment="Center"/>
 
         </Grid>
 
