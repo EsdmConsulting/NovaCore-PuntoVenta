@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json.Serialization;
 
 using Avalonia.Media.Imaging;
@@ -7,6 +8,7 @@ using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 using NovaCoreESDM.Services.Api;
+using NovaCoreESDM.ViewModels.Ventas;
 
 
 namespace NovaCoreESDM.Models.Productos;
@@ -173,4 +175,64 @@ public partial class ProductoCatalogo : ObservableObject
     public List<DisponibilidadProducto>
         Disponibilidad { get; set; } =
             new();
+
+
+    // =========================================================
+    // PRECIOS EN LA TARJETA DEL BUSCADOR
+    // =========================================================
+    //
+    // Todos los precios vigentes de la presentación base (o de la
+    // primera activa): primero con el que entra a la venta y después
+    // los demás (MAYOREO, DISTRIBUIDOR…). Solo informativo: el
+    // precio final lo resuelve el servidor al agregar.
+    // =========================================================
+
+    [JsonIgnore]
+    public PresentacionProducto? PresentacionTarjeta =>
+        Presentaciones
+            .Where(p => p is not null && p.Estatus == 1)
+            .OrderByDescending(p => p.EsBase)
+            .FirstOrDefault();
+
+    /// <summary>«Precios por Caja» cuando hay varias presentaciones.</summary>
+    [JsonIgnore]
+    public string TextoPresentacionTarjeta =>
+        PresentacionTarjeta is { } presentacion &&
+        Presentaciones.Count(p => p is not null && p.Estatus == 1) > 1
+            ? $"Precios por {presentacion.NombrePresentacion}"
+            : string.Empty;
+
+    [JsonIgnore]
+    public bool TienePresentacionTarjeta =>
+        TextoPresentacionTarjeta.Length > 0;
+
+    [JsonIgnore]
+    public List<PrecioTarjeta> PreciosTarjeta
+    {
+        get
+        {
+            if (PresentacionTarjeta is not { } presentacion)
+                return new List<PrecioTarjeta>();
+
+            var principal = PrecioAplicable.Resolver(presentacion);
+
+            var precios = new List<PrecioTarjeta>();
+
+            if (principal is { } p)
+                precios.Add(new PrecioTarjeta(PrecioAplicable.NombreTipo(p.Tipo), p.Precio, true));
+
+            precios.AddRange(
+                PrecioAplicable.Otros(presentacion, principal?.Tipo)
+                    .Select(o => new PrecioTarjeta(PrecioAplicable.NombreTipo(o.Tipo), o.Precio, false)));
+
+            return precios;
+        }
+    }
+}
+
+
+/// <summary>Un renglón de precio en la tarjeta del buscador.</summary>
+public record PrecioTarjeta(string Nombre, decimal Precio, bool EsPrincipal)
+{
+    public string TextoPrecio => $"${Precio:N2}";
 }

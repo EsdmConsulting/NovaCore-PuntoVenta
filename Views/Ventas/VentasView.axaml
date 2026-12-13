@@ -503,6 +503,34 @@
                                                                TextAlignment="Center"
                                                                TextTrimming="CharacterEllipsis"
                                                                IsVisible="{Binding Marca, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+
+                                                    <!-- PRECIOS: con el que entra y los demás -->
+                                                    <StackPanel Classes="preciosTarjeta"
+                                                                Spacing="1"
+                                                                Margin="0,4,0,0">
+                                                        <TextBlock Text="{Binding TextoPresentacionTarjeta}"
+                                                                   IsVisible="{Binding TienePresentacionTarjeta}"
+                                                                   Foreground="#94A3B8"
+                                                                   FontSize="10"
+                                                                   TextAlignment="Center"
+                                                                   TextTrimming="CharacterEllipsis"/>
+                                                        <ItemsControl ItemsSource="{Binding PreciosTarjeta}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="productos:PrecioTarjeta">
+                                                                    <Grid ColumnDefinitions="*,Auto"
+                                                                          Classes.principal="{Binding EsPrincipal}">
+                                                                        <TextBlock Grid.Column="0"
+                                                                                   Classes="nombrePrecio"
+                                                                                   Text="{Binding Nombre}"
+                                                                                   TextTrimming="CharacterEllipsis"/>
+                                                                        <TextBlock Grid.Column="1"
+                                                                                   Classes="importePrecio"
+                                                                                   Text="{Binding TextoPrecio}"/>
+                                                                    </Grid>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
                                                 </StackPanel>
 
                                                 <!-- PRESENTACIONES -->
@@ -1526,6 +1554,29 @@
             <Setter Property="Background" Value="#EAF7EF"/>
             <Setter Property="CornerRadius" Value="999"/>
             <Setter Property="Padding" Value="10,4"/>
+        </Style>
+
+        <!-- Precios en la tarjeta: el que entra resaltado, los demás chicos -->
+        <Style Selector="StackPanel.preciosTarjeta TextBlock.nombrePrecio">
+            <Setter Property="Foreground" Value="#64748B"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="StackPanel.preciosTarjeta TextBlock.importePrecio">
+            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="6,0,0,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="StackPanel.preciosTarjeta Grid.principal TextBlock.nombrePrecio">
+            <Setter Property="Foreground" Value="#0B6B33"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style Selector="StackPanel.preciosTarjeta Grid.principal TextBlock.importePrecio">
+            <Setter Property="Foreground" Value="#16A34A"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="Bold"/>
         </Style>
 
 
