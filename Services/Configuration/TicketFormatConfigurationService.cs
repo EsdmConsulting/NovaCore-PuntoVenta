@@ -103,6 +103,20 @@ public class TicketFormatConfigurationService
             string.Equals(l?.Trim(), "ESDM", StringComparison.OrdinalIgnoreCase));
 
         formato.Pie ??= new();
+        formato.PoliticasCambio ??= new();
+
+        // Texto provisional de política (POS e02bda3) que nadie definió: SAN
+        // no imprime política y cierra con «REGRESE PRONTO». Si el archivo
+        // conserva justo ese provisional, se cambia por el cierre de SAN.
+        if (formato.PoliticasCambio.Count == 2 &&
+            formato.PoliticasCambio[0] == "Para cambios o devoluciones es" &&
+            formato.PoliticasCambio[1] == "indispensable presentar este ticket.")
+        {
+            formato.PoliticasCambio.Clear();
+
+            if (formato.Pie.Count == 0)
+                formato.Pie.Add("REGRESE PRONTO");
+        }
         formato.MensajeFinal ??= string.Empty;
         formato.TextoQr ??= string.Empty;
         formato.TextoAvisoQr ??= new TicketFormatConfiguration().TextoAvisoQr;

@@ -35,7 +35,8 @@ public class TicketFormatConfiguration
         "GRACIAS POR SU COMPRA";
 
     // Líneas extra centradas debajo del mensaje (promociones, leyendas, etc.)
-    public List<string> Pie { get; set; } = new();
+    // Por defecto, el cierre del ticket de SAN: «GRACIAS POR SU COMPRA / REGRESE PRONTO».
+    public List<string> Pie { get; set; } = new() { "REGRESE PRONTO" };
 
     public bool MostrarQr { get; set; } = true;
 
@@ -46,12 +47,13 @@ public class TicketFormatConfiguration
     public string TextoAvisoQr { get; set; } =
         "Tienes 24 horas para facturar tu compra";
 
-    // Políticas de cambio o devolución al pie del ticket de venta.
-    public List<string> PoliticasCambio { get; set; } = new()
-    {
-        "Para cambios o devoluciones es",
-        "indispensable presentar este ticket."
-    };
+    // Políticas de cambio o devolución al pie del ticket de venta. SAN no
+    // imprime ninguna (ticket de Bodega 11-13, 14/12/2026): vacío hasta que
+    // Luis Fer defina el texto; se llena aquí o en ticket-format.json.
+    public List<string> PoliticasCambio { get; set; } = new();
+
+    // Leyenda «N ARTICULOS VENDIDOS» como en SAN (suma de cantidades).
+    public bool MostrarArticulosVendidos { get; set; } = true;
 
     public int LineasEnBlancoAlFinal { get; set; } = 3;
 

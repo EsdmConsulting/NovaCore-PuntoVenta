@@ -1400,6 +1400,13 @@ public class TicketVentaService
         Separador(bytes, ancho);
         Centrar(bytes);
 
+        // Como SAN: «13 ARTICULOS VENDIDOS» (suma de cantidades vendidas).
+        if (formato.MostrarArticulosVendidos && ticket.Productos.Count > 0)
+        {
+            var articulos = ticket.Productos.Sum(p => p.Cantidad);
+            AgregarTexto(bytes, $"{articulos.ToString("#,##0.###", System.Globalization.CultureInfo.InvariantCulture)} ARTICULOS VENDIDOS\n\n");
+        }
+
         if (!string.IsNullOrWhiteSpace(formato.MensajeFinal))
         {
             Negrita(bytes, true);
