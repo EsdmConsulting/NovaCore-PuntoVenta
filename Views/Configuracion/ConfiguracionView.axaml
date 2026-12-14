@@ -555,6 +555,8 @@
                                 <CheckBox Content="Imprimir automáticamente los tickets que envían otras cajas (F6)"
                                           IsChecked="{Binding ImprimirEnviosEnCaja, Mode=TwoWay}"
                                           Margin="0,6,0,0"/>
+                                <CheckBox Content="Teclado estilo SAN en este equipo (F1 catálogo, F2 cantidad, F4 precio, F6 cobrar, F8 bandeja, F9 existencias, F10 menú de caja)"
+                                          IsChecked="{Binding TecladoEstiloSan, Mode=TwoWay}"/>
                                 <TextBlock Text="{Binding MensajePapel}"
                                            IsVisible="{Binding MensajePapel, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                            Foreground="#15803D"

@@ -155,6 +155,10 @@ public partial class DetalleVenta : ObservableObject
     [ObservableProperty]
     private bool _estaSincronizando;
 
+    /// <summary>Teclado estilo SAN: renglón sobre el que actúan F2, F4, F9 y Supr.</summary>
+    [ObservableProperty]
+    private bool _esActivo;
+
     [ObservableProperty]
     private bool _tieneErrorSincronizacion;
 

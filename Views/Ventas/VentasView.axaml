@@ -157,7 +157,7 @@
                         </TextBox.InnerLeftContent>
                         <TextBox.InnerRightContent>
                             <Border Classes="tecla" Margin="0,0,10,0">
-                                <TextBlock Text="F9"/>
+                                <TextBlock Text="{Binding TeclaCliente}"/>
                             </Border>
                         </TextBox.InnerRightContent>
                     </TextBox>
@@ -784,7 +784,8 @@
                               VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled">
 
-                    <ItemsControl ItemsSource="{Binding Carrito}"
+                    <ItemsControl x:Name="CarritoItemsControl"
+                                  ItemsSource="{Binding Carrito}"
                                   Margin="14,12">
 
                         <ItemsControl.ItemTemplate>
@@ -792,6 +793,7 @@
                             <DataTemplate x:DataType="models:DetalleVenta">
 
                                 <Border Classes="renglon"
+                                        Classes.activo="{Binding EsActivo}"
                                         Classes.sincronizando="{Binding EstaSincronizando}"
                                         Classes.conError="{Binding TieneErrorSincronizacion}">
                                     <Border.RenderTransform>
@@ -1112,11 +1114,12 @@
                                                    VerticalAlignment="Center"/>
                                     </StackPanel>
                                     <Border Grid.Column="1"
+                                            IsVisible="{Binding TeclaEnviarOtraCaja, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                             Padding="7,2"
                                             CornerRadius="6"
                                             Background="#DBEAFE"
                                             VerticalAlignment="Center">
-                                        <TextBlock Text="F6"
+                                        <TextBlock Text="{Binding TeclaEnviarOtraCaja}"
                                                    FontSize="11"
                                                    FontWeight="Bold"/>
                                     </Border>
@@ -1217,7 +1220,7 @@
                                                 CornerRadius="6"
                                                 Background="#33FFFFFF"
                                                 VerticalAlignment="Center">
-                                            <TextBlock Text="F10"
+                                            <TextBlock Text="{Binding TeclaCobrar}"
                                                        FontSize="11"
                                                        FontWeight="Bold"/>
                                         </Border>
@@ -1268,7 +1271,8 @@
 
                 <WrapPanel Grid.Column="1"
                            Orientation="Horizontal"
-                           VerticalAlignment="Center">
+                           VerticalAlignment="Center"
+                           IsVisible="{Binding EsTecladoNovaCore}">
 
                     <StackPanel Classes="atajo">
                         <Border Classes="tecla"><TextBlock Text="F5"/></Border>
@@ -1304,6 +1308,84 @@
                     <StackPanel Classes="atajo">
                         <Border Classes="tecla"><TextBlock Text="↑ ↓ ← →"/></Border>
                         <TextBlock Text="Navegar"/>
+                    </StackPanel>
+
+                </WrapPanel>
+
+                <!-- Teclado estilo SAN (Configuración → por equipo) -->
+                <WrapPanel Grid.Column="1"
+                           Orientation="Horizontal"
+                           VerticalAlignment="Center"
+                           IsVisible="{Binding EsTecladoSan}">
+
+                    <StackPanel Classes="atajo">
+                        <Border Classes="tecla"><TextBlock Text="F1"/></Border>
+                        <TextBlock Text="Catálogo"/>
+                    </StackPanel>
+
+                    <StackPanel Classes="atajo">
+                        <Border Classes="tecla"><TextBlock Text="F2"/></Border>
+                        <TextBlock Text="Cantidad"/>
+                    </StackPanel>
+
+                    <StackPanel Classes="atajo">
+                        <Border Classes="tecla"><TextBlock Text="F3"/></Border>
+                        <TextBlock Text="Buscar"/>
+                    </StackPanel>
+
+                    <StackPanel Classes="atajo">
+                        <Border Classes="tecla"><TextBlock Text="F4"/></Border>
+                        <TextBlock Text="Precio"/>
+                    </StackPanel>
+
+                    <StackPanel Classes="atajo">
+                        <Border Classes="tecla"><TextBlock Text="F5"/></Border>
+                        <TextBlock Text="Cliente"/>
+                    </StackPanel>
+
+                    <StackPanel Classes="atajo">
+                        <Border Classes="tecla teclaVerde"><TextBlock Text="F6"/></Border>
+                        <TextBlock Text="{Binding TextoF6San}"/>
+                    </StackPanel>
+
+                    <StackPanel Classes="atajo">
+                        <Border Classes="tecla teclaAmbar"><TextBlock Text="F7"/></Border>
+                        <TextBlock Text="Pedido"/>
+                    </StackPanel>
+
+                    <StackPanel Classes="atajo" IsVisible="{Binding MostrarF8San}">
+                        <Border Classes="tecla teclaAmbar"><TextBlock Text="F8"/></Border>
+                        <TextBlock Text="Bandeja"/>
+                    </StackPanel>
+
+                    <StackPanel Classes="atajo">
+                        <Border Classes="tecla"><TextBlock Text="F9"/></Border>
+                        <TextBlock Text="Existencias"/>
+                    </StackPanel>
+
+                    <StackPanel Classes="atajo">
+                        <Border Classes="tecla"><TextBlock Text="F10"/></Border>
+                        <TextBlock Text="Menú caja"/>
+                    </StackPanel>
+
+                    <StackPanel Classes="atajo">
+                        <Border Classes="tecla"><TextBlock Text="↑ ↓"/></Border>
+                        <TextBlock Text="Renglón"/>
+                    </StackPanel>
+
+                    <StackPanel Classes="atajo">
+                        <Border Classes="tecla"><TextBlock Text="+ −"/></Border>
+                        <TextBlock Text="Piezas"/>
+                    </StackPanel>
+
+                    <StackPanel Classes="atajo">
+                        <Border Classes="tecla teclaRoja"><TextBlock Text="Supr"/></Border>
+                        <TextBlock Text="Quitar renglón"/>
+                    </StackPanel>
+
+                    <StackPanel Classes="atajo">
+                        <Border Classes="tecla teclaRoja"><TextBlock Text="Esc"/></Border>
+                        <TextBlock Text="Limpiar / cancelar venta"/>
                     </StackPanel>
 
                 </WrapPanel>
@@ -1466,6 +1548,15 @@
 
         <Style Selector="Border.tecla.teclaRoja TextBlock">
             <Setter Property="Foreground" Value="#B91C1C"/>
+        </Style>
+
+        <Style Selector="Border.tecla.teclaAmbar">
+            <Setter Property="Background" Value="#FFFBEB"/>
+            <Setter Property="BorderBrush" Value="#FCD34D"/>
+        </Style>
+
+        <Style Selector="Border.tecla.teclaAmbar TextBlock">
+            <Setter Property="Foreground" Value="#B45309"/>
         </Style>
 
         <Style Selector="StackPanel.atajo">
@@ -1708,6 +1799,13 @@
         <!-- Mientras se sincroniza con el servidor -->
         <Style Selector="Border.renglon.sincronizando">
             <Setter Property="Opacity" Value="0.6"/>
+        </Style>
+
+        <!-- Teclado SAN: renglón sobre el que actúan F2, F4, F9 y Supr -->
+        <Style Selector="Border.renglon.activo">
+            <Setter Property="BorderBrush" Value="#2563EB"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="Background" Value="#EFF6FF"/>
         </Style>
 
         <Style Selector="Border.renglon.conError">

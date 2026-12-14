@@ -179,4 +179,46 @@ public class ProductosService
         }
     }
     
+
+    // =========================================================
+    // EXISTENCIAS POR BODEGA (teclado estilo SAN, F9)
+    // =========================================================
+
+    public async Task<ExistenciasBodegaResponse> ObtenerExistenciasAsync(int idPresentacion, int idCaja)
+    {
+        if (idPresentacion <= 0 || idCaja <= 0)
+            return new ExistenciasBodegaResponse { Msg = "Selecciona un producto." };
+
+        try
+        {
+            var response = await ApiClient.Http.GetAsync(
+                $"api/pos/productos/existencias?id_presentacion={idPresentacion}&id_caja={idCaja}");
+
+            var contenido = await response.Content.ReadAsStringAsync();
+            var inicio = contenido.IndexOf('{');
+
+            if (inicio < 0)
+            {
+                return new ExistenciasBodegaResponse
+                {
+                    Msg = (int)response.StatusCode == 404
+                        ? "El servidor todavía no tiene la consulta de existencias por bodega."
+                        : "El servidor no devolvió información."
+                };
+            }
+
+            return JsonSerializer.Deserialize<ExistenciasBodegaResponse>(contenido[inicio..], OpcionesJson)
+                   ?? new ExistenciasBodegaResponse { Msg = "Respuesta no válida del servidor." };
+        }
+        catch (Exception ex)
+        {
+            if (ConexionService.EsErrorDeRed(ex))
+            {
+                ConexionService.ReportarFalloDeRed();
+                return new ExistenciasBodegaResponse { Msg = "Sin conexión: no se pueden consultar las existencias." };
+            }
+
+            return new ExistenciasBodegaResponse { Msg = $"No fue posible consultar las existencias: {ex.Message}" };
+        }
+    }
 }

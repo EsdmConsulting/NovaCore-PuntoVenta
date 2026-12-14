@@ -25,7 +25,7 @@ public partial class VentasViewModel
     /// <summary>La vista pide la referencia del cliente (null = canceló).</summary>
     public Func<string, Task<(string Referencia, string Telefono, string Nota)?>>? SolicitarDatosPedido { get; set; }
 
-    public string TeclaPedidoAnticipado => PosSession.CajaSoloVende ? "F7" : "Shift+F7";
+    public string TeclaPedidoAnticipado => PosSession.CajaSoloVende || EsTecladoSan ? "F7" : "Shift+F7";
 
     private bool _guardandoPedido;
 

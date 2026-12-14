@@ -518,6 +518,36 @@ protected override void OnKeyDown(Avalonia.Input.KeyEventArgs e)
         return; 
     }
 
+    // Teclado estilo SAN (Configuración, por equipo): F8 abre la bandeja de
+    // cobro y F10 el menú de caja con lo que en NovaCore tiene tecla propia
+    // (retiro, reimpresión, abono, transferencias…). F3, F4 y F7 no son
+    // globales en SAN: en la venta son buscar, precio y pedido.
+    if (NovaCoreESDM.Services.Configuration.TecladoConfigurationService.EsSan &&
+        e.KeyModifiers == Avalonia.Input.KeyModifiers.None &&
+        DataContext is MainViewModel vmSan)
+    {
+        switch (e.Key)
+        {
+            case Avalonia.Input.Key.F8:
+                e.Handled = true;
+                if (!NovaCoreESDM.Models.Session.PosSession.CajaSoloVende &&
+                    vmSan.NavegarCommand.CanExecute("CobroTickets"))
+                    vmSan.NavegarCommand.Execute("CobroTickets");
+                return;
+
+            case Avalonia.Input.Key.F10:
+                e.Handled = true;
+                _ = AbrirMenuCajaSanAsync(vmSan);
+                return;
+
+            case Avalonia.Input.Key.F3:
+            case Avalonia.Input.Key.F4:
+            case Avalonia.Input.Key.F7:
+                base.OnKeyDown(e);
+                return;
+        }
+    }
+
     // F3: transferencias entre bodegas.
     if (e.Key == Avalonia.Input.Key.F3 &&
         e.KeyModifiers == Avalonia.Input.KeyModifiers.None &&
@@ -566,6 +596,29 @@ protected override void OnKeyDown(Avalonia.Input.KeyEventArgs e)
 
 
 
+
+
+private bool _menuCajaSanAbierto;
+
+private async System.Threading.Tasks.Task AbrirMenuCajaSanAsync(MainViewModel vm)
+{
+    if (_menuCajaSanAbierto)
+        return;
+
+    _menuCajaSanAbierto = true;
+
+    try
+    {
+        var seccion = await new NovaCoreESDM.Views.Teclado.MenuCajaWindow().ShowDialog<string?>(this);
+
+        if (!string.IsNullOrEmpty(seccion) && vm.NavegarCommand.CanExecute(seccion))
+            vm.NavegarCommand.Execute(seccion);
+    }
+    finally
+    {
+        _menuCajaSanAbierto = false;
+    }
+}
 
 
 // Aviso de tope de efectivo en la barra: abre el retiro.

@@ -1,0 +1,103 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:p="using:NovaCoreESDM.Models.Productos"
+        x:Class="NovaCoreESDM.Views.Teclado.ExistenciasWindow"
+        Title="Existencias por bodega"
+        Icon="/Assets/Brand/esdm-app-icon.ico"
+        Width="620"
+        SizeToContent="Height"
+        MaxHeight="640"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        ShowInTaskbar="False"
+        Background="#F4F6F8">
+
+    <Window.Styles>
+        <Style Selector="Border.mia">
+            <Setter Property="Background" Value="#F0FDFA"/>
+            <Setter Property="BorderBrush" Value="#14B8A6"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
+        <Style Selector="TextBlock.disponible">
+            <Setter Property="Foreground" Value="#15803D"/>
+        </Style>
+        <Style Selector="TextBlock.disponible.agotado">
+            <Setter Property="Foreground" Value="#B91C1C"/>
+        </Style>
+    </Window.Styles>
+
+    <DockPanel>
+        <Border DockPanel.Dock="Top"
+                Background="White"
+                BorderBrush="#EAEEF2"
+                BorderThickness="0,0,0,1"
+                Padding="24,20,24,16">
+            <StackPanel Spacing="3">
+                <TextBlock Text="EXISTENCIAS POR BODEGA (F9)"
+                           Foreground="#0F766E"
+                           FontSize="11"
+                           FontWeight="Bold"
+                           LetterSpacing="1.4"/>
+                <TextBlock x:Name="ProductoTextBlock"
+                           Foreground="#0F172A"
+                           FontSize="17"
+                           FontWeight="Bold"
+                           TextWrapping="Wrap"/>
+                <TextBlock x:Name="PresentacionTextBlock"
+                           Foreground="#64748B"
+                           FontSize="13"/>
+            </StackPanel>
+        </Border>
+
+        <TextBlock DockPanel.Dock="Bottom"
+                   Text="Esc, Enter o F9 cierran. La bodega marcada es de la que surte esta caja."
+                   Margin="24,6,24,18"
+                   Foreground="#64748B"
+                   FontSize="12"/>
+
+        <StackPanel Margin="24,14,24,4" Spacing="6">
+            <Grid ColumnDefinitions="*,95,95,105" Margin="12,0">
+                <TextBlock Text="BODEGA" FontSize="11" FontWeight="Bold" Foreground="#64748B"/>
+                <TextBlock Grid.Column="1" Text="EXISTENCIA" FontSize="11" FontWeight="Bold" Foreground="#64748B" HorizontalAlignment="Right"/>
+                <TextBlock Grid.Column="2" Text="APARTADA" FontSize="11" FontWeight="Bold" Foreground="#64748B" HorizontalAlignment="Right"/>
+                <TextBlock Grid.Column="3" Text="DISPONIBLE" FontSize="11" FontWeight="Bold" Foreground="#64748B" HorizontalAlignment="Right"/>
+            </Grid>
+
+            <TextBlock x:Name="EstadoTextBlock"
+                       Text="Consultando…"
+                       Margin="12,10"
+                       Foreground="#64748B"
+                       FontSize="14"
+                       TextWrapping="Wrap"/>
+
+            <ScrollViewer MaxHeight="420">
+                <ItemsControl x:Name="BodegasItemsControl">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="p:ExistenciaBodega">
+                            <Border Margin="0,0,0,6"
+                                    Padding="12,10"
+                                    CornerRadius="10"
+                                    Background="White"
+                                    BorderBrush="#E2E8F0"
+                                    BorderThickness="1"
+                                    Classes.mia="{Binding EsDeEstaCaja}">
+                                <Grid ColumnDefinitions="*,95,95,105">
+                                    <StackPanel Spacing="1">
+                                        <TextBlock Text="{Binding TextoBodega}" FontSize="14" FontWeight="SemiBold" Foreground="#0F172A" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="Surte esta caja" IsVisible="{Binding EsDeEstaCaja}" FontSize="11" FontWeight="Bold" Foreground="#0F766E"/>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding TextoExistencia}" FontSize="14" Foreground="#334155" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding TextoApartada}" FontSize="14" Foreground="#B45309" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="3" Text="{Binding TextoDisponible}" FontSize="16" FontWeight="Bold"
+                                               Classes="disponible" Classes.agotado="{Binding SinDisponible}"
+                                               HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </StackPanel>
+    </DockPanel>
+
+</Window>

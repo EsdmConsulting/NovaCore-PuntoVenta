@@ -35,6 +35,7 @@ public partial class ConfiguracionViewModel
             Papel58mm = es58;
             Papel80mm = !es58;
             ImprimirEnviosEnCaja = _formatoConfiguracion.Obtener().ImprimirEnviosEnCaja;
+            TecladoEstiloSan = NovaCoreESDM.Services.Configuration.TecladoConfigurationService.EsSan;
         }
         finally
         {
@@ -63,6 +64,32 @@ public partial class ConfiguracionViewModel
         catch (Exception ex)
         {
             MensajePapel = $"No se pudo guardar la opción: {ex.Message}";
+        }
+    }
+
+    /// <summary>Mapa de teclas del sistema anterior (SAN) en este equipo.</summary>
+    [ObservableProperty]
+    private bool tecladoEstiloSan;
+
+    partial void OnTecladoEstiloSanChanged(bool value)
+    {
+        if (_cargandoPapel)
+            return;
+
+        try
+        {
+            NovaCoreESDM.Services.Configuration.TecladoConfigurationService.Guardar(
+                value
+                    ? NovaCoreESDM.Services.Configuration.TecladoConfigurationService.PerfilSan
+                    : NovaCoreESDM.Services.Configuration.TecladoConfigurationService.PerfilNovaCore);
+
+            MensajePapel = value
+                ? "Teclado estilo SAN activado en este equipo (F1–F10, Supr, Esc)."
+                : "Este equipo vuelve a usar las teclas de NovaCore.";
+        }
+        catch (Exception ex)
+        {
+            MensajePapel = $"No se pudo guardar el teclado: {ex.Message}";
         }
     }
 

@@ -102,6 +102,8 @@ public partial class VentasView : UserControl
         
         if (DataContext is not VentasViewModel viewModel)
             return;
+
+        viewModel.RefrescarTecladoSan();
         
         
         // =========================================================
@@ -1339,6 +1341,16 @@ public partial class VentasView : UserControl
     // Resultados nuevos (búsqueda o recarga): se regresa al inicio de la lista.
     private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
+        // Teclado SAN: el renglón activo siempre a la vista.
+        if (e.PropertyName == nameof(VentasViewModel.RenglonActivo))
+        {
+            if (_viewModel?.RenglonActivo is { } activo && _viewModel.EsTecladoSan)
+                Dispatcher.UIThread.Post(
+                    () => this.FindControl<ItemsControl>("CarritoItemsControl")?.ContainerFromItem(activo)?.BringIntoView(),
+                    DispatcherPriority.Background);
+            return;
+        }
+
         if (e.PropertyName != nameof(VentasViewModel.Productos))
             return;
 
@@ -1413,6 +1425,17 @@ public partial class VentasView : UserControl
         }
     }
 
+
+    // =================================================
+    // TECLADO ESTILO SAN (por equipo, en Configuración)
+    // Sustituye la cadena F5–F12 de abajo. F8 y F10 los
+    // atiende MainWindow (bandeja y menú de caja).
+    // =================================================
+    if (TecladoConfigurationService.EsSan)
+    {
+        ManejarTeclaSan(e);
+        return;
+    }
 
     // =================================================
     // F5 - CONSULTAR PRODUCTO SELECCIONADO

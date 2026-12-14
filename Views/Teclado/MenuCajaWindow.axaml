@@ -1,0 +1,62 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="NovaCoreESDM.Views.Teclado.MenuCajaWindow"
+        Title="Menú de caja"
+        Icon="/Assets/Brand/esdm-app-icon.ico"
+        Width="440"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        ShowInTaskbar="False"
+        Background="#F4F6F8">
+
+    <Window.Styles>
+        <Style Selector="Button.opcion">
+            <Setter Property="Height" Value="48"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="#0F172A"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Padding" Value="16,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.opcion:focus /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="#2563EB"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
+    </Window.Styles>
+
+    <StackPanel>
+        <Border Background="White"
+                BorderBrush="#EAEEF2"
+                BorderThickness="0,0,0,1"
+                Padding="24,20,24,16">
+            <StackPanel Spacing="3">
+                <TextBlock Text="MENÚ DE CAJA (F10)"
+                           Foreground="#2563EB"
+                           FontSize="11"
+                           FontWeight="Bold"
+                           LetterSpacing="1.4"/>
+                <TextBlock Text="Elige con el número o con ↑ ↓ y Enter"
+                           Foreground="#0F172A"
+                           FontSize="17"
+                           FontWeight="Bold"/>
+            </StackPanel>
+        </Border>
+
+        <StackPanel x:Name="OpcionesPanel"
+                    Margin="24,16,24,8"
+                    Spacing="8"/>
+
+        <TextBlock Text="Esc cierra el menú y regresa a la venta."
+                   Margin="24,4,24,20"
+                   Foreground="#64748B"
+                   FontSize="12"/>
+    </StackPanel>
+</Window>

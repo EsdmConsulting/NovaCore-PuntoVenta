@@ -1,0 +1,51 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="NovaCoreESDM.Views.Teclado.ConfirmarTeclaWindow"
+        Title="Confirmar"
+        Icon="/Assets/Brand/esdm-app-icon.ico"
+        Width="440"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        ShowInTaskbar="False"
+        Background="#F4F6F8">
+
+    <StackPanel>
+        <Border Background="White"
+                BorderBrush="#EAEEF2"
+                BorderThickness="0,0,0,1"
+                Padding="24,20,24,16">
+            <StackPanel Spacing="4">
+                <TextBlock x:Name="TituloTextBlock"
+                           Foreground="#B91C1C"
+                           FontSize="11"
+                           FontWeight="Bold"
+                           LetterSpacing="1.4"/>
+                <TextBlock x:Name="MensajeTextBlock"
+                           Foreground="#0F172A"
+                           FontSize="17"
+                           FontWeight="Bold"
+                           TextWrapping="Wrap"/>
+                <TextBlock x:Name="DetalleTextBlock"
+                           Foreground="#64748B"
+                           FontSize="13"
+                           TextWrapping="Wrap"/>
+            </StackPanel>
+        </Border>
+
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="12" Margin="24,18,24,22">
+            <Button x:Name="NoButton"
+                    Height="50" CornerRadius="14"
+                    Background="White" BorderBrush="#E2E8F0" BorderThickness="1"
+                    Foreground="#334155" FontSize="15" FontWeight="SemiBold"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    Content="No, regresar (Esc)"/>
+            <Button x:Name="SiButton" Grid.Column="1"
+                    Height="50" CornerRadius="14"
+                    Background="#B91C1C" BorderThickness="0"
+                    Foreground="White" FontSize="15" FontWeight="Bold"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    Content="Sí (Enter)"/>
+        </Grid>
+    </StackPanel>
+</Window>

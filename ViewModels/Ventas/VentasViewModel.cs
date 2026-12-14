@@ -349,6 +349,8 @@ public partial class VentasViewModel : ViewModelBase
 
         IniciarModoCaja();
 
+        IniciarTecladoSan();
+
         _productosService =
             new ProductosService();
 
