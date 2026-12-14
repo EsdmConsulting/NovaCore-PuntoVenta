@@ -45,6 +45,9 @@ public partial class PagoTarjetaTerminalWindow : Window
     /// <summary>null = el cajero salió sin cobrar.</summary>
     public ResultadoCobroTarjeta? Resultado { get; private set; }
 
+    /// <summary>Nombre del cliente o titular que capturó el cajero (opcional).</summary>
+    public string NombreCliente => (CajaNombreCliente.Text ?? string.Empty).Trim();
+
 
     public PagoTarjetaTerminalWindow()
     {

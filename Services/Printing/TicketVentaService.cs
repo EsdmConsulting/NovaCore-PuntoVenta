@@ -1348,6 +1348,9 @@ public class TicketVentaService
 
                 if (detalle.Length > 0)
                     AgregarTexto(bytes, detalle + "\n");
+
+                if (!string.IsNullOrWhiteSpace(pago.NombreCliente))
+                    AgregarTexto(bytes, $" Cliente: {pago.NombreCliente}\n");
             }
         }
 

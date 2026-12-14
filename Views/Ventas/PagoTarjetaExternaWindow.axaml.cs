@@ -23,6 +23,7 @@ public partial class PagoTarjetaExternaWindow : Window
     public bool EsDebito { get; private set; }
     public string Autorizacion { get; private set; } = string.Empty;
     public string UltimosDigitos { get; private set; } = string.Empty;
+    public string NombreCliente { get; private set; } = string.Empty;
 
     /// <summary>Terminal con la que se cobró (null si la caja no tiene terminales en el catálogo).</summary>
     public TerminalBancariaCaja? Terminal { get; private set; }
@@ -152,6 +153,7 @@ public partial class PagoTarjetaExternaWindow : Window
         EsDebito = DebitoRadio.IsChecked == true;
         Autorizacion = autorizacion;
         UltimosDigitos = digitos;
+        NombreCliente = (NombreClienteTextBox.Text ?? string.Empty).Trim();
         Terminal = terminal;
 
         Close(true);

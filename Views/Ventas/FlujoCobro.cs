@@ -272,7 +272,8 @@ public sealed class FlujoCobro
                             pagoTarjeta.EsDebito,
                             pagoTarjeta.Autorizacion,
                             pagoTarjeta.UltimosDigitos,
-                            pagoTarjeta.Terminal);
+                            pagoTarjeta.Terminal,
+                            pagoTarjeta.NombreCliente);
 
                     if (!pagoRegistrado)
                         return;
@@ -897,6 +898,12 @@ public sealed class FlujoCobro
         if (!confirmado || resultado is null || !resultado.Aprobado)
             return true;
 
+
+        // Si el cajero no lo escribió, se usa el titular que dio el banco.
+        resultado.NombreCliente =
+            !string.IsNullOrWhiteSpace(ventana.NombreCliente)
+                ? ventana.NombreCliente
+                : resultado.Detalle?.Tarjetahabiente;
 
         var registrado =
             await _viewModel

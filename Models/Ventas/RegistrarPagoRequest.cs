@@ -36,4 +36,9 @@ public class RegistrarPagoRequest
     [JsonPropertyName("detalle_tarjeta")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DetalleTarjetaPago? DetalleTarjeta { get; set; }
+
+    /// <summary>Pago con tarjeta: nombre del cliente o titular (opcional, no da de alta clientes).</summary>
+    [JsonPropertyName("nombre_cliente")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NombreCliente { get; set; }
 }

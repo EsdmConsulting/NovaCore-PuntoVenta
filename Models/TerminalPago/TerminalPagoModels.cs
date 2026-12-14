@@ -237,6 +237,9 @@ public class ResultadoCobroTarjeta
     /// <summary>Datos del banco (cobro directo con el lector BBVA o simulador); null en manual.</summary>
     public NovaCoreESDM.Models.Ventas.DetalleTarjetaPago? Detalle { get; set; }
 
+    /// <summary>Nombre del cliente o titular que capturó el cajero (opcional).</summary>
+    public string? NombreCliente { get; set; }
+
     /// <summary>
     /// true = quedó una operación incierta: NO volver a cobrar la venta.
     /// </summary>

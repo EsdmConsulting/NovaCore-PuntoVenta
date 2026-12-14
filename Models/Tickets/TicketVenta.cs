@@ -247,6 +247,9 @@ public class TicketPagoTarjeta
 
     public decimal Importe { get; set; }
 
+    /// <summary>Nombre del cliente o titular que dio el cajero (opcional).</summary>
+    public string NombreCliente { get; set; } = string.Empty;
+
     /// <summary>
     /// Cobro directo con el lector del banco: con esto se imprime el pagaré
     /// (copia comercio y cliente). null = voucher capturado a mano.

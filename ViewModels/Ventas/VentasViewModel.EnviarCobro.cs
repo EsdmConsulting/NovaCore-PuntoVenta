@@ -182,9 +182,13 @@ public partial class VentasViewModel
 
             if (lista.Count == 0)
             {
-                MensajeError =
-                    "No hay cajas con turno abierto en esta sucursal para cobrar. " +
-                    "Pide que abran turno en una caja de cobro.";
+                // El servidor explica por qué no hay destino (p. ej. ninguna
+                // CAJA-MAESTRA con turno abierto); si no lo dice, el texto de siempre.
+                MensajeError = !string.IsNullOrWhiteSpace(cajas.Msg) &&
+                               !string.Equals(cajas.Msg.Trim(), "OK", StringComparison.OrdinalIgnoreCase)
+                    ? cajas.Msg.Trim()
+                    : "No hay cajas con turno abierto en esta sucursal para cobrar. " +
+                      "Pide que abran turno en una caja de cobro.";
                 return;
             }
 

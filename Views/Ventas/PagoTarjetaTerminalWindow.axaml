@@ -4,7 +4,7 @@
     x:Class="NovaCoreESDM.Views.Ventas.PagoTarjetaTerminalWindow"
     Width="560"
     SizeToContent="Height"
-    MaxHeight="760"
+    MaxHeight="820"
     CanResize="False"
     WindowStartupLocation="CenterOwner"
     ShowInTaskbar="False"
@@ -84,9 +84,15 @@
     </Window.Styles>
 
 
-    <Border Padding="28">
+    <Grid RowDefinitions="*,Auto">
 
-        <StackPanel Spacing="18">
+      <!-- Cuerpo con scroll: en pantallas bajas los botones siguen a la vista -->
+      <ScrollViewer Grid.Row="0"
+                    HorizontalScrollBarVisibility="Disabled"
+                    VerticalScrollBarVisibility="Auto">
+      <Border Padding="28,24,28,16">
+
+        <StackPanel Spacing="16">
 
             <!-- ENCABEZADO -->
             <StackPanel Spacing="2" HorizontalAlignment="Center">
@@ -98,7 +104,7 @@
                            FontSize="13" Foreground="#94A3B8"
                            HorizontalAlignment="Center"/>
                 <TextBlock x:Name="TextoImporte"
-                           FontSize="38" FontWeight="Bold"
+                           FontSize="34" FontWeight="Bold"
                            Foreground="#0B1220"
                            HorizontalAlignment="Center"/>
             </StackPanel>
@@ -135,83 +141,90 @@
                                TextWrapping="Wrap"/>
                 </StackPanel>
 
-                <StackPanel>
-                    <TextBlock Classes="etiqueta" Text="Tipo de tarjeta"/>
-                    <StackPanel Orientation="Horizontal" Spacing="24">
-                        <RadioButton x:Name="RadioCredito"
-                                     GroupName="TipoTarjeta"
-                                     Content="Crédito"
-                                     IsChecked="True"/>
-                        <RadioButton x:Name="RadioDebito"
-                                     GroupName="TipoTarjeta"
-                                     Content="Débito"/>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="20">
+                    <StackPanel>
+                        <TextBlock Classes="etiqueta" Text="Tipo de tarjeta"/>
+                        <StackPanel Orientation="Horizontal" Spacing="16" Height="48">
+                            <RadioButton x:Name="RadioCredito"
+                                         GroupName="TipoTarjeta"
+                                         Content="Crédito"
+                                         VerticalAlignment="Center"
+                                         IsChecked="True"/>
+                            <RadioButton x:Name="RadioDebito"
+                                         GroupName="TipoTarjeta"
+                                         Content="Débito"
+                                         VerticalAlignment="Center"/>
+                        </StackPanel>
                     </StackPanel>
-                </StackPanel>
+
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Classes="etiqueta" Text="Nombre del cliente o titular (opcional)"/>
+                        <TextBox x:Name="CajaNombreCliente"
+                                 Classes="campo"
+                                 FontSize="15"
+                                 MaxLength="120"
+                                 Watermark="Como viene en la tarjeta"/>
+                    </StackPanel>
+                </Grid>
 
                 <StackPanel>
                     <TextBlock Classes="etiqueta" Text="¿Cómo se va a cobrar?"/>
-                    <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
 
                         <Button x:Name="BotonModoDirecto"
+                                Grid.Column="0"
+                                VerticalAlignment="Stretch"
+                                VerticalContentAlignment="Top"
                                 Classes="modo"
                                 Click="ModoDirecto_Click">
                             <StackPanel Spacing="2">
                                 <TextBlock Text="Cobro directo en la terminal"
                                            FontWeight="Bold" FontSize="14"
                                            Foreground="#0F172A"/>
-                                <TextBlock Text="El POS envía el importe a la pantalla de la terminal y confirma el pago automáticamente."
+                                <TextBlock Text="El POS manda el importe a la terminal y confirma el pago solo."
                                            FontSize="12" Foreground="#64748B"
                                            TextWrapping="Wrap"/>
                             </StackPanel>
                         </Button>
 
                         <Button x:Name="BotonModoManual"
+                                Grid.Column="1"
+                                VerticalAlignment="Stretch"
+                                VerticalContentAlignment="Top"
                                 Classes="modo"
                                 Click="ModoManual_Click">
                             <StackPanel Spacing="2">
                                 <TextBlock Text="Captura manual"
                                            FontWeight="Bold" FontSize="14"
                                            Foreground="#0F172A"/>
-                                <TextBlock Text="Para una terminal que no está conectada al sistema: se capturan las terminaciones del número de pago."
+                                <TextBlock Text="Terminal que no está conectada al sistema: se capturan las terminaciones del pago."
                                            FontSize="12" Foreground="#64748B"
                                            TextWrapping="Wrap"/>
                             </StackPanel>
                         </Button>
 
-                    </StackPanel>
+                    </Grid>
                 </StackPanel>
 
                 <!-- Captura manual -->
-                <StackPanel x:Name="PanelManual" Spacing="14" IsVisible="False">
-                    <StackPanel>
+                <Grid x:Name="PanelManual" ColumnDefinitions="*,*" ColumnSpacing="12" IsVisible="False">
+                    <StackPanel Grid.Column="0">
                         <TextBlock Classes="etiqueta"
-                                   Text="Terminaciones del número de pago (últimos dígitos)"/>
+                                   Text="Terminaciones del pago"/>
                         <TextBox x:Name="CajaTerminaciones"
                                  Classes="campo"
                                  MaxLength="8"
                                  Watermark="Ej. 4821"/>
                     </StackPanel>
-                    <StackPanel>
+                    <StackPanel Grid.Column="1">
                         <TextBlock Classes="etiqueta"
-                                   Text="Número de autorización (opcional)"/>
+                                   Text="Autorización (opcional)"/>
                         <TextBox x:Name="CajaAutorizacion"
                                  Classes="campo"
-                                 MaxLength="20"/>
+                                 MaxLength="20"
+                                 Watermark="Del voucher"/>
                     </StackPanel>
-                </StackPanel>
-
-                <StackPanel Spacing="10">
-                    <Button x:Name="BotonConfirmar"
-                            Classes="accion verde"
-                            IsEnabled="False"
-                            Click="Confirmar_Click"
-                            Content="Elige cómo cobrar"/>
-                    <Button x:Name="BotonCerrar"
-                            Classes="accion gris"
-                            IsCancel="True"
-                            Click="Cerrar_Click"
-                            Content="Volver"/>
-                </StackPanel>
+                </Grid>
 
             </StackPanel>
 
@@ -251,6 +264,32 @@
 
         </StackPanel>
 
-    </Border>
+      </Border>
+      </ScrollViewer>
+
+      <!-- Botones fijos abajo (solo mientras se elige cómo cobrar) -->
+      <Border Grid.Row="1"
+              Background="White"
+              BorderBrush="#EAEEF2"
+              BorderThickness="0,1,0,0"
+              Padding="28,14"
+              IsVisible="{Binding #PanelSeleccion.IsVisible}">
+          <Grid ColumnDefinitions="*,2*" ColumnSpacing="12">
+              <Button x:Name="BotonCerrar"
+                      Grid.Column="0"
+                      Classes="accion gris"
+                      IsCancel="True"
+                      Click="Cerrar_Click"
+                      Content="Volver"/>
+              <Button x:Name="BotonConfirmar"
+                      Grid.Column="1"
+                      Classes="accion verde"
+                      IsEnabled="False"
+                      Click="Confirmar_Click"
+                      Content="Elige cómo cobrar"/>
+          </Grid>
+      </Border>
+
+    </Grid>
 
 </Window>

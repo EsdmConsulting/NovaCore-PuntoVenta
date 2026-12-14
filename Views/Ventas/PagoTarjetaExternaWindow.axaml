@@ -210,6 +210,15 @@
                                      Watermark="Ej. 4821"/>
                         </StackPanel>
 
+                        <!-- Nombre del cliente / titular -->
+                        <StackPanel Spacing="6">
+                            <TextBlock Classes="etiqueta" Text="NOMBRE DEL CLIENTE O TITULAR (OPCIONAL)"/>
+                            <TextBox x:Name="NombreClienteTextBox"
+                                     Classes="campo"
+                                     MaxLength="120"
+                                     Watermark="Como viene en la tarjeta o como se llama el cliente"/>
+                        </StackPanel>
+
                     </StackPanel>
 
                 </Border>

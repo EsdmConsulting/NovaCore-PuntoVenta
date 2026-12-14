@@ -477,7 +477,8 @@ public static class VentasPendientesService
                 referencia = p.Referencia,
                 autorizacion = p.Autorizacion,
                 id_tpv_bancaria = p.IdTpvBancaria,
-                detalle_tarjeta = p.DetalleTarjeta
+                detalle_tarjeta = p.DetalleTarjeta,
+                nombre_cliente = p.NombreCliente
             }),
             productos_cancelados = venta.ProductosCancelados.Select(p => new
             {

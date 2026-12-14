@@ -37,7 +37,8 @@ public partial class VentasViewModel
         decimal importe,
         bool esDebito,
         string? nombreTerminal = null,
-        DetalleTarjetaPago? pagare = null)
+        DetalleTarjetaPago? pagare = null,
+        string? nombreCliente = null)
     {
         var linea = new TicketPagoTarjeta
         {
@@ -46,11 +47,26 @@ public partial class VentasViewModel
             UltimosDigitos = (ultimosDigitos ?? string.Empty).Trim(),
             EsDebito = esDebito,
             Importe = importe,
-            Pagare = pagare
+            Pagare = pagare,
+            NombreCliente = NormalizarNombreCliente(nombreCliente) ?? string.Empty
         };
 
         _pagosTarjetaTicket.Add(linea);
         return linea;
+    }
+
+
+    /// <summary>Nombre del cliente del pago con tarjeta: mayúsculas, sin espacios dobles, máx. 120.</summary>
+    private static string? NormalizarNombreCliente(string? nombre)
+    {
+        var limpio = string.Join(' ', (nombre ?? string.Empty)
+            .ToUpperInvariant()
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries));
+
+        if (limpio.Length == 0)
+            return null;
+
+        return limpio.Length > 120 ? limpio[..120] : limpio;
     }
 
 

@@ -865,7 +865,7 @@ public partial class VentasViewModel
 
     private async Task<bool> RegistrarPagoTarjetaLocalAsync(
         int idFormaPago, decimal importe, string autorizacion, string referencia, Action? alRegistrar,
-        int? idTpvBancaria = null, DetalleTarjetaPago? detalle = null)
+        int? idTpvBancaria = null, DetalleTarjetaPago? detalle = null, string? nombreCliente = null)
     {
         if (EstaProcesandoVenta)
             return false;
@@ -885,7 +885,8 @@ public partial class VentasViewModel
                 Autorizacion = (autorizacion ?? string.Empty).Trim(),
                 Referencia = referencia,
                 IdTpvBancaria = idTpvBancaria is > 0 ? idTpvBancaria : null,
-                DetalleTarjeta = detalle
+                DetalleTarjeta = detalle,
+                NombreCliente = nombreCliente
             };
 
             var ok = await RegistrarPagoLocalAsync(pago, 0m, 0m);

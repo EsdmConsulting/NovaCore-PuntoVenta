@@ -3131,14 +3131,16 @@ public async Task<bool> RegistrarPagoTarjetaExternaAsync(
     bool esDebito,
     string autorizacion,
     string ultimosDigitos,
-    NovaCoreESDM.Models.Ventas.TerminalBancariaCaja? terminal = null)
+    NovaCoreESDM.Models.Ventas.TerminalBancariaCaja? terminal = null,
+    string? nombreCliente = null)
 {
     // Con terminal del catálogo, la referencia lo dice ("BBVA AFIL ***8793").
     var prefijo = terminal is null ? string.Empty : $"{terminal.TextoCorto} · ";
 
     // El detalle va al ticket ANTES de registrar: si este pago completa la
     // venta, el ticket se arma dentro del registro. Si no quedó, se quita.
-    var lineaTicket = AgregarPagoTarjetaTicket(terminal, autorizacion, ultimosDigitos, importe, esDebito);
+    var lineaTicket = AgregarPagoTarjetaTicket(terminal, autorizacion, ultimosDigitos, importe, esDebito,
+        nombreCliente: nombreCliente);
     var registrado = false;
 
     var ok = await RegistrarPagoTarjetaAsync(
@@ -3148,7 +3150,8 @@ public async Task<bool> RegistrarPagoTarjetaExternaAsync(
         prefijo + ReferenciaTarjetaExterna(ultimosDigitos, sinConexion: true),
         autorizacion,
         alRegistrar: () => registrado = true,
-        idTpvBancaria: terminal?.IdTpvBancaria);
+        idTpvBancaria: terminal?.IdTpvBancaria,
+        nombreCliente: nombreCliente);
 
     if (!registrado)
         QuitarPagoTarjetaTicket(lineaTicket);
@@ -3200,7 +3203,8 @@ public async Task<bool> RegistrarPagoTarjetaAsync(
         cobro.Importe,
         cobro.IdFormaPago == FormasPagoPos.TarjetaDebito,
         nombre,
-        detalle);
+        detalle,
+        cobro.NombreCliente);
 
     var ok = await RegistrarPagoTarjetaAsync(
         cobro.IdFormaPago,
@@ -3209,6 +3213,7 @@ public async Task<bool> RegistrarPagoTarjetaAsync(
         $"{referencia} (SIN CONEXION)",
         cobro.Autorizacion,
         detalle: detalle,
+        nombreCliente: cobro.NombreCliente,
         alRegistrar: () =>
         {
             registrado = true;
@@ -3239,10 +3244,13 @@ private async Task<bool> RegistrarPagoTarjetaAsync(
     string autorizacion,
     Action? alRegistrar,
     int? idTpvBancaria = null,
-    DetalleTarjetaPago? detalle = null)
+    DetalleTarjetaPago? detalle = null,
+    string? nombreCliente = null)
 {
     if (idTpvBancaria is <= 0)
         idTpvBancaria = null;
+
+    nombreCliente = NormalizarNombreCliente(nombreCliente);
 
     if (EsVentaSinConexion || !ConexionService.EstaEnLinea)
     {
@@ -3253,7 +3261,8 @@ private async Task<bool> RegistrarPagoTarjetaAsync(
             referenciaSinConexion,
             alRegistrar,
             idTpvBancaria,
-            detalle);
+            detalle,
+            nombreCliente);
     }
 
 
@@ -3322,7 +3331,10 @@ private async Task<bool> RegistrarPagoTarjetaAsync(
                             (autorizacion ?? string.Empty).Trim(),
 
                         DetalleTarjeta =
-                            detalle
+                            detalle,
+
+                        NombreCliente =
+                            nombreCliente
                     });
 
 

@@ -161,4 +161,7 @@ public sealed class PagoVentaOffline
 
     /// <summary>Datos del banco si se cobró directo con el lector (null en captura manual).</summary>
     public NovaCoreESDM.Models.Ventas.DetalleTarjetaPago? DetalleTarjeta { get; set; }
+
+    /// <summary>Pago con tarjeta: nombre del cliente o titular (opcional).</summary>
+    public string? NombreCliente { get; set; }
 }
