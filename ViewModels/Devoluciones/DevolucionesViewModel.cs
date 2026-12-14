@@ -205,7 +205,7 @@ public partial class DevolucionesViewModel : ViewModelBase
 
         if (folio.Length == 0)
         {
-            MensajeError = "Escribe el folio del ticket (viene impreso abajo, en «Ticket:»).";
+            MensajeError = "Escribe el folio del ticket (PV-…) o el código de venta.";
             return;
         }
 

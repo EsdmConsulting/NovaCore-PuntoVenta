@@ -330,6 +330,13 @@ public class VentaCancelacionDetalle
     [JsonPropertyName("folio_ticket")]
     public string? FolioTicket { get; set; }
 
+    /// <summary>El folio impreso en el ticket (PV-…); si no llega, el interno.</summary>
+    [JsonIgnore]
+    public string FolioMostrar =>
+        !string.IsNullOrWhiteSpace(FolioTicket)
+            ? FolioTicket!
+            : Folio ?? string.Empty;
+
     [JsonPropertyName("id_empresa")]
     public int IdEmpresa { get; set; }
 

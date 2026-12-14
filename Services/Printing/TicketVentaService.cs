@@ -567,7 +567,7 @@ public class TicketVentaService
             Negrita(bytes, false);
             if (!string.IsNullOrWhiteSpace(rep.SerieFolio))
                 AgregarTexto(bytes, $"Folio: {rep.SerieFolio}\n");
-            AgregarTexto(bytes, $"UUID:\n{rep.Uuid}\n");
+            AgregarTexto(bytes, $"UUID:\n{PartirCodigo(rep.Uuid, ancho)}\n");
 
             if (!string.IsNullOrWhiteSpace(rep.UrlVerificacion))
             {
@@ -1493,7 +1493,10 @@ public class TicketVentaService
         if (!string.IsNullOrWhiteSpace(ticket.Uuid))
         {
             Centrar(bytes);
-            AgregarTexto(bytes, $"FOLIO:\n{ticket.Uuid}\n");
+            // No se rotula «FOLIO» (se confundía con el folio del ticket) y,
+            // si no cabe en un renglón, se parte en un guion: la impresora lo
+            // cortaba a media palabra y el salto se leía como un guion más.
+            AgregarTexto(bytes, $"Codigo de venta:\n{PartirCodigo(ticket.Uuid, ancho)}\n");
         }
 
 
@@ -1965,6 +1968,33 @@ public class TicketVentaService
     private static void SeparadorDoble(List<byte> bytes, int ancho)
     {
         AgregarTexto(bytes, new string('=', ancho) + "\n");
+    }
+
+
+    /// <summary>
+    /// Un código largo (UUID) en renglones completos: si no cabe en el ancho
+    /// del ticket se corta después de un guion, nunca a media palabra.
+    /// </summary>
+    private static string PartirCodigo(string codigo, int ancho)
+    {
+        codigo = (codigo ?? string.Empty).Trim();
+
+        if (ancho <= 0 || codigo.Length <= ancho)
+            return codigo;
+
+        var renglones = new System.Collections.Generic.List<string>();
+        var resto = codigo;
+
+        while (resto.Length > ancho)
+        {
+            var corte = resto.LastIndexOf('-', ancho - 1);
+            var largo = corte > 0 ? corte + 1 : ancho;
+            renglones.Add(resto[..largo]);
+            resto = resto[largo..];
+        }
+
+        renglones.Add(resto);
+        return string.Join("\n", renglones);
     }
 
 

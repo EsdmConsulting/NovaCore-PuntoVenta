@@ -168,7 +168,7 @@
                     <StackPanel Spacing="2">
                         <TextBlock Classes="tituloSeccion" Text="Buscar ticket"/>
                         <TextBlock Classes="subtituloSeccion"
-                                   Text="Escribe el folio que viene impreso en el ticket (abajo, en «Ticket:»). Solo se devuelven ventas pagadas en efectivo."/>
+                                   Text="Escribe el folio del ticket (PV-…) o el código de venta que viene al final del ticket. Solo se devuelven ventas pagadas en efectivo."/>
                     </StackPanel>
 
                     <Grid ColumnDefinitions="*,Auto,Auto"

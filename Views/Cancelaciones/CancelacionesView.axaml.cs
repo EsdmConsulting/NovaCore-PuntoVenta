@@ -177,7 +177,7 @@ public partial class CancelacionesView
 
         var confirmacion =
             new ConfirmarCancelacionWindow(
-                ViewModel.VentaDetalle.Folio ?? string.Empty,
+                ViewModel.VentaDetalle.FolioMostrar,
                 ViewModel.VentaDetalle.TextoTotal,
                 motivo);
 
