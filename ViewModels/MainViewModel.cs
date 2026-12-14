@@ -353,6 +353,9 @@ public partial class MainViewModel : ViewModelBase
             });
         NovaCoreESDM.Services.Retiros.AlertaEfectivo.Iniciar();
 
+        // Caja que cobra: imprime sola los pases que le envían con F6.
+        NovaCoreESDM.Services.CobroTickets.ImpresionAutomaticaCaja.Iniciar();
+
         RetiroEfectivoModulo.VolverAVender = () =>
         {
             NovaCoreESDM.Services.Retiros.AlertaEfectivo.RevisarAhora();

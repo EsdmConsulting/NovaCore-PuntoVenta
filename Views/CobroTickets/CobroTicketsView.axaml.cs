@@ -17,6 +17,14 @@ public partial class CobroTicketsView : UserControl
 
     private CobroTicketsViewModel? _viewModel;
 
+    /// <summary>Llegó e imprimió un pase nuevo: refrescar sin esperar los 20 s.</summary>
+    private void AlImprimirPase() =>
+        Dispatcher.UIThread.Post(async () =>
+        {
+            if (_viewModel is not null)
+                await _viewModel.ActualizarEnSegundoPlanAsync();
+        });
+
 
     public CobroTicketsView()
     {
@@ -75,6 +83,7 @@ public partial class CobroTicketsView : UserControl
     {
         base.OnAttachedToVisualTree(e);
         _temporizador.Start();
+        NovaCoreESDM.Services.CobroTickets.ImpresionAutomaticaCaja.Imprimio += AlImprimirPase;
 
         Dispatcher.UIThread.Post(
             () => this.FindControl<TextBox>("PaseTextBox")?.Focus(),
@@ -85,6 +94,7 @@ public partial class CobroTicketsView : UserControl
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         _temporizador.Stop();
+        NovaCoreESDM.Services.CobroTickets.ImpresionAutomaticaCaja.Imprimio -= AlImprimirPase;
         base.OnDetachedFromVisualTree(e);
     }
 

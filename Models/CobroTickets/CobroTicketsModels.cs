@@ -25,6 +25,16 @@ public class RespuestaCobroTickets<T>
     [JsonPropertyName("data")]
     public T? Data { get; set; }
 
+    // Impresión automática en caja (SQL 234): vienen fuera de «data».
+    [JsonPropertyName("disponible")]
+    public bool? Disponible { get; set; }
+
+    [JsonPropertyName("marcado")]
+    public bool? Marcado { get; set; }
+
+    [JsonPropertyName("liberado")]
+    public bool? Liberado { get; set; }
+
     public bool Ok => Res == 1;
 }
 
@@ -468,3 +478,15 @@ public sealed class TextoONumeroConverter : JsonConverter<string>
     public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options) =>
         writer.WriteStringValue(value);
 }
+
+
+/// <summary>POST api/pos/ventas/{id}/impreso-caja.</summary>
+public class ImpresoCajaRequest
+{
+    [JsonPropertyName("id_caja")]
+    public int IdCaja { get; set; }
+
+    [JsonPropertyName("accion")]
+    public string Accion { get; set; } = "marcar";
+}
+

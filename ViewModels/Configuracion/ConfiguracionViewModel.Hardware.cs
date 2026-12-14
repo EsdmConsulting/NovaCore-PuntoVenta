@@ -34,10 +34,35 @@ public partial class ConfiguracionViewModel
             var es58 = _formatoConfiguracion.Obtener().AnchoCaracteres <= 36;
             Papel58mm = es58;
             Papel80mm = !es58;
+            ImprimirEnviosEnCaja = _formatoConfiguracion.Obtener().ImprimirEnviosEnCaja;
         }
         finally
         {
             _cargandoPapel = false;
+        }
+    }
+
+    /// <summary>Caja que cobra: imprimir sola el pase de cada ticket enviado con F6.</summary>
+    [ObservableProperty]
+    private bool imprimirEnviosEnCaja = true;
+
+    partial void OnImprimirEnviosEnCajaChanged(bool value)
+    {
+        if (_cargandoPapel)
+            return;
+
+        try
+        {
+            var formato = _formatoConfiguracion.Obtener();
+            formato.ImprimirEnviosEnCaja = value;
+            _formatoConfiguracion.Guardar(formato);
+            MensajePapel = value
+                ? "Esta caja imprimirá sola los tickets que le envíen."
+                : "Esta caja ya no imprimirá sola los tickets que le envíen.";
+        }
+        catch (Exception ex)
+        {
+            MensajePapel = $"No se pudo guardar la opción: {ex.Message}";
         }
     }
 

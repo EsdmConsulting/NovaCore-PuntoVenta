@@ -49,4 +49,8 @@ public class TicketFormatConfiguration
     public int LineasEnBlancoAlFinal { get; set; } = 3;
 
     public bool CortarPapel { get; set; } = true;
+
+    // Caja que cobra: imprime sola el pase de cada ticket que le envían
+    // con F6 (sondeo cada segundo). Se apaga por equipo desde Configuración.
+    public bool ImprimirEnviosEnCaja { get; set; } = true;
 }

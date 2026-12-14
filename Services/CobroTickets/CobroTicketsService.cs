@@ -51,6 +51,19 @@ public class CobroTicketsService
         GetAsync<List<TicketEnviado>>($"api/pos/ventas/enviadas?id_caja={PosSession.IdCaja}", "tickets enviados");
 
 
+    /// <summary>Tickets enviados a esta caja que aún no se imprimen aquí (SQL 234).</summary>
+    public Task<RespuestaCobroTickets<List<TicketEnviado>>> PorImprimirAsync() =>
+        GetAsync<List<TicketEnviado>>($"api/pos/ventas/por-imprimir?id_caja={PosSession.IdCaja}", "tickets por imprimir", silencioso: true);
+
+
+    /// <summary>marcar: lo aparta para imprimirlo (solo una estación lo logra); liberar: falló la impresión.</summary>
+    public Task<RespuestaCobroTickets<object>> ImpresoCajaAsync(int idVenta, bool marcar) =>
+        PostAsync<object>(
+            $"api/pos/ventas/{idVenta}/impreso-caja",
+            new ImpresoCajaRequest { IdCaja = PosSession.IdCaja, Accion = marcar ? "marcar" : "liberar" },
+            "marcar el pase como impreso");
+
+
     /// <summary>La caja que cobra abre el ticket (pasa a su turno como venta en curso).</summary>
     /// <summary>
     /// Con el pase escaneado va a ventas/tomar {codigo_pase} (el servidor
@@ -106,15 +119,17 @@ public class CobroTicketsService
 
     // =========================================================
 
-    private static async Task<RespuestaCobroTickets<T>> GetAsync<T>(string ruta, string que)
+    private static async Task<RespuestaCobroTickets<T>> GetAsync<T>(string ruta, string que, bool silencioso = false)
     {
         try
         {
-            using var limite = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            using var limite = new CancellationTokenSource(TimeSpan.FromSeconds(silencioso ? 8 : 20));
             using var response = await ApiClient.Http.GetAsync(ruta, limite.Token);
 
             var contenido = await response.Content.ReadAsStringAsync(limite.Token);
-            Console.WriteLine($"RESPUESTA API COBRO TICKETS GET {ruta} ({(int)response.StatusCode}): {contenido}");
+            // El sondeo de cada segundo solo se escribe en la consola si trae algo o falla.
+            if (!silencioso || !response.IsSuccessStatusCode || !contenido.Contains("\"total\":0"))
+                Console.WriteLine($"RESPUESTA API COBRO TICKETS GET {ruta} ({(int)response.StatusCode}): {contenido}");
 
             return Leer<T>(contenido) ?? Fallo<T>(
                 (int)response.StatusCode == 404

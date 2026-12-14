@@ -203,6 +203,12 @@ public class TicketVentaService
         public decimal Total { get; set; }
         public DateTime Fecha { get; set; } = DateTime.Now;
         public List<TicketVentaDetalle> Productos { get; set; } = new();
+
+        /// <summary>Lo imprime sola la caja que cobra al recibir el envío (F6).</summary>
+        public bool CopiaCaja { get; set; }
+
+        /// <summary>Artículos del ticket (la copia de caja no trae el detalle).</summary>
+        public int NumeroArticulos { get; set; }
     }
 
 
@@ -225,7 +231,15 @@ public class TicketVentaService
             AgregarTexto(bytes, linea + "\n");
         Negrita(bytes, false);
 
-        AgregarTexto(bytes, "\nPASE A CAJA\n");
+        if (d.CopiaCaja)
+        {
+            Negrita(bytes, true);
+            AgregarTexto(bytes, "\nTICKET DE PRE-VENTA\n");
+            Negrita(bytes, false);
+            AgregarTexto(bytes, "PASE A CAJA A REALIZAR SU PAGO\n");
+        }
+        else
+            AgregarTexto(bytes, "\nPASE A CAJA\n");
         AgregarTexto(bytes, (d.RequiereFactura ? "[FACTURA]" : "[MOSTRADOR]") + "\n");
 
         // Número del pase en tamaño 3x.
@@ -257,10 +271,10 @@ public class TicketVentaService
 
         Izquierda(bytes);
         Separador(bytes, ancho);
-        AgregarTexto(bytes, AlinearDosColumnas("Fecha:", d.Fecha.ToString("dd/MM/yyyy HH:mm"), ancho));
-        AgregarTexto(bytes, AlinearDosColumnas("Vendio:", $"{d.CajaOrigen}", ancho));
+        AgregarTexto(bytes, AlinearDosColumnas(d.CopiaCaja ? "Enviado:" : "Fecha:", d.Fecha.ToString("dd/MM/yyyy HH:mm"), ancho));
+        AgregarTexto(bytes, AlinearDosColumnas(d.CopiaCaja ? "Terminal:" : "Vendio:", $"{d.CajaOrigen}", ancho));
         if (!string.IsNullOrWhiteSpace(d.Vendedor))
-            AgregarTexto(bytes, AlinearDosColumnas("Atendio:", d.Vendedor, ancho));
+            AgregarTexto(bytes, AlinearDosColumnas(d.CopiaCaja ? "Capturo:" : "Atendio:", d.Vendedor, ancho));
         if (!string.IsNullOrWhiteSpace(d.Cliente))
             AgregarTexto(bytes, AlinearDosColumnas("Cliente:", d.Cliente, ancho));
         if (!string.IsNullOrWhiteSpace(d.Alias) && d.Alias != d.Cliente)
@@ -278,13 +292,18 @@ public class TicketVentaService
             AgregarTexto(bytes, AlinearDosColumnas($"{cantidad} {producto.Producto}", $"${producto.Importe:N2}", ancho));
         }
 
+        if (d.Productos.Count == 0 && d.NumeroArticulos > 0)
+            AgregarTexto(bytes, AlinearDosColumnas("Articulos:", d.NumeroArticulos.ToString(), ancho));
+
         SeparadorDoble(bytes, ancho);
         Negrita(bytes, true);
         AgregarTexto(bytes, AlinearDosColumnas("TOTAL A PAGAR:", $"${d.Total:N2}", ancho));
         Negrita(bytes, false);
 
         Centrar(bytes);
-        AgregarTexto(bytes, "\nEste pase NO es comprobante de pago.\nPresentelo en la caja indicada.\n");
+        AgregarTexto(bytes, d.CopiaCaja
+            ? "\nDocumento informativo sin validez fiscal.\nSujeto a disponibilidad hasta su pago\nen caja.\n"
+            : "\nEste pase NO es comprobante de pago.\nPresentelo en la caja indicada.\n");
 
         AgregarTexto(bytes, new string('\n', Math.Max(0, formato.LineasEnBlancoAlFinal)));
 

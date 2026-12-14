@@ -552,6 +552,9 @@
                                                  Content="58 mm (impresoras chicas)"
                                                  IsChecked="{Binding Papel58mm, Mode=TwoWay}"/>
                                 </StackPanel>
+                                <CheckBox Content="Imprimir automáticamente los tickets que envían otras cajas (F6)"
+                                          IsChecked="{Binding ImprimirEnviosEnCaja, Mode=TwoWay}"
+                                          Margin="0,6,0,0"/>
                                 <TextBlock Text="{Binding MensajePapel}"
                                            IsVisible="{Binding MensajePapel, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                            Foreground="#15803D"

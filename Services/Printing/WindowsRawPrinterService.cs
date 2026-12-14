@@ -137,12 +137,19 @@ public class WindowsRawPrinterService
     {
         return Task.Run(
             () =>
-                ImprimirRaw( ObtenerNombreImpresoraConfigurada(),
-                    contenido,
-                    nombreDocumento
-                )
+            {
+                // Un trabajo a la vez: la impresión automática de pases en
+                // caja puede coincidir con el ticket de una venta.
+                lock (CandadoImpresion)
+                    return ImprimirRaw( ObtenerNombreImpresoraConfigurada(),
+                        contenido,
+                        nombreDocumento
+                    );
+            }
         );
     }
+
+    private static readonly object CandadoImpresion = new();
     
     
 
