@@ -1331,14 +1331,9 @@ public async Task<bool> ProcesarCodigoEscaneadoAsync(
                         &&
                         p.Estatus == 1
                         &&
-                        !string.IsNullOrWhiteSpace(
-                            p.CodigoBarras
-                        )
-                        &&
-                        string.Equals(
-                            p.CodigoBarras.Trim(),
-                            codigo,
-                            StringComparison.OrdinalIgnoreCase
+                        CodigoEsDePresentacion(
+                            p,
+                            codigo
                         )
                 );
 
@@ -1397,6 +1392,78 @@ public async Task<bool> ProcesarCodigoEscaneadoAsync(
                         StringComparison.OrdinalIgnoreCase
                     )
             );
+
+
+    // =====================================================
+    // 2b. CLAVE DEL PRODUCTO (como en el sistema anterior)
+    // =====================================================
+
+    /*
+     * El cajero teclea la clave del producto (1900) y Enter:
+     * se agrega la pieza, es decir, la presentación base.
+     * Los empaques tienen su propio código (1900C = caja).
+     */
+
+    if (productoEncontrado is null)
+    {
+        var productoPorClave =
+            _productosCatalogoCompleto
+                .FirstOrDefault(
+                    p =>
+                        p is not null
+                        &&
+                        p.Estatus == 1
+                        &&
+                        p.AplicaVenta
+                        &&
+                        !string.IsNullOrWhiteSpace(
+                            p.Codigo
+                        )
+                        &&
+                        string.Equals(
+                            p.Codigo.Trim(),
+                            codigo,
+                            StringComparison.OrdinalIgnoreCase
+                        )
+                );
+
+        var presentacionBase =
+            productoPorClave?
+                .Presentaciones?
+                .Where(
+                    p =>
+                        p is not null
+                        &&
+                        p.Estatus == 1
+                )
+                .OrderByDescending(
+                    p => p.EsBase
+                )
+                .FirstOrDefault();
+
+        if (
+            productoPorClave is not null
+            &&
+            presentacionBase is not null
+            &&
+            (
+                presentacionBase.EsBase
+                ||
+                productoPorClave.Presentaciones!.Count(p => p is not null && p.Estatus == 1) == 1
+            )
+        )
+        {
+            await AgregarPresentacionEscaneadaAsync(
+                productoPorClave,
+                presentacionBase
+            );
+
+            return true;
+        }
+
+        productoEncontrado =
+            productoPorClave;
+    }
 
 
     // =====================================================
@@ -1497,6 +1564,41 @@ public async Task<bool> ProcesarCodigoEscaneadoAsync(
     );
 
     return true;
+}
+
+
+// Código principal o cualquiera de los adicionales de la presentación.
+private static bool CodigoEsDePresentacion(
+    PresentacionProducto presentacion,
+    string codigo)
+{
+    if (
+        !string.IsNullOrWhiteSpace(
+            presentacion.CodigoBarras
+        )
+        &&
+        string.Equals(
+            presentacion.CodigoBarras.Trim(),
+            codigo,
+            StringComparison.OrdinalIgnoreCase
+        )
+    )
+    {
+        return true;
+    }
+
+    return presentacion.CodigosAdicionales?
+        .Any(
+            c =>
+                !string.IsNullOrWhiteSpace(c)
+                &&
+                string.Equals(
+                    c.Trim(),
+                    codigo,
+                    StringComparison.OrdinalIgnoreCase
+                )
+        )
+        ?? false;
 }
 
 

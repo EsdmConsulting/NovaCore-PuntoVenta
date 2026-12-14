@@ -20,6 +20,12 @@ public class PresentacionProducto
     [JsonPropertyName("CodigoBarras")]
     public string CodigoBarras { get; set; } = string.Empty;
 
+    // Otros códigos de esta misma presentación (tabla de códigos
+    // adicionales del servidor), p. ej. los códigos alternos del sistema
+    // anterior: «1900C» = caja de 24. La caja los busca igual que CodigoBarras.
+    [JsonPropertyName("CodigosAdicionales")]
+    public List<string> CodigosAdicionales { get; set; } = new();
+
     [JsonPropertyName("EsBase")]
     public bool EsBase { get; set; }
 
