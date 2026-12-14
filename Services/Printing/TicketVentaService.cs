@@ -1948,6 +1948,9 @@ public class TicketVentaService
             "CAJ" or "CJ" => p is "CAJA" or "CJ",
             "BT" or "BTO" => p is "BULTO" or "BT",
             "PQ" or "PAQ" => p is "PAQUETE" or "PQ",
+            "CBT" or "CUB" => p is "CUBETA" or "CBT",
+            "BOL" or "BSA" => p is "BOLSA",
+            "COSTAL" or "CTL" => p is "COSTAL",
             _ => false,
         };
     }
