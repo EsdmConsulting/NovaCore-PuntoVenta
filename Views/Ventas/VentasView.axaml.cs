@@ -225,6 +225,9 @@ public partial class VentasView : UserControl
             _viewModel.SolicitarCambioPrecio +=
                 OnSolicitarCambioPrecio;
 
+            _viewModel.SolicitarPrecioAlAgregar +=
+                OnSolicitarPrecioAlAgregar;
+
             _viewModel.SolicitarAutorizacionQuitarProducto =
                 MostrarAutorizacionQuitarProductoAsync;
 
@@ -1096,6 +1099,62 @@ public partial class VentasView : UserControl
                 }
             }
 
+            EnfocarBuscadorProductos();
+        }
+    }
+
+
+    // =========================================================
+    // PRECIO AL AGREGAR (solo los de la lista, sin contraseña)
+    // =========================================================
+
+    private bool _eligiendoPrecioAlAgregar;
+
+    private async void OnSolicitarPrecioAlAgregar(
+        DetalleVenta detalle)
+    {
+        if (_viewModel is null ||
+            _eligiendoPrecioAlAgregar ||
+            TopLevel.GetTopLevel(this) is not Window parentWindow)
+            return;
+
+        _eligiendoPrecioAlAgregar = true;
+
+        try
+        {
+            var resultado =
+                await new SeleccionarPrecioWindow(
+                        detalle,
+                        _viewModel.IdVentaActual,
+                        soloLista: true)
+                    .ShowDialog<SeleccionPrecioResultado?>(
+                        parentWindow);
+
+            // Esc / «Dejar este precio»: se queda con el que entró.
+            if (resultado is null ||
+                string.IsNullOrWhiteSpace(resultado.TipoPrecio) ||
+                string.Equals(resultado.TipoPrecio, detalle.TipoPrecioAplicado, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            // Ya no está en la venta (lo quitaron mientras elegía).
+            if (!_viewModel.Carrito.Contains(detalle))
+                return;
+
+            await _viewModel.EstablecerPrecioManualAsync(
+                detalle,
+                resultado.TipoPrecio,
+                null,
+                false,
+                null);
+        }
+        catch (Exception ex)
+        {
+            _viewModel.MensajeError =
+                $"No fue posible cambiar el precio: {ex.Message}";
+        }
+        finally
+        {
+            _eligiendoPrecioAlAgregar = false;
             EnfocarBuscadorProductos();
         }
     }

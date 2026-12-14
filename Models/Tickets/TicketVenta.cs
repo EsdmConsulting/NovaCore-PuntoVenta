@@ -289,4 +289,7 @@ public class TicketVentaDetalle
 
     /// <summary>Pasillo/ubicación en bodega (solo para la orden de surtido).</summary>
     public string? Ubicacion { get; set; }
+
+    /// <summary>Clave del producto (se antepone al nombre en el pase de caja, como SAN).</summary>
+    public string? Codigo { get; set; }
 }

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
+using NovaCoreESDM.Models.Tickets;
 using System.Threading;
 using System.Threading.Tasks;
 using NovaCoreESDM.Models.CobroTickets;
@@ -168,7 +170,19 @@ public static class ImpresionAutomaticaCaja
             RequiereFactura = t.RequiereFactura,
             Total = t.Total,
             Fecha = fecha,
-            NumeroArticulos = t.Productos
+            NumeroArticulos = t.Productos,
+            Productos = t.Detalles
+                .Select(x => new TicketVentaDetalle
+                {
+                    Codigo = x.Codigo,
+                    Producto = x.Producto ?? string.Empty,
+                    Presentacion = x.Presentacion ?? string.Empty,
+                    UnidadMedida = x.UnidadMedida ?? string.Empty,
+                    Cantidad = x.Cantidad,
+                    PrecioUnitario = x.PrecioUnitario,
+                    Importe = x.Importe
+                })
+                .ToList()
         };
     }
 }

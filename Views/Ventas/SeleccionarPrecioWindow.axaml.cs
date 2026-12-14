@@ -42,12 +42,24 @@ public partial class SeleccionarPrecioWindow : Window
     private bool _normalizandoPrecio;
     private bool _cargada;
 
-    public SeleccionarPrecioWindow(DetalleVenta detalle, int idVenta)
+    // Al agregar el producto: solo los precios de la lista, sin «Otro»,
+    // sin crear precio y sin dejar predeterminado (eso pide autorización).
+    private readonly bool _soloLista;
+
+    public SeleccionarPrecioWindow(DetalleVenta detalle, int idVenta, bool soloLista = false)
     {
         InitializeComponent();
 
         _detalle = detalle;
         _idVenta = idVenta;
+        _soloLista = soloLista;
+
+        if (soloLista)
+        {
+            TxtEncabezado.Text = "¿CON QUÉ PRECIO ENTRA?";
+            BtnCancelar.Content = "Dejar este precio (Esc)";
+            BtnAplicar.Content = "Usar este precio (Enter)";
+        }
         _preciosService = new PreciosPresentacionService();
 
         Opened += OnOpened;
@@ -118,6 +130,10 @@ public partial class SeleccionarPrecioWindow : Window
 
             foreach (var tipo in data.TiposDisponibles)
             {
+                // Al agregar, ESPECIAL pide administrador en el servidor: no se ofrece.
+                if (_soloLista && string.Equals(tipo.TipoPrecio, "ESPECIAL", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
                 var esPredeterminado = string.Equals(tipo.TipoPrecio, predeterminado, StringComparison.OrdinalIgnoreCase);
                 var esDeSucursal = string.Equals(tipo.Origen, "UNIDAD", StringComparison.OrdinalIgnoreCase);
 
@@ -158,8 +174,9 @@ public partial class SeleccionarPrecioWindow : Window
             TxtPrecioOtro.IsEnabled = false;
 
             // Crear precios y dejar predeterminado solo si el servidor ya lo permite (SQL 160).
-            CardNuevo.IsVisible = data.PuedeCrearPrecios;
-            CardPredeterminado.IsVisible = data.PuedeCrearPrecios;
+            CardNuevo.IsVisible = data.PuedeCrearPrecios && !_soloLista;
+            CardPredeterminado.IsVisible = data.PuedeCrearPrecios && !_soloLista;
+            CardOtro.IsVisible = !_soloLista;
             ChkNuevo.IsChecked = false;
             ActualizarCamposNuevo();
 

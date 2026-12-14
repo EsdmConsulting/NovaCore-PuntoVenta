@@ -339,6 +339,13 @@ public partial class VentasViewModel : ViewModelBase
 
     public event Action<DetalleVenta>?
         SolicitarCambioPrecio;
+
+    /// <summary>
+    /// Producto recién agregado con varios precios vigentes: la vista abre
+    /// «Seleccionar precio» (solo los de la lista, sin contraseña).
+    /// </summary>
+    public event Action<DetalleVenta>?
+        SolicitarPrecioAlAgregar;
     
     
     
@@ -1204,6 +1211,17 @@ public async Task AgregarPresentacionAlCarritoAsync(
 
         MensajeError =
             string.Empty;
+
+
+        // Varios precios en la lista: el cajero elige con cuál entra.
+        // (ESPECIAL no cuenta: al agregar no se ofrece porque pide administrador.)
+        if (nuevoDetalle.TiposDisponibles is { } tiposAlAgregar &&
+            tiposAlAgregar.Count(t => !string.Equals(t.TipoPrecio, "ESPECIAL", StringComparison.OrdinalIgnoreCase)) > 1 &&
+            !nuevoDetalle.EsPromocion)
+        {
+            SolicitarPrecioAlAgregar?.Invoke(
+                nuevoDetalle);
+        }
     }
     catch (Exception ex)
     {

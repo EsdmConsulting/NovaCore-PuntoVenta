@@ -283,16 +283,36 @@ public class TicketVentaService
             AgregarTexto(bytes, AlinearDosColumnas("Entrega:", d.LugarEntrega, ancho));
         Separador(bytes, ancho);
 
+        // Productos como en el ticket de venta: clave y nombre, y debajo
+        // «1 KG X $165.00=   $165.00».
         foreach (var producto in d.Productos)
         {
-            var cantidad = producto.Cantidad == decimal.Truncate(producto.Cantidad)
-                ? producto.Cantidad.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
-                : producto.Cantidad.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture);
+            var nombre = string.IsNullOrWhiteSpace(producto.Codigo)
+                ? producto.Producto
+                : $"{producto.Codigo.Trim()} {producto.Producto}";
 
-            AgregarTexto(bytes, AlinearDosColumnas($"{cantidad} {producto.Producto}", $"${producto.Importe:N2}", ancho));
+            AgregarLineaProducto(
+                bytes,
+                nombre,
+                producto.Presentacion,
+                producto.Cantidad,
+                producto.PrecioUnitario,
+                producto.Importe,
+                ancho,
+                negativo: false,
+                unidad: producto.UnidadMedida);
         }
 
-        if (d.Productos.Count == 0 && d.NumeroArticulos > 0)
+        if (d.Productos.Count > 0)
+        {
+            var articulos = d.Productos.Sum(p => p.Cantidad);
+            Separador(bytes, ancho);
+            AgregarTexto(bytes, AlinearDosColumnas("Articulos:",
+                articulos == decimal.Truncate(articulos)
+                    ? articulos.ToString("0", CultureInfo.InvariantCulture)
+                    : articulos.ToString("0.###", CultureInfo.InvariantCulture), ancho));
+        }
+        else if (d.NumeroArticulos > 0)
             AgregarTexto(bytes, AlinearDosColumnas("Articulos:", d.NumeroArticulos.ToString(), ancho));
 
         SeparadorDoble(bytes, ancho);

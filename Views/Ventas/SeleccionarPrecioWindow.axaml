@@ -31,7 +31,8 @@
             </Border.Background>
 
             <StackPanel Spacing="3">
-                <TextBlock Text="PRECIO DEL PRODUCTO"
+                <TextBlock x:Name="TxtEncabezado"
+                           Text="PRECIO DEL PRODUCTO"
                            Foreground="#475569"
                            FontSize="11"
                            FontWeight="Bold"

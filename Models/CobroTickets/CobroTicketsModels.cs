@@ -399,6 +399,13 @@ public class TicketEnviado
 
 public class DetalleTicketEnviado
 {
+    // Para el pase que imprime la caja (como SAN: «661 PEPITA… 1 KG X $165.00=»).
+    [JsonPropertyName("codigo")]
+    public string? Codigo { get; set; }
+
+    [JsonPropertyName("unidad_medida")]
+    public string? UnidadMedida { get; set; }
+
     [JsonPropertyName("producto")]
     public string Producto { get; set; } = string.Empty;
 
@@ -529,3 +536,4 @@ public class PedidoAnticipadoRequest
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? IdCliente { get; set; }
 }
+
