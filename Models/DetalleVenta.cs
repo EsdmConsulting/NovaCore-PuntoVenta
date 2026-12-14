@@ -295,8 +295,12 @@ public partial class DetalleVenta : ObservableObject
     // IMPORTES
     // =========================================================
 
+    // Redondeado a centavos por renglón, mitad hacia arriba, igual que el
+    // servidor (PHP round): 0.477 kg × $105 = 50.085 → 50.09. Sin esto el
+    // total de la caja quedaba un centavo abajo con productos de báscula y
+    // el servidor no dejaba terminar la venta ya pagada.
     public decimal Importe =>
-        PrecioUnitario * Cantidad;
+        Math.Round(PrecioUnitario * Cantidad, 2, MidpointRounding.AwayFromZero);
 
 
     // =========================================================
