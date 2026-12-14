@@ -1145,6 +1145,7 @@ public partial class VentasViewModel
                         ? $"{l.NombrePresentacion} - PROMOCION (GRATIS)"
                         : $"{l.NombrePresentacion} - PROMOCION",
                 Cantidad = l.Cantidad,
+                UnidadMedida = l.UnidadMedida,
                 PrecioUnitario = l.PrecioUnitario,
                 Importe = l.Importe
             }).ToList(),

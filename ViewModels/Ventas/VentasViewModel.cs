@@ -3825,6 +3825,9 @@ public async Task<bool> FinalizarVentaAsync()
                             Cantidad =
                                 detalle.Cantidad,
 
+                            UnidadMedida =
+                                detalle.UnidadMedida,
+
                             PrecioUnitario =
                                 detalle.PrecioUnitario,
 

@@ -1237,7 +1237,8 @@ public class TicketVentaService
                 producto.PrecioUnitario,
                 producto.Importe,
                 ancho,
-                negativo: false);
+                negativo: false,
+                unidad: producto.UnidadMedida);
         }
 
 
@@ -1849,10 +1850,12 @@ public class TicketVentaService
         decimal precioUnitario,
         decimal importe,
         int ancho,
-        bool negativo)
+        bool negativo,
+        string? unidad = null)
     {
         nombre = (nombre ?? string.Empty).Trim();
         presentacion = (presentacion ?? string.Empty).Trim();
+        unidad = (unidad ?? string.Empty).Trim().ToUpperInvariant();
 
         var basePresentacion = presentacion;
         var extra = string.Empty;
@@ -1868,6 +1871,35 @@ public class TicketVentaService
             nombre.EndsWith(" - " + basePresentacion, StringComparison.OrdinalIgnoreCase))
         {
             nombre = nombre[..^(basePresentacion.Length + 3)].TrimEnd();
+        }
+
+        // Como SAN: «10 PZA X $25.00=   $250.00». La presentación pasa al
+        // renglón del nombre solo si la unidad no la dice ya (Pieza = PZA).
+        if (unidad.Length > 0)
+        {
+            if (basePresentacion.Length > 0 && !PresentacionEsUnidad(basePresentacion, unidad))
+                nombre = $"{nombre} ({basePresentacion})";
+
+            AgregarTexto(bytes, nombre + "\n");
+
+            var cantidadSan =
+                cantidad == decimal.Truncate(cantidad)
+                    ? cantidad.ToString("0", CultureInfo.InvariantCulture)
+                    : cantidad.ToString("0.000", CultureInfo.InvariantCulture);
+
+            var signoSan = negativo ? "-" : string.Empty;
+            var izquierdaSan = $"  {signoSan}{cantidadSan} {unidad} X ${precioUnitario:N2}=";
+            var derechaSan = $"{signoSan}${importe:N2}";
+
+            if (Sanitizar(izquierdaSan).Length + Sanitizar(derechaSan).Length + 1 > ancho)
+                izquierdaSan = $"  {signoSan}{cantidadSan} X ${precioUnitario:N2}=";
+
+            AgregarTexto(bytes, AlinearDosColumnas(izquierdaSan, derechaSan, ancho));
+
+            if (extra.Length > 0)
+                AgregarTexto(bytes, $"  {extra}\n");
+
+            return;
         }
 
         AgregarTexto(bytes, nombre + "\n");
@@ -1895,6 +1927,29 @@ public class TicketVentaService
 
         if (extra.Length > 0)
             AgregarTexto(bytes, $"  {extra}\n");
+    }
+
+
+    // «Pieza» con PZA, «Kilo» con KG…: la unidad ya dice la presentación.
+    private static bool PresentacionEsUnidad(string presentacion, string unidad)
+    {
+        var p = presentacion.Trim().ToUpperInvariant()
+            .Replace("Á", "A").Replace("É", "E").Replace("Í", "I").Replace("Ó", "O").Replace("Ú", "U");
+
+        if (p == unidad)
+            return true;
+
+        return unidad switch
+        {
+            "PZA" or "PZ" or "PZAS" => p is "PIEZA" or "PIEZAS" or "PZA" or "PZ",
+            "KG" or "KGS" => p is "KILO" or "KILOS" or "KILOGRAMO" or "KILOGRAMOS" or "KG",
+            "GR" or "GRA" or "G" => p is "GRAMO" or "GRAMOS" or "GR",
+            "LT" or "L" => p is "LITRO" or "LITROS" or "LT",
+            "CAJ" or "CJ" => p is "CAJA" or "CJ",
+            "BT" or "BTO" => p is "BULTO" or "BT",
+            "PQ" or "PAQ" => p is "PAQUETE" or "PQ",
+            _ => false,
+        };
     }
 
 

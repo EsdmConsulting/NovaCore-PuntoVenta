@@ -360,6 +360,7 @@ public class ReimpresionService
                     Producto = linea.NombreMostrar,
                     Presentacion = linea.NombrePresentacion ?? string.Empty,
                     Cantidad = linea.CantidadComercial,
+                    UnidadMedida = linea.UnidadMedida ?? string.Empty,
                     PrecioUnitario = linea.PrecioUnitario,
                     Importe = linea.TotalLinea,
                     Ubicacion = linea.Ubicacion

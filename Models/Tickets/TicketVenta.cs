@@ -277,6 +277,9 @@ public class TicketVentaDetalle
 
     public decimal Cantidad { get; set; }
 
+    /// <summary>Unidad de la presentación (PZA, KG, CAJ…): «10 PZA X $25.00=» como en SAN.</summary>
+    public string UnidadMedida { get; set; } = string.Empty;
+
     public decimal PrecioUnitario { get; set; }
 
     public decimal Importe { get; set; }
