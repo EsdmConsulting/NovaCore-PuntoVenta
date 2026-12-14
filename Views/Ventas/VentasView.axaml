@@ -531,6 +531,16 @@
                                                             </ItemsControl.ItemTemplate>
                                                         </ItemsControl>
                                                     </StackPanel>
+
+                                                    <!-- EXISTENCIA en la sucursal (antes de agregar) -->
+                                                    <Border Classes="existenciaTarjeta"
+                                                            Classes.agotado="{Binding SinExistenciaTarjeta}"
+                                                            IsVisible="{Binding MuestraExistenciaTarjeta}"
+                                                            HorizontalAlignment="Center"
+                                                            Margin="0,4,0,0">
+                                                        <TextBlock Text="{Binding TextoExistenciaTarjeta}"
+                                                                   TextTrimming="CharacterEllipsis"/>
+                                                    </Border>
                                                 </StackPanel>
 
                                                 <!-- PRESENTACIONES -->
@@ -1695,6 +1705,24 @@
             <Setter Property="Foreground" Value="#16A34A"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+
+        <!-- Existencia en la tarjeta: verde con stock, rojo agotado -->
+        <Style Selector="Border.existenciaTarjeta">
+            <Setter Property="Background" Value="#ECFDF3"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="8,2"/>
+        </Style>
+        <Style Selector="Border.existenciaTarjeta TextBlock">
+            <Setter Property="Foreground" Value="#0B6B33"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style Selector="Border.existenciaTarjeta.agotado">
+            <Setter Property="Background" Value="#FEF2F2"/>
+        </Style>
+        <Style Selector="Border.existenciaTarjeta.agotado TextBlock">
+            <Setter Property="Foreground" Value="#B91C1C"/>
         </Style>
 
 

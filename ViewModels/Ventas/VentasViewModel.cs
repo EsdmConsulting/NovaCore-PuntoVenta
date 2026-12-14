@@ -252,6 +252,12 @@ public partial class VentasViewModel : ViewModelBase
     [ObservableProperty]
     private decimal _ultimoCambio;
 
+    // Efectivo que entregó el cliente y su cambio en la venta en curso (se
+    // suman si pagó en efectivo más de una vez); salen en el ticket.
+    private int _idVentaEfectivoTicket;
+    private decimal _efectivoRecibidoTicket;
+    private decimal _cambioTicket;
+
 
     // =========================================================
     // PROPIEDADES CALCULADAS DEL CARRITO
@@ -512,6 +518,21 @@ public async Task CargarProductosAsync()
             nameof(TieneProductosDisponibles));
     }
 }
+
+
+    /// <summary>
+    /// Lo disponible que confirmó el servidor al agregar, cambiar o quitar
+    /// un producto se refleja en la tarjeta del buscador.
+    /// </summary>
+    private void ActualizarExistenciaCatalogo(Producto? producto, decimal disponible)
+    {
+        if (producto is null || producto.IdPresentacion <= 0)
+            return;
+
+        _productosCatalogoCompleto
+            .FirstOrDefault(p => p.Id == producto.Id)?
+            .ActualizarExistencia(producto.IdPresentacion, disponible);
+    }
 
 
     // =========================================================
@@ -1154,6 +1175,10 @@ public async Task AgregarPresentacionAlCarritoAsync(
 
         nuevoDetalle.ExistenciaDisponible =
             resultadoDetalle.Data.ExistenciaDisponible;
+
+        ActualizarExistenciaCatalogo(
+            nuevoDetalle.Producto,
+            resultadoDetalle.Data.ExistenciaDisponible);
 
         // Tienda con venta sin existencia: el servidor manda el tope
         // (0 = sin tope). Si no lo manda, se calcula como siempre.
@@ -1978,6 +2003,10 @@ private void AplicarActualizacionDetalle(
             resultado.Data
                 .Inventario
                 .ExistenciaDisponible;
+
+        ActualizarExistenciaCatalogo(
+            detalle.Producto,
+            resultado.Data.Inventario.ExistenciaDisponible);
 
 
         detalle.MaximoLinea =
@@ -2808,6 +2837,16 @@ public async Task<bool> RegistrarPagoEfectivoAsync(
 
         _pagoSinConfirmar =
             false;
+
+        if (_idVentaEfectivoTicket != IdVentaActual)
+        {
+            _idVentaEfectivoTicket = IdVentaActual;
+            _efectivoRecibidoTicket = 0m;
+            _cambioTicket = 0m;
+        }
+
+        _efectivoRecibidoTicket += recibido > 0m ? recibido : importeAplicado;
+        _cambioTicket += cambio > 0m ? cambio : 0m;
 
         MontoPagadoActual =
             resultado.Data.MontoPagado;
@@ -3997,6 +4036,19 @@ public async Task<bool> FinalizarVentaAsync()
                     TicketVenta.UrlPlataforma
             };
 
+        // Efectivo: cuánto entregó el cliente y su cambio (solo de esta venta).
+        if (ticket.Efectivo > 0m &&
+            _idVentaEfectivoTicket == IdVentaActual &&
+            _efectivoRecibidoTicket > 0m)
+        {
+            ticket.Recibido = _efectivoRecibidoTicket;
+            ticket.Cambio = _cambioTicket;
+        }
+
+        _idVentaEfectivoTicket = 0;
+        _efectivoRecibidoTicket = 0m;
+        _cambioTicket = 0m;
+
         // Pie dinámico: quién capturó (ticket enviado con F6) y saldos del crédito.
         if (EnvioActual is { } envioTicket && _idVentaEnvio == IdVentaActual)
             ticket.Capturista = envioTicket.Vendedor ?? string.Empty;
@@ -4998,6 +5050,11 @@ private async Task EliminarProductoConPermisoAsync(
         {
             MensajeError =
                 string.Empty;
+
+            if (resultado.Data?.Inventario is { } inventarioQuitado)
+                ActualizarExistenciaCatalogo(
+                    detalle.Producto,
+                    inventarioQuitado.ExistenciaDisponible);
 
 
             // =================================================
