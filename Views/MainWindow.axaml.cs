@@ -519,9 +519,21 @@ protected override void OnKeyDown(Avalonia.Input.KeyEventArgs e)
     }
 
     // Teclado estilo SAN (Configuración, por equipo): F8 abre la bandeja de
-    // cobro y F10 el menú de caja con lo que en NovaCore tiene tecla propia
+    // cobro y Shift+F10 el menú de caja (F10 sola también, fuera de la venta
+    // o en la caja que solo vende; en la venta de la caja que cobra, cobra) con lo que en NovaCore tiene tecla propia
     // (retiro, reimpresión, abono, transferencias…). F3, F4 y F7 no son
     // globales en SAN: en la venta son buscar, precio y pedido.
+    if (NovaCoreESDM.Services.Configuration.TecladoConfigurationService.EsSan &&
+        e.Key == Avalonia.Input.Key.F10 &&
+        e.KeyModifiers == Avalonia.Input.KeyModifiers.Shift &&
+        DataContext is MainViewModel vmMenuSan)
+    {
+        // Shift+F10: menú de caja (en la venta, F10 sola cobra).
+        e.Handled = true;
+        _ = AbrirMenuCajaSanAsync(vmMenuSan);
+        return;
+    }
+
     if (NovaCoreESDM.Services.Configuration.TecladoConfigurationService.EsSan &&
         e.KeyModifiers == Avalonia.Input.KeyModifiers.None &&
         DataContext is MainViewModel vmSan)

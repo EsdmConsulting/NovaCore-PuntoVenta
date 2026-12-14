@@ -22,17 +22,23 @@ public partial class VentasViewModel
 
     public bool EsTecladoNovaCore => !EsTecladoSan;
 
-    /// <summary>F6 en SAN: cobra en la caja que cobra; envía a caja en la que solo vende.</summary>
-    public string TextoF6San => PosSession.CajaSoloVende ? "Enviar a caja" : "Cobrar";
+    /// <summary>
+    /// F10 en SAN: cobrar en la caja que cobra; en la que solo vende abre el
+    /// menú de caja (allí no se cobra).
+    /// </summary>
+    public string TextoF10San => PosSession.CajaSoloVende ? "Menú caja" : "Cobrar";
+
+    /// <summary>En la caja que cobra el menú de caja va en Shift+F10.</summary>
+    public bool MostrarShiftF10San => !PosSession.CajaSoloVende;
 
     /// <summary>F8 en SAN abre la bandeja de cobro; la caja que solo vende no tiene.</summary>
     public bool MostrarF8San => !PosSession.CajaSoloVende;
 
-    // Etiquetas de tecla en los botones de la pantalla de venta.
-    public string TeclaCobrar => EsTecladoSan ? "F6" : "F10";
+    // Etiquetas de tecla en los botones de la pantalla de venta. F6 envía a
+    // cobro y F10 cobra en los dos teclados (en SAN, F6 es «SALD. PEND.»).
+    public string TeclaCobrar => "F10";
     public string TeclaCliente => EsTecladoSan ? "F5" : "F9";
-    /// <summary>En SAN, la caja que cobra usa F6 para cobrar: enviar a otra caja queda sin tecla.</summary>
-    public string TeclaEnviarOtraCaja => EsTecladoSan && !PosSession.CajaSoloVende ? string.Empty : "F6";
+    public string TeclaEnviarOtraCaja => "F6";
 
     [ObservableProperty]
     private DetalleVenta? _renglonActivo;
@@ -67,7 +73,8 @@ public partial class VentasViewModel
     {
         OnPropertyChanged(nameof(EsTecladoSan));
         OnPropertyChanged(nameof(EsTecladoNovaCore));
-        OnPropertyChanged(nameof(TextoF6San));
+        OnPropertyChanged(nameof(TextoF10San));
+        OnPropertyChanged(nameof(MostrarShiftF10San));
         OnPropertyChanged(nameof(MostrarF8San));
         OnPropertyChanged(nameof(TeclaCobrar));
         OnPropertyChanged(nameof(TeclaCliente));

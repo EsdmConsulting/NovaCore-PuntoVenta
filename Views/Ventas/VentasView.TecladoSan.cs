@@ -14,12 +14,13 @@ namespace NovaCoreESDM.Views.Ventas;
 /// equipo en Configuración. Sustituye la cadena F5–F12 de NovaCore:
 ///
 ///   F1 catálogo · F2 cantidad · F3 buscar producto · F4 precio
-///   F5 cliente · F6 cobrar (o enviar a caja si solo vende) · F7 pedido
+///   F5 cliente · F6 enviar a cobro (el «SALD. PEND.» de SAN) · F7 pedido
+///   F10 cobrar (en la caja que solo vende, menú de caja)
 ///   F9 existencias por bodega · F11/F12 igual que siempre
 ///   ↑/↓ renglón activo · NumPad +/− piezas · Supr quita el renglón
 ///   Esc limpia la búsqueda; con la búsqueda vacía cancela la venta (confirma)
 ///
-/// F8 (bandeja) y F10 (menú de caja) los atiende MainWindow.
+/// F8 (bandeja) y Shift+F10 (menú de caja) los atiende MainWindow.
 /// </summary>
 public partial class VentasView
 {
@@ -80,16 +81,19 @@ public partial class VentasView
                 return true;
 
             case Key.F6:
+                // Como «SALD. PEND.» de SAN: la venta queda en espera y se
+                // cobra en caja. En todas las cajas, también en la que cobra.
                 e.Handled = true;
-                if (PosSession.CajaSoloVende)
-                {
-                    if (vm.EnviarACobroCommand.CanExecute(null))
-                        vm.EnviarACobroCommand.Execute(null);
-                }
-                else if (vm.CobrarCommand.CanExecute(null))
-                {
+                if (vm.EnviarACobroCommand.CanExecute(null))
+                    vm.EnviarACobroCommand.Execute(null);
+                return true;
+
+            case Key.F10 when !PosSession.CajaSoloVende && e.KeyModifiers == KeyModifiers.None:
+                // Cobrar, igual que en NovaCore. En la caja que solo vende,
+                // F10 abre el menú de caja (MainWindow).
+                e.Handled = true;
+                if (vm.CobrarCommand.CanExecute(null))
                     vm.CobrarCommand.Execute(null);
-                }
                 return true;
 
             case Key.F7:

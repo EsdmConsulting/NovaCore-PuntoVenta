@@ -1354,8 +1354,8 @@
                     </StackPanel>
 
                     <StackPanel Classes="atajo">
-                        <Border Classes="tecla teclaVerde"><TextBlock Text="F6"/></Border>
-                        <TextBlock Text="{Binding TextoF6San}"/>
+                        <Border Classes="tecla"><TextBlock Text="F6"/></Border>
+                        <TextBlock Text="Enviar a cobro"/>
                     </StackPanel>
 
                     <StackPanel Classes="atajo">
@@ -1374,7 +1374,12 @@
                     </StackPanel>
 
                     <StackPanel Classes="atajo">
-                        <Border Classes="tecla"><TextBlock Text="F10"/></Border>
+                        <Border Classes="tecla teclaVerde"><TextBlock Text="F10"/></Border>
+                        <TextBlock Text="{Binding TextoF10San}"/>
+                    </StackPanel>
+
+                    <StackPanel Classes="atajo" IsVisible="{Binding MostrarShiftF10San}">
+                        <Border Classes="tecla"><TextBlock Text="Shift+F10"/></Border>
                         <TextBlock Text="Menú caja"/>
                     </StackPanel>
 
