@@ -1175,6 +1175,10 @@ public partial class VentasViewModel
             ContenidoQr = TicketVenta.UrlPlataforma
         };
 
+        // Sin conexión no se conoce el saldo: el comprobante sale con el importe.
+        if (ticket.EsCredito)
+            ticket.CreditoCliente = ClientePosSeleccionado?.Nombre ?? string.Empty;
+
         await EntregarTicketYLimpiarAsync(ticket);
 
         ActualizarEstadoConexion();

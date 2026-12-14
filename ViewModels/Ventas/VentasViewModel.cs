@@ -3389,6 +3389,9 @@ private async Task<bool> RegistrarPagoTarjetaAsync(
 // FINALIZAR VENTA A CRÉDITO
 // =========================================================
 
+/// <summary>Saldo del cliente antes de la nota a crédito (para el ticket).</summary>
+private decimal? _saldoAnteriorCredito;
+
 public async Task<bool> FinalizarVentaCreditoAsync()
 {
     // =====================================================
@@ -3493,6 +3496,20 @@ public async Task<bool> FinalizarVentaCreditoAsync()
         Console.WriteLine(
             "====================================");
 
+
+        // Saldo antes de esta nota, para el comprobante de crédito
+        // (si no responde, el ticket sale sin saldos).
+        _saldoAnteriorCredito = null;
+        try
+        {
+            var estado = await _creditoService.ConsultarEstadoAsync(ClientePosSeleccionado.Id, Total);
+            if (estado.Res == 1 && estado.Data is not null)
+                _saldoAnteriorCredito = estado.Data.SaldoDeudor;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"No se pudo leer el saldo para el ticket de crédito: {ex.Message}");
+        }
 
         // =================================================
         // 2. FINALIZAR
@@ -3974,6 +3991,18 @@ public async Task<bool> FinalizarVentaAsync()
                 ContenidoQr =
                     TicketVenta.UrlPlataforma
             };
+
+        // Pie dinámico: quién capturó (ticket enviado con F6) y saldos del crédito.
+        if (EnvioActual is { } envioTicket && _idVentaEnvio == IdVentaActual)
+            ticket.Capturista = envioTicket.Vendedor ?? string.Empty;
+
+        if (ticket.EsCredito)
+        {
+            ticket.CreditoCliente = ClientePosSeleccionado?.Nombre ?? string.Empty;
+            ticket.CreditoSaldoAnterior = _saldoAnteriorCredito;
+        }
+
+        _saldoAnteriorCredito = null;
 
 
         // =====================================================

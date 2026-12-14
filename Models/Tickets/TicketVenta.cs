@@ -99,6 +99,24 @@ public class TicketVenta
 
 
     // =========================================================
+    // PIE DINÁMICO (especificación Luis Fer, requerimiento 3)
+    // =========================================================
+
+    /// <summary>Quien capturó el ticket en la caja que solo vende (envío F6).</summary>
+    public string Capturista { get; set; } = string.Empty;
+
+    /// <summary>Cliente acreditado (venta a crédito).</summary>
+    public string CreditoCliente { get; set; } = string.Empty;
+
+    /// <summary>Saldo del cliente antes de esta nota (null = no se pudo consultar).</summary>
+    public decimal? CreditoSaldoAnterior { get; set; }
+
+    public bool EsCredito =>
+        (FormaPago ?? string.Empty).StartsWith("Cr", StringComparison.OrdinalIgnoreCase) &&
+        (FormaPago ?? string.Empty).Contains("dito", StringComparison.OrdinalIgnoreCase);
+
+
+    // =========================================================
     // REIMPRESIÓN
     // =========================================================
 

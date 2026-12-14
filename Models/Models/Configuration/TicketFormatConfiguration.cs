@@ -46,6 +46,13 @@ public class TicketFormatConfiguration
     public string TextoAvisoQr { get; set; } =
         "Tienes 24 horas para facturar tu compra";
 
+    // Políticas de cambio o devolución al pie del ticket de venta.
+    public List<string> PoliticasCambio { get; set; } = new()
+    {
+        "Para cambios o devoluciones es",
+        "indispensable presentar este ticket."
+    };
+
     public int LineasEnBlancoAlFinal { get; set; } = 3;
 
     public bool CortarPapel { get; set; } = true;

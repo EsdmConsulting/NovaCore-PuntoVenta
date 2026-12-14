@@ -347,6 +347,9 @@ public class TicketVentaService
         Negrita(bytes, false);
 
         AgregarTexto(bytes, "\n");
+        Negrita(bytes, true);
+        AgregarTexto(bytes, "COMPROBANTE DE CREDITO\n");
+        Negrita(bytes, false);
         bytes.AddRange(new byte[] { 0x1D, 0x21, 0x11 });
         Negrita(bytes, true);
         AgregarTexto(bytes, a.EsPendienteValidacion ? "RECIBO PROVISIONAL\n" : "ABONO A CREDITO\n");
@@ -591,6 +594,7 @@ public class TicketVentaService
         foreach (var linea in formato.Encabezado)
             AgregarTexto(bytes, linea + "\n");
         AgregarTexto(bytes, "\n");
+        AgregarTexto(bytes, "VALE DE TRASPASO\n");
         bytes.AddRange(new byte[] { 0x1D, 0x21, 0x11 });
         AgregarTexto(bytes, "TRANSFERENCIA\n");
         AgregarTexto(bytes, t.TextoFolio + "\n");
@@ -644,8 +648,9 @@ public class TicketVentaService
         bytes.AddRange(codigo);
         AgregarTexto(bytes, "\nEscanee este codigo en la bodega\nreceptora para firmar de recibido.\n");
 
-        AgregarTexto(bytes, "\n\n_____________________________\nEntrega bodega emisora\n");
-        AgregarTexto(bytes, "\n\n_____________________________\nRecibe bodega receptora\n");
+        AgregarTexto(bytes, "\n\n_____________________________\nEntrega (bodega emisora)\n");
+        AgregarTexto(bytes, "\n\n_____________________________\nTransporta\n");
+        AgregarTexto(bytes, "\n\n_____________________________\nRecibe (bodega receptora)\n");
 
         AgregarTexto(bytes, new string('\n', Math.Max(0, formato.LineasEnBlancoAlFinal)));
         if (formato.CortarPapel)
@@ -1057,6 +1062,15 @@ public class TicketVentaService
 
 
         // =====================================================
+        // TÍTULO SEGÚN EL TIPO DE OPERACIÓN
+        // =====================================================
+
+        Negrita(bytes, true);
+        AgregarTexto(bytes, ticket.EsCredito ? "COMPROBANTE DE CREDITO\n" : "TICKET DE VENTA\n");
+        Negrita(bytes, false);
+
+
+        // =====================================================
         // DATOS DE LA VENTA
         // =====================================================
 
@@ -1069,6 +1083,10 @@ public class TicketVentaService
 
         if (formato.MostrarCajero)
             AgregarTexto(bytes, $"Cajero: {ticket.Cajero}\n");
+
+        if (!string.IsNullOrWhiteSpace(ticket.Capturista) &&
+            !string.Equals(ticket.Capturista.Trim(), ticket.Cajero?.Trim(), StringComparison.OrdinalIgnoreCase))
+            AgregarTexto(bytes, $"Capturo: {ticket.Capturista}\n");
 
         Separador(bytes, ancho);
 
@@ -1222,6 +1240,13 @@ public class TicketVentaService
                 AlinearDosColumnas("Pagado:", $"${ticket.Pagado:N2}", ancho));
         }
 
+        if (!hayDesglose && ticket.Pagado <= 0 && ticket.EsCredito)
+        {
+            AgregarTexto(
+                bytes,
+                AlinearDosColumnas("Credito:", $"${ticket.Total:N2}", ancho));
+        }
+
         if (ticket.Recibido > 0 && ticket.Efectivo > 0)
         {
             AgregarTexto(
@@ -1232,6 +1257,14 @@ public class TicketVentaService
                 bytes,
                 AlinearDosColumnas("Cambio:", $"${ticket.Cambio:N2}", ancho));
         }
+
+
+        // =====================================================
+        // CRÉDITO: SALDOS Y FIRMA DE CONFORMIDAD
+        // =====================================================
+
+        if (ticket.EsCredito)
+            AgregarBloqueCredito(bytes, ticket, ancho);
 
 
         // =====================================================
@@ -1250,6 +1283,13 @@ public class TicketVentaService
 
         foreach (var linea in formato.Pie)
             AgregarTexto(bytes, linea + "\n");
+
+        if (formato.PoliticasCambio.Count > 0)
+        {
+            AgregarTexto(bytes, "\n");
+            foreach (var linea in formato.PoliticasCambio)
+                AgregarTexto(bytes, linea + "\n");
+        }
 
         AgregarTexto(bytes, $"Ticket: {ticket.FolioTicket}\n\n");
 
@@ -1351,6 +1391,39 @@ public class TicketVentaService
 
 
         return bytes.ToArray();
+    }
+
+
+    /// <summary>
+    /// Venta a crédito: cliente, saldo anterior, importe de la nota, saldo
+    /// actual y firma de conformidad (sin saldo anterior, solo el importe).
+    /// </summary>
+    private static void AgregarBloqueCredito(List<byte> bytes, TicketVenta ticket, int ancho)
+    {
+        Separador(bytes, ancho);
+        Izquierda(bytes);
+        Negrita(bytes, true);
+        AgregarTexto(bytes, "VENTA A CREDITO\n");
+        Negrita(bytes, false);
+
+        if (!string.IsNullOrWhiteSpace(ticket.CreditoCliente))
+            AgregarTexto(bytes, AlinearDosColumnas("Cliente:", ticket.CreditoCliente, ancho));
+
+        if (ticket.CreditoSaldoAnterior is { } anterior)
+        {
+            AgregarTexto(bytes, AlinearDosColumnas("Saldo anterior:", $"${anterior:N2}", ancho));
+            AgregarTexto(bytes, AlinearDosColumnas("Importe de la nota:", $"${ticket.Total:N2}", ancho));
+            Negrita(bytes, true);
+            AgregarTexto(bytes, AlinearDosColumnas("SALDO ACTUAL:", $"${anterior + ticket.Total:N2}", ancho));
+            Negrita(bytes, false);
+        }
+        else
+            AgregarTexto(bytes, AlinearDosColumnas("Importe de la nota:", $"${ticket.Total:N2}", ancho));
+
+        Centrar(bytes);
+        AgregarTexto(bytes, "\n\n\n_____________________________\n");
+        AgregarTexto(bytes, "Firma de conformidad del cliente\n");
+        AgregarTexto(bytes, "Acepto el cargo de esta nota a mi\ncuenta de credito.\n");
     }
 
 
