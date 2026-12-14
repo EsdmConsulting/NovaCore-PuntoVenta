@@ -493,6 +493,8 @@ public static class VentasPendientesService
                 requirio_autorizacion = p.RequirioAutorizacion,
                 id_usuario_autoriza = p.RequirioAutorizacion ? p.IdUsuarioAutoriza : (int?)null,
                 usuario_autoriza = p.RequirioAutorizacion ? p.UsuarioAutoriza : null,
+                motivo = string.IsNullOrWhiteSpace(p.Motivo) ? null : p.Motivo,
+                motivo_detalle = string.IsNullOrWhiteSpace(p.MotivoDetalle) ? null : p.MotivoDetalle,
                 fecha_hora = p.Fecha.ToString("yyyy-MM-dd HH:mm:ss")
             }),
             cancelacion = venta.Cancelacion is null

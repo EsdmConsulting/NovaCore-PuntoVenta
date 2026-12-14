@@ -118,6 +118,24 @@ public class ActualizarCantidadVentaRequest
 
 
     // ---------------------------------------------------------
+    // MOTIVO DE LA CANCELACIÓN (SQL 233)
+    // ---------------------------------------------------------
+    //
+    // Por qué se bajó la cantidad de un producto anterior:
+    // CORRECCION_ERROR, MERCANCIA_DANADA, CANCELACION_VENTA,
+    // PRECIO_ERRONEO u OTRO (con motivo_detalle).
+    // ---------------------------------------------------------
+
+    [JsonPropertyName("motivo")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Motivo { get; set; }
+
+    [JsonPropertyName("motivo_detalle")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? MotivoDetalle { get; set; }
+
+
+    // ---------------------------------------------------------
     // PRECIOS DE LA SUCURSAL (SQL 160)
     // ---------------------------------------------------------
     //

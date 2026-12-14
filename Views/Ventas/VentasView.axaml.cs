@@ -222,6 +222,9 @@ public partial class VentasView : UserControl
             _viewModel.SolicitarAutorizacionQuitarProducto =
                 MostrarAutorizacionQuitarProductoAsync;
 
+            _viewModel.SolicitarMotivoQuitarProducto =
+                MostrarMotivoQuitarProductoAsync;
+
             _viewModel.ConfirmarAutorizacionDuplicadaAsync =
                 ConfirmarAutorizacionDuplicadaAsync;
 
@@ -903,6 +906,33 @@ public partial class VentasView : UserControl
             IdUsuario = ventana.Autorizado.IdUsuario,
             Usuario = ventana.Autorizado.Usuario ?? string.Empty,
             Nombre = ventana.Autorizado.Nombre ?? nombre
+        };
+    }
+
+
+    // SQL 233: por qué se quita un producto anterior (como en SAN).
+    private async Task<VentasViewModel.MotivoQuitarProducto?> MostrarMotivoQuitarProductoAsync(
+        string accion)
+    {
+        if (TopLevel.GetTopLevel(this) is not Window owner)
+            return null;
+
+        var ventana =
+            new MotivoCancelacionWindow(accion);
+
+        var aceptado =
+            await ventana.ShowDialog<bool?>(owner);
+
+        if (aceptado != true || string.IsNullOrWhiteSpace(ventana.Clave))
+        {
+            EnfocarBuscadorProductos();
+            return null;
+        }
+
+        return new VentasViewModel.MotivoQuitarProducto
+        {
+            Clave = ventana.Clave,
+            Detalle = ventana.Detalle
         };
     }
 

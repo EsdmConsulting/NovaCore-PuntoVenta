@@ -1792,6 +1792,10 @@ private async Task AgregarPresentacionEscaneadaAsync(
 // CHG-0002: la operación en curso la autorizó un administrador con internet.
 private bool _quitarAutorizadoEnServidor;
 
+// Motivo que dio el cajero al quitar un producto anterior (SQL 233).
+private string? _quitarMotivo;
+private string? _quitarMotivoDetalle;
+
 
 [RelayCommand]
 private void CambiarPrecio(
@@ -2101,7 +2105,9 @@ private async Task IncrementarCantidadSinRegistroAsync(
                     IdVentaActual,
                     detalle.IdDetalle,
                     cantidadNueva,
-                    _quitarAutorizadoEnServidor);
+                    _quitarAutorizadoEnServidor,
+                    _quitarMotivo,
+                    _quitarMotivoDetalle);
 
 
         if (resultado.Res == 1)
@@ -2501,6 +2507,12 @@ public async Task ActualizarCantidadManualAsync(
     _quitarAutorizadoEnServidor =
         permiso.AutorizadoEnServidor;
 
+    _quitarMotivo =
+        permiso.Motivo;
+
+    _quitarMotivoDetalle =
+        permiso.MotivoDetalle;
+
     try
     {
         await ActualizarCantidadManualConPermisoAsync(
@@ -2520,6 +2532,12 @@ public async Task ActualizarCantidadManualAsync(
     {
         _quitarAutorizadoEnServidor =
             false;
+
+        _quitarMotivo =
+            null;
+
+        _quitarMotivoDetalle =
+            null;
 
         await CerrarPermisoAsync(
             permiso);
@@ -2594,7 +2612,9 @@ private async Task ActualizarCantidadManualConPermisoAsync(
                     IdVentaActual,
                     detalle.IdDetalle,
                     cantidadNueva,
-                    _quitarAutorizadoEnServidor);
+                    _quitarAutorizadoEnServidor,
+                    _quitarMotivo,
+                    _quitarMotivoDetalle);
 
 
         if (resultado.Res == 1)
@@ -4570,6 +4590,12 @@ private async Task DisminuirCantidadAsync(
     _quitarAutorizadoEnServidor =
         permiso.AutorizadoEnServidor;
 
+    _quitarMotivo =
+        permiso.Motivo;
+
+    _quitarMotivoDetalle =
+        permiso.MotivoDetalle;
+
     try
     {
         await DisminuirCantidadConPermisoAsync(
@@ -4588,6 +4614,12 @@ private async Task DisminuirCantidadAsync(
     {
         _quitarAutorizadoEnServidor =
             false;
+
+        _quitarMotivo =
+            null;
+
+        _quitarMotivoDetalle =
+            null;
 
         await CerrarPermisoAsync(
             permiso);
@@ -4669,7 +4701,9 @@ private async Task DisminuirCantidadConPermisoAsync(
                     IdVentaActual,
                     detalle.IdDetalle,
                     cantidadNueva,
-                    _quitarAutorizadoEnServidor);
+                    _quitarAutorizadoEnServidor,
+                    _quitarMotivo,
+                    _quitarMotivoDetalle);
 
 
         if (resultado.Res == 1)
@@ -4779,6 +4813,12 @@ private async Task EliminarProductoAsync(
     _quitarAutorizadoEnServidor =
         permiso.AutorizadoEnServidor;
 
+    _quitarMotivo =
+        permiso.Motivo;
+
+    _quitarMotivoDetalle =
+        permiso.MotivoDetalle;
+
     try
     {
         await EliminarProductoConPermisoAsync(
@@ -4796,6 +4836,12 @@ private async Task EliminarProductoAsync(
     {
         _quitarAutorizadoEnServidor =
             false;
+
+        _quitarMotivo =
+            null;
+
+        _quitarMotivoDetalle =
+            null;
 
         await CerrarPermisoAsync(
             permiso);
@@ -4905,7 +4951,9 @@ private async Task EliminarProductoConPermisoAsync(
                 .EliminarProductoAsync(
                     idVenta,
                     idDetalle,
-                    _quitarAutorizadoEnServidor);
+                    _quitarAutorizadoEnServidor,
+                    _quitarMotivo,
+                    _quitarMotivoDetalle);
 
 
         // =====================================================
@@ -4994,7 +5042,9 @@ if (
                 .EliminarProductoAsync(
                     idVenta,
                     idDetalle,
-                    _quitarAutorizadoEnServidor);
+                    _quitarAutorizadoEnServidor,
+                    _quitarMotivo,
+                    _quitarMotivoDetalle);
 
 
         if (segundoIntento.Res == 1)

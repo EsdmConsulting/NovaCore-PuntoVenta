@@ -104,6 +104,11 @@ public sealed class ProductoCanceladoVenta
     public int IdUsuarioAutoriza { get; set; }
     public string UsuarioAutoriza { get; set; } = string.Empty;
     public string NombreAutoriza { get; set; } = string.Empty;
+
+    /// <summary>Por qué se quitó (SQL 233). null = deshacer lo último, no se pregunta.</summary>
+    public string? Motivo { get; set; }
+    public string? MotivoDetalle { get; set; }
+
     public DateTime Fecha { get; set; } = DateTime.Now;
 }
 

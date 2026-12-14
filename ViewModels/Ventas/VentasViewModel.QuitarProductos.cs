@@ -42,6 +42,20 @@ public partial class VentasViewModel
         public int IdUsuarioAutoriza { get; init; }
         public string UsuarioAutoriza { get; init; } = string.Empty;
         public string NombreAutoriza { get; init; } = string.Empty;
+
+        /// <summary>Por qué se quita (SQL 233). null = libre, no se pregunta.</summary>
+        public string? Motivo { get; init; }
+        public string? MotivoDetalle { get; init; }
+    }
+
+    /// <summary>Motivo que eligió el cajero (lo devuelve la ventana de motivo).</summary>
+    public sealed class MotivoQuitarProducto
+    {
+        /// <summary>CORRECCION_ERROR, MERCANCIA_DANADA, CANCELACION_VENTA, PRECIO_ERRONEO u OTRO.</summary>
+        public string Clave { get; init; } = string.Empty;
+
+        /// <summary>Solo con OTRO (obligatorio ahí).</summary>
+        public string? Detalle { get; init; }
     }
 
     /// <summary>Administrador que autorizó (lo devuelve la ventana de autorización).</summary>
@@ -58,6 +72,12 @@ public partial class VentasViewModel
     /// (título, descripción). null = canceló o no se autorizó.
     /// </summary>
     public Func<string, string, Task<AdministradorAutorizo?>>? SolicitarAutorizacionQuitarProducto { get; set; }
+
+    /// <summary>
+    /// La asigna VentasView: pregunta por qué se quita un producto anterior
+    /// (descripción de la acción). null = canceló.
+    /// </summary>
+    public Func<string, Task<MotivoQuitarProducto?>>? SolicitarMotivoQuitarProducto { get; set; }
 
 
     private DetalleVenta? _ultimoAgregado;
@@ -129,6 +149,28 @@ public partial class VentasViewModel
         if (detalle.EsPromocion)
             return PermisoQuitarProducto.Libre;
 
+        var nombre = detalle.Producto?.Nombre ?? "el producto";
+        var accion = cantidadNueva <= 0m
+            ? $"Quitar «{nombre}» de la venta"
+            : $"Bajar «{nombre}» de {FormatoCantidad(detalle.Cantidad)} a {FormatoCantidad(cantidadNueva)}";
+
+        // SQL 233 (como en SAN): primero el motivo, luego la autorización.
+        MotivoQuitarProducto? motivo = null;
+
+        if (SolicitarMotivoQuitarProducto is not null)
+        {
+            motivo = await SolicitarMotivoQuitarProducto(accion);
+
+            if (motivo is null || string.IsNullOrWhiteSpace(motivo.Clave))
+            {
+                MensajeError = "No se dio el motivo: el producto sigue en la venta.";
+                return null;
+            }
+        }
+
+        var claveMotivo = motivo?.Clave;
+        var detalleMotivo = string.IsNullOrWhiteSpace(motivo?.Detalle) ? null : motivo!.Detalle!.Trim();
+
         // El administrador que está cobrando no se pide permiso a sí mismo.
         if (PosSession.EsAdministrador)
         {
@@ -137,7 +179,9 @@ public partial class VentasViewModel
                 RequirioAutorizacion = true,
                 IdUsuarioAutoriza = PosSession.IdUsuario,
                 UsuarioAutoriza = PosSession.Usuario ?? string.Empty,
-                NombreAutoriza = PosSession.NombreUsuario ?? string.Empty
+                NombreAutoriza = PosSession.NombreUsuario ?? string.Empty,
+                Motivo = claveMotivo,
+                MotivoDetalle = detalleMotivo
             };
         }
 
@@ -146,11 +190,6 @@ public partial class VentasViewModel
             MensajeError = "Para quitar un producto anterior se necesita la autorización de un administrador.";
             return null;
         }
-
-        var nombre = detalle.Producto?.Nombre ?? "el producto";
-        var accion = cantidadNueva <= 0m
-            ? $"Quitar «{nombre}» de la venta"
-            : $"Bajar «{nombre}» de {FormatoCantidad(detalle.Cantidad)} a {FormatoCantidad(cantidadNueva)}";
 
         var admin = await SolicitarAutorizacionQuitarProducto(
             "Autorizar cancelación de producto",
@@ -170,7 +209,9 @@ public partial class VentasViewModel
             UsoVentana = true,
             IdUsuarioAutoriza = admin.IdUsuario,
             UsuarioAutoriza = admin.Usuario,
-            NombreAutoriza = admin.Nombre
+            NombreAutoriza = admin.Nombre,
+            Motivo = claveMotivo,
+            MotivoDetalle = detalleMotivo
         };
     }
 
@@ -228,6 +269,8 @@ public partial class VentasViewModel
             IdUsuarioAutoriza = permiso.IdUsuarioAutoriza,
             UsuarioAutoriza = permiso.UsuarioAutoriza,
             NombreAutoriza = permiso.NombreAutoriza,
+            Motivo = permiso.Motivo,
+            MotivoDetalle = permiso.MotivoDetalle,
             Fecha = DateTime.Now
         };
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -665,12 +666,34 @@ public async Task<ActualizarVentaResponse>
     // =========================================================
     // ELIMINAR PRODUCTO DEL CARRITO
     // =========================================================
+
+    /// <summary>
+    /// ?autorizado=1 (CHG-0002) y el motivo que dio el cajero (SQL 233).
+    /// Un servidor sin SQL 233 ignora el motivo.
+    /// </summary>
+    private static string QueryEliminarProducto(bool autorizado, string? motivo, string? motivoDetalle)
+    {
+        var partes = new List<string>();
+
+        if (autorizado)
+            partes.Add("autorizado=1");
+
+        if (!string.IsNullOrWhiteSpace(motivo))
+            partes.Add("motivo=" + Uri.EscapeDataString(motivo.Trim()));
+
+        if (!string.IsNullOrWhiteSpace(motivoDetalle))
+            partes.Add("motivo_detalle=" + Uri.EscapeDataString(motivoDetalle.Trim()));
+
+        return partes.Count == 0 ? string.Empty : "?" + string.Join("&", partes);
+    }
     
     public async Task<EliminarProductoVentaResponse>
         EliminarProductoAsync(
             int idVenta,
             int idDetalle,
-            bool autorizado = false)
+            bool autorizado = false,
+            string? motivo = null,
+            string? motivoDetalle = null)
     {
         try
         {
@@ -679,7 +702,7 @@ public async Task<ActualizarVentaResponse>
             var response =
                 await ApiClient.Http.DeleteAsync(
                     $"api/pos/ventas/{idVenta}/productos/{idDetalle}" +
-                    (autorizado ? "?autorizado=1" : string.Empty),
+                    QueryEliminarProducto(autorizado, motivo, motivoDetalle),
                     LimiteRapido()
                 );
 
@@ -940,7 +963,9 @@ public async Task<ActualizarCantidadVentaResponse>
         int idVenta,
         int idDetalle,
         decimal cantidadComercial,
-        bool autorizado = false)
+        bool autorizado = false,
+        string? motivo = null,
+        string? motivoDetalle = null)
 {
     var request =
         new ActualizarCantidadVentaRequest
@@ -950,6 +975,13 @@ public async Task<ActualizarCantidadVentaResponse>
 
             Autorizado =
                 autorizado ? true : null,
+
+            // SQL 233: por qué se quitó (solo productos anteriores).
+            Motivo =
+                string.IsNullOrWhiteSpace(motivo) ? null : motivo,
+
+            MotivoDetalle =
+                string.IsNullOrWhiteSpace(motivoDetalle) ? null : motivoDetalle,
 
             /*
              * No mandamos PrecioAutomatico.
