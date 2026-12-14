@@ -325,6 +325,10 @@ public partial class MainViewModel : ViewModelBase
 
     public string TextoAlertaEfectivo => NovaCoreESDM.Services.Retiros.AlertaEfectivo.Texto;
 
+    public string DetalleAlertaEfectivo => NovaCoreESDM.Services.Retiros.AlertaEfectivo.Detalle;
+
+    public string TextoEstadoTurno => TurnoAbierto ? "Turno abierto" : "Sin turno";
+
 
     /// <summary>«Cobro de tickets» solo en cajas que cobran (no en las que solo venden).</summary>
     public bool EsCajaQueCobra =>
@@ -350,6 +354,7 @@ public partial class MainViewModel : ViewModelBase
             {
                 OnPropertyChanged(nameof(HayAlertaEfectivo));
                 OnPropertyChanged(nameof(TextoAlertaEfectivo));
+                OnPropertyChanged(nameof(DetalleAlertaEfectivo));
             });
         NovaCoreESDM.Services.Retiros.AlertaEfectivo.Iniciar();
 
