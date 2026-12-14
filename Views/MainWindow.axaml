@@ -595,20 +595,26 @@
                                        LetterSpacing="-0.4"
                                        TextTrimming="CharacterEllipsis"/>
 
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="{Binding SubtituloPagina}"
+                            <Grid ColumnDefinitions="*,Auto,Auto"
+                                  HorizontalAlignment="Left">
+                                <TextBlock Grid.Column="0"
+                                           Text="{Binding SubtituloPagina}"
                                            Foreground="#64748B"
                                            FontSize="12"
                                            VerticalAlignment="Center"
-                                           TextTrimming="CharacterEllipsis"/>
-                                <Ellipse Width="4" Height="4"
+                                           TextTrimming="CharacterEllipsis"
+                                           ToolTip.Tip="{Binding SubtituloPagina}"/>
+                                <Ellipse Grid.Column="1"
+                                         Width="4" Height="4"
+                                         Margin="8,0"
                                          Fill="#CBD5E1"
                                          VerticalAlignment="Center"/>
-                                <TextBlock Text="{Binding FechaActual}"
+                                <TextBlock Grid.Column="2"
+                                           Text="{Binding FechaActual}"
                                            Foreground="#64748B"
                                            FontSize="12"
                                            VerticalAlignment="Center"/>
-                            </StackPanel>
+                            </Grid>
 
                         </StackPanel>
 
@@ -616,6 +622,7 @@
                         <StackPanel Grid.Column="1"
                                     Orientation="Horizontal"
                                     Spacing="10"
+                                    Margin="16,0,0,0"
                                     VerticalAlignment="Center">
 
                             <!-- Aviso discreto: la gaveta pasó el tope de efectivo -->
@@ -627,12 +634,19 @@
                                     BorderThickness="1"
                                     CornerRadius="999"
                                     Padding="12,6"
+                                    Height="46"
+                                    VerticalContentAlignment="Center"
                                     Cursor="Hand"
-                                    ToolTip.Tip="El efectivo en gaveta pasó el tope de la caja: pide un retiro parcial (F4)">
+                                    ToolTip.Tip="{Binding DetalleAlertaEfectivo}">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <Ellipse Width="8" Height="8" Fill="#F59E0B" VerticalAlignment="Center"/>
                                     <TextBlock Text="{Binding TextoAlertaEfectivo}" Foreground="#9A3412"
-                                               FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                               FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    <Border Background="#FDE7C2" CornerRadius="6" Padding="6,1"
+                                            VerticalAlignment="Center">
+                                        <TextBlock Text="Retiro F4" Foreground="#9A3412"
+                                                   FontSize="11" FontWeight="Bold"/>
+                                    </Border>
                                 </StackPanel>
                             </Button>
 
@@ -665,26 +679,29 @@
                                                    FontWeight="SemiBold"
                                                    MaxWidth="160"
                                                    TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Text="{Binding BodegaActual}"
-                                                   Foreground="#64748B"
-                                                   FontSize="11"
-                                                   MaxWidth="160"
-                                                   TextTrimming="CharacterEllipsis"
-                                                   IsVisible="{Binding TieneBodega}"
-                                                   ToolTip.Tip="{Binding BodegaActual}"/>
-                                        <StackPanel Orientation="Horizontal" Spacing="5">
-                                            <Ellipse Width="6" Height="6"
+                                        <!-- Punto verde = turno abierto; con bodega se
+                                             muestra la bodega, sin bodega el estado. -->
+                                        <StackPanel Orientation="Horizontal"
+                                                    Spacing="5"
+                                                    ToolTip.Tip="{Binding TextoEstadoTurno}">
+                                            <Ellipse Width="7" Height="7"
                                                      Fill="#22C55E"
                                                      VerticalAlignment="Center"
                                                      IsVisible="{Binding TurnoAbierto}"/>
-                                            <TextBlock Text="Turno abierto"
-                                                       Foreground="#16A34A"
+                                            <Ellipse Width="7" Height="7"
+                                                     Fill="#CBD5E1"
+                                                     VerticalAlignment="Center"
+                                                     IsVisible="{Binding !TurnoAbierto}"/>
+                                            <TextBlock Text="{Binding BodegaActual}"
+                                                       Foreground="#64748B"
                                                        FontSize="11"
-                                                       IsVisible="{Binding TurnoAbierto}"/>
-                                            <TextBlock Text="Sin turno"
-                                                       Foreground="#94A3B8"
+                                                       MaxWidth="150"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       IsVisible="{Binding TieneBodega}"/>
+                                            <TextBlock Text="{Binding TextoEstadoTurno}"
+                                                       Foreground="#64748B"
                                                        FontSize="11"
-                                                       IsVisible="{Binding !TurnoAbierto}"/>
+                                                       IsVisible="{Binding !TieneBodega}"/>
                                         </StackPanel>
                                     </StackPanel>
                                 </StackPanel>

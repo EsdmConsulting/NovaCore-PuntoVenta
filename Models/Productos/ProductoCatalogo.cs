@@ -228,6 +228,70 @@ public partial class ProductoCatalogo : ObservableObject
             return precios;
         }
     }
+
+
+    // =========================================================
+    // EXISTENCIA EN LA TARJETA DEL BUSCADOR
+    // =========================================================
+    //
+    // Lo disponible de la presentación base en la sucursal (lo manda el
+    // catálogo; se actualiza con lo que confirma el servidor al agregar,
+    // cambiar o quitar productos en esta caja).
+    // =========================================================
+
+    [JsonIgnore]
+    public bool MuestraExistenciaTarjeta =>
+        PresentacionTarjeta is { TieneInventarioConfigurado: true };
+
+    [JsonIgnore]
+    public bool SinExistenciaTarjeta =>
+        PresentacionTarjeta is { TieneInventarioConfigurado: true } presentacion &&
+        presentacion.ExistenciaDisponible <= 0m;
+
+    [JsonIgnore]
+    public string TextoExistenciaTarjeta
+    {
+        get
+        {
+            if (PresentacionTarjeta is not { TieneInventarioConfigurado: true } presentacion)
+                return string.Empty;
+
+            if (presentacion.ExistenciaDisponible <= 0m)
+                return "Sin existencia";
+
+            var unidad = !string.IsNullOrWhiteSpace(presentacion.UnidadMedida)
+                ? presentacion.UnidadMedida.Trim()
+                : presentacion.NombrePresentacion.Trim();
+
+            return $"Existencia: {presentacion.ExistenciaDisponible:#,##0.###} {unidad}".TrimEnd();
+        }
+    }
+
+
+    /// <summary>
+    /// El servidor confirmó lo disponible de una presentación: se pasa a la
+    /// base y de ahí a las demás presentaciones del producto.
+    /// </summary>
+    public void ActualizarExistencia(int idPresentacion, decimal disponible)
+    {
+        var confirmada = Presentaciones.FirstOrDefault(p => p is not null && p.Id == idPresentacion);
+
+        if (confirmada is null)
+            return;
+
+        static decimal Factor(PresentacionProducto p) => p.FactorConversion > 0m ? p.FactorConversion : 1m;
+
+        var enBase = disponible * Factor(confirmada);
+
+        foreach (var presentacion in Presentaciones.Where(p => p is not null && p.TieneInventarioConfigurado))
+            presentacion.ExistenciaDisponible = Math.Round(enBase / Factor(presentacion), 4);
+
+        confirmada.ExistenciaDisponible = disponible;
+
+        OnPropertyChanged(nameof(MuestraExistenciaTarjeta));
+        OnPropertyChanged(nameof(SinExistenciaTarjeta));
+        OnPropertyChanged(nameof(TextoExistenciaTarjeta));
+    }
 }
 
 

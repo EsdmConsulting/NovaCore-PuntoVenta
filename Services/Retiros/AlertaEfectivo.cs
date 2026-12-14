@@ -18,6 +18,9 @@ public static class AlertaEfectivo
     public static bool Activa { get; private set; }
     public static string Texto { get; private set; } = string.Empty;
 
+    /// <summary>Explicación completa para el tooltip (tope y qué hacer).</summary>
+    public static string Detalle { get; private set; } = string.Empty;
+
     public static event Action? Cambio;
 
 
@@ -47,6 +50,7 @@ public static class AlertaEfectivo
         {
             var activa = false;
             var texto = string.Empty;
+            var detalle = string.Empty;
 
             if (PosSession.TieneTurnoActivo && !PosSession.CajaSoloVende)
             {
@@ -54,9 +58,13 @@ public static class AlertaEfectivo
                 if (r.Ok && r.Data is { AlertaLimite: true } d)
                 {
                     activa = true;
-                    texto = d.Limite is { } limite
-                        ? $"Efectivo alto: ${d.Disponible:N0} (tope ${limite:N0}) · Retiro F4"
-                        : $"Efectivo alto: ${d.Disponible:N0} · Retiro F4";
+                    // Corto en el encabezado; el detalle va en el tooltip.
+                    texto = d.Limite is { } tope
+                        ? $"Efectivo ${d.Disponible:N0} · tope ${tope:N0}"
+                        : $"Efectivo alto · ${d.Disponible:N0}";
+                    detalle = d.Limite is { } limite
+                        ? $"Hay ${d.Disponible:N0} en gaveta y el tope de la caja es ${limite:N0}. Pide un retiro parcial (F4 o clic aquí)."
+                        : $"Hay ${d.Disponible:N0} en gaveta. Pide un retiro parcial (F4 o clic aquí).";
                 }
             }
 
@@ -64,6 +72,7 @@ public static class AlertaEfectivo
             {
                 Activa = activa;
                 Texto = texto;
+                Detalle = detalle;
                 Cambio?.Invoke();
             }
         }
