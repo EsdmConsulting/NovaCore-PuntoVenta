@@ -55,6 +55,12 @@ public partial class CobroTicketsView : UserControl
                 e.Handled = true;
                 await _viewModel.CargarAsync();
             }
+            else if (e.Key == Key.F2 && _viewModel is not null)
+            {
+                // Cambia entre tickets enviados y pedidos por anticipado.
+                e.Handled = true;
+                _viewModel.VerPedidos = !_viewModel.VerPedidos;
+            }
         };
     }
 

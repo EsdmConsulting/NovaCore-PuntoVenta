@@ -138,6 +138,7 @@ public partial class VentasView : UserControl
                 _viewModel.CapturarPrecioSinCatalogo = null;
 
                 _viewModel.SolicitarCajaDestino = null;
+                _viewModel.SolicitarDatosPedido = null;
 
                 _viewModel.SolicitarEditarCantidad -=
                     OnSolicitarEditarCantidad;
@@ -197,6 +198,9 @@ public partial class VentasView : UserControl
 
             _viewModel.SolicitarCajaDestino =
                 ElegirCajaDestinoAsync;
+
+            _viewModel.SolicitarDatosPedido =
+                PedirDatosPedidoAsync;
 
             _viewModel.SolicitarEditarCantidad +=
                 OnSolicitarEditarCantidad;
@@ -446,6 +450,23 @@ public partial class VentasView : UserControl
     // =========================================================
 
     // CAJA QUE SOLO VENDE: a qué caja de la sucursal se envía el ticket
+    /// <summary>F7: referencia del cliente para el pedido por anticipado.</summary>
+    private async Task<(string Referencia, string Telefono, string Nota)?> PedirDatosPedidoAsync(string referenciaSugerida)
+    {
+        if (_viewModel is null ||
+            TopLevel.GetTopLevel(this) is not Window parentWindow)
+            return null;
+
+        var ventana = new PedidoAnticipadoWindow(
+            referenciaSugerida,
+            $"{_viewModel.Carrito.Count} renglón(es) · ${_viewModel.Total:N2}");
+
+        var ok = await ventana.ShowDialog<bool>(parentWindow);
+
+        return ok ? (ventana.Referencia, ventana.Telefono, ventana.Nota) : null;
+    }
+
+
     private async Task<(NovaCoreESDM.Models.CobroTickets.CajaCobro Caja, NovaCoreESDM.Models.CobroTickets.DatosPedidoEnvio Datos)?> ElegirCajaDestinoAsync(
         System.Collections.Generic.IReadOnlyList<NovaCoreESDM.Models.CobroTickets.CajaCobro> cajas)
     {
@@ -1421,6 +1442,22 @@ public partial class VentasView : UserControl
         {
             viewModel.EnviarACobroCommand.Execute(null);
         }
+    }
+
+    // =================================================
+    // F7 - PEDIDO POR ANTICIPADO
+    // Caja que solo vende: F7. Caja que cobra: Shift+F7
+    // (ahí F7 sigue siendo el abono a crédito).
+    // =================================================
+    else if (e.Key == Key.F7 &&
+             DataContext is VentasViewModel vmPedido &&
+             (vmPedido.EsCajaSoloVende
+                 ? e.KeyModifiers == KeyModifiers.None
+                 : e.KeyModifiers == KeyModifiers.Shift))
+    {
+        e.Handled = true;
+        if (vmPedido.GuardarPedidoAnticipadoCommand.CanExecute(null))
+            vmPedido.GuardarPedidoAnticipadoCommand.Execute(null);
     }
 
     // =================================================

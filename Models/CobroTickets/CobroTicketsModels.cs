@@ -232,6 +232,13 @@ public class VentaEnviada
 
     [JsonPropertyName("fecha_envio")]
     public string? FechaEnvio { get; set; }
+
+    // Pedido por anticipado (SQL 235).
+    [JsonPropertyName("cliente_referencia")]
+    public string? ClienteReferencia { get; set; }
+
+    [JsonPropertyName("vendedor")]
+    public string? Vendedor { get; set; }
 }
 
 
@@ -320,11 +327,23 @@ public class TicketEnviado
 
     public string TextoTipo => RequiereFactura ? "FACTURA" : "MOSTRADOR";
 
+    // Pedido por anticipado (SQL 235): sin caja destino, lo cobra cualquier caja.
+    [JsonPropertyName("tipo")]
+    public string? Tipo { get; set; }
+
+    [JsonPropertyName("cliente_referencia")]
+    public string? ClienteReferencia { get; set; }
+
+    public bool EsPedido => string.Equals(Tipo, "PEDIDO_ANTICIPADO", StringComparison.OrdinalIgnoreCase);
+
+    public string TextoEtiquetaNumero => EsPedido ? "PEDIDO" : "PASE";
+
     public bool EsMostrador => !RequiereFactura;
 
     /// <summary>Alias si lo capturaron; si no, el cliente.</summary>
     public string TextoNombre =>
-        !string.IsNullOrWhiteSpace(Alias) ? Alias!.Trim() : TextoCliente;
+        EsPedido && !string.IsNullOrWhiteSpace(ClienteReferencia) ? ClienteReferencia!.Trim()
+        : !string.IsNullOrWhiteSpace(Alias) ? Alias!.Trim() : TextoCliente;
 
     public bool TieneLugarEntrega => !string.IsNullOrWhiteSpace(LugarEntrega);
 
@@ -490,3 +509,23 @@ public class ImpresoCajaRequest
     public string Accion { get; set; } = "marcar";
 }
 
+
+
+/// <summary>POST api/pos/ventas/{id}/pedido-anticipado (SQL 235).</summary>
+public class PedidoAnticipadoRequest
+{
+    [JsonPropertyName("cliente_referencia")]
+    public string ClienteReferencia { get; set; } = string.Empty;
+
+    [JsonPropertyName("telefono")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Telefono { get; set; }
+
+    [JsonPropertyName("observaciones")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Observaciones { get; set; }
+
+    [JsonPropertyName("id_cliente")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? IdCliente { get; set; }
+}

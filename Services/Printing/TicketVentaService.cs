@@ -315,6 +315,132 @@ public class TicketVentaService
 
 
     // =========================================================
+    // PEDIDO POR ANTICIPADO (F7): ORDEN DE SURTIDO, SIN PAGAR
+    // =========================================================
+
+    public sealed class DatosPedidoAnticipado
+    {
+        public string NumeroPedido { get; set; } = string.Empty;
+        public string CodigoPase { get; set; } = string.Empty;
+        public string ClienteReferencia { get; set; } = string.Empty;
+        public string Telefono { get; set; } = string.Empty;
+        public string Nota { get; set; } = string.Empty;
+        public string Capturista { get; set; } = string.Empty;
+        public string Terminal { get; set; } = string.Empty;
+        public decimal Total { get; set; }
+        public DateTime Fecha { get; set; } = DateTime.Now;
+        public List<TicketVentaDetalle> Productos { get; set; } = new();
+    }
+
+
+    /// <summary>
+    /// Especificación Luis Fer (req. 2 y 3): encabezado «PEDIDO POR ANTICIPADO —
+    /// SOLO PARA SURTIDO», productos con casilla, y al pie «SURTIR MERCANCÍA —
+    /// PENDIENTE DE COBRO», cliente/referencia, hora, capturista, código de
+    /// barras para cobro y líneas Surtido por / Verificado por.
+    /// </summary>
+    public async Task<bool> ImprimirPedidoAnticipadoAsync(DatosPedidoAnticipado d) =>
+        await _printerService.ImprimirAsync(ConstruirPedidoAnticipado(d), $"Pedido {d.NumeroPedido}");
+
+
+    public byte[] ConstruirPedidoAnticipado(DatosPedidoAnticipado d)
+    {
+        var formato = _formatoService.Obtener();
+        var ancho = formato.AnchoCaracteres;
+        var bytes = new List<byte>();
+
+        bytes.AddRange(new byte[] { 0x1B, 0x40 });
+
+        Centrar(bytes);
+        Negrita(bytes, true);
+        foreach (var linea in formato.Encabezado)
+            AgregarTexto(bytes, linea + "\n");
+        AgregarTexto(bytes, "\n*** PEDIDO POR ANTICIPADO ***\n*** SOLO PARA SURTIDO ***\n");
+        Negrita(bytes, false);
+
+        AgregarTexto(bytes, "ORDEN DE SURTIDO ANTICIPADO\n(NO PAGADO)\n");
+
+        // Número del pedido en tamaño 3x.
+        bytes.AddRange(new byte[] { 0x1D, 0x21, 0x22 });
+        Negrita(bytes, true);
+        AgregarTexto(bytes, $"{d.NumeroPedido}\n");
+        Negrita(bytes, false);
+        bytes.AddRange(new byte[] { 0x1D, 0x21, 0x00 });
+
+        Izquierda(bytes);
+        Separador(bytes, ancho);
+        Negrita(bytes, true);
+        AgregarTexto(bytes, AlinearDosColumnas("CANT.", "SURTIDO", ancho));
+        Negrita(bytes, false);
+        Separador(bytes, ancho);
+
+        foreach (var producto in d.Productos)
+        {
+            var cantidad = producto.Cantidad == decimal.Truncate(producto.Cantidad)
+                ? producto.Cantidad.ToString("0", CultureInfo.InvariantCulture)
+                : producto.Cantidad.ToString("0.000", CultureInfo.InvariantCulture);
+
+            Negrita(bytes, true);
+            AgregarTexto(bytes, AlinearDosColumnas($"{cantidad} {producto.Presentacion}".Trim(), "[  ]", ancho));
+            Negrita(bytes, false);
+            AgregarTexto(bytes, producto.Producto + "\n");
+        }
+
+        Separador(bytes, ancho);
+        AgregarTexto(bytes, AlinearDosColumnas("Renglones:", d.Productos.Count.ToString(), ancho));
+        Negrita(bytes, true);
+        AgregarTexto(bytes, AlinearDosColumnas("TOTAL A PAGAR:", $"${d.Total:N2}", ancho));
+        Negrita(bytes, false);
+
+        // ---- Pie dinámico del pedido anticipado
+        SeparadorDoble(bytes, ancho);
+        Centrar(bytes);
+        Negrita(bytes, true);
+        AgregarTexto(bytes, "SURTIR MERCANCIA\nPENDIENTE DE COBRO\n");
+        Negrita(bytes, false);
+
+        Izquierda(bytes);
+        AgregarTexto(bytes, AlinearDosColumnas("Cliente / Ref:", d.ClienteReferencia, ancho));
+        if (!string.IsNullOrWhiteSpace(d.Telefono))
+            AgregarTexto(bytes, AlinearDosColumnas("Telefono:", d.Telefono, ancho));
+        if (!string.IsNullOrWhiteSpace(d.Nota))
+            AgregarTexto(bytes, $"Nota: {d.Nota}\n");
+        AgregarTexto(bytes, AlinearDosColumnas("Capturo:", string.IsNullOrWhiteSpace(d.Terminal) ? d.Capturista : $"{d.Capturista} ({d.Terminal})", ancho));
+        AgregarTexto(bytes, AlinearDosColumnas("Hora de captura:", d.Fecha.ToString("dd/MM/yyyy HH:mm"), ancho));
+
+        AgregarTexto(bytes, "\n\nSurtido por: ____________________\n");
+        AgregarTexto(bytes, "\n\nVerificado por: _________________\n");
+
+        Centrar(bytes);
+        if (!string.IsNullOrWhiteSpace(d.CodigoPase))
+        {
+            var datos = Encoding.ASCII.GetBytes("{B" + d.CodigoPase.Trim().ToUpperInvariant());
+
+            AgregarTexto(bytes, "\n");
+            bytes.AddRange(new byte[] { 0x1D, 0x68, 80 });
+            bytes.AddRange(new byte[] { 0x1D, 0x77, 2 });
+            bytes.AddRange(new byte[] { 0x1D, 0x48, 2 });
+            bytes.AddRange(new byte[] { 0x1D, 0x6B, 73, (byte)datos.Length });
+            bytes.AddRange(datos);
+            AgregarTexto(bytes, "\n");
+        }
+
+        AgregarTexto(bytes, $"Folio: PEDIDO {d.NumeroPedido}\n");
+        Negrita(bytes, true);
+        AgregarTexto(bytes, "PRESENTAR ESTE TICKET EN CAJA\nPARA COBRO\n");
+        Negrita(bytes, false);
+        AgregarTexto(bytes, "Documento informativo sin validez fiscal.\n");
+
+        AgregarTexto(bytes, new string('\n', Math.Max(0, formato.LineasEnBlancoAlFinal)));
+
+        if (formato.CortarPapel)
+            bytes.AddRange(new byte[] { 0x1D, 0x56, 0x01 });
+
+        return bytes.ToArray();
+    }
+
+
+    // =========================================================
     // COMPROBANTE DE ABONO A CRÉDITO (original cliente + copia caja)
     // =========================================================
 

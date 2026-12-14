@@ -45,6 +45,28 @@ public partial class CobroTicketsViewModel : ViewModelBase
     [ObservableProperty]
     private DateTime? _ultimaActualizacion;
 
+    /// <summary>Pestaña «Pedidos por anticipado» (SQL 235) en lugar de los tickets enviados.</summary>
+    [ObservableProperty]
+    private bool _verPedidos;
+
+    partial void OnVerPedidosChanged(bool value) => AplicarFiltro();
+
+    [RelayCommand]
+    private void MostrarTickets() => VerPedidos = false;
+
+    [RelayCommand]
+    private void MostrarPedidos() => VerPedidos = true;
+
+    public int ConteoTicketsEnviados => _todos.Count(t => !t.EsPedido);
+
+    public int ConteoPedidos => _todos.Count(t => t.EsPedido);
+
+    public string TextoPestanaTickets => $"Tickets enviados ({ConteoTicketsEnviados})";
+
+    public string TextoPestanaPedidos => $"Pedidos por anticipado ({ConteoPedidos})";
+
+    private IEnumerable<TicketEnviado> DeLaPestana => _todos.Where(t => t.EsPedido == VerPedidos);
+
 
     /// <summary>Abre el ticket en Nueva venta (VentasViewModel.TomarTicketEnviadoAsync + navegar).</summary>
     public Func<int, string?, Task<(bool Ok, string? Mensaje)>>? AbrirTicket { get; set; }
@@ -69,14 +91,18 @@ public partial class CobroTicketsViewModel : ViewModelBase
 
     public bool TieneTickets => Tickets.Count > 0;
 
-    public bool SinTickets => !EstaCargando && _todos.Count == 0 && !EsCajaSoloVende;
+    public bool SinTickets => !EstaCargando && !DeLaPestana.Any() && !EsCajaSoloVende && !VerPedidos;
 
-    public bool SinResultados => !EstaCargando && _todos.Count > 0 && Tickets.Count == 0;
+    public bool SinPedidos => !EstaCargando && !DeLaPestana.Any() && !EsCajaSoloVende && VerPedidos;
+
+    public bool SinResultados => !EstaCargando && DeLaPestana.Any() && Tickets.Count == 0;
 
     public string TextoConteo =>
-        _todos.Count == 1 ? "1 ticket en espera" : $"{_todos.Count} tickets en espera";
+        VerPedidos
+            ? (ConteoPedidos == 1 ? "1 pedido en surtido" : $"{ConteoPedidos} pedidos en surtido")
+            : (ConteoTicketsEnviados == 1 ? "1 ticket en espera" : $"{ConteoTicketsEnviados} tickets en espera");
 
-    public decimal TotalEnEspera => _todos.Sum(t => t.Total);
+    public decimal TotalEnEspera => DeLaPestana.Sum(t => t.Total);
 
     public string TextoActualizacion =>
         UltimaActualizacion is { } fecha ? $"Actualizado {fecha:HH:mm:ss}" : string.Empty;
@@ -139,7 +165,13 @@ public partial class CobroTicketsViewModel : ViewModelBase
                 return;
             }
 
+            // Bandeja de pedidos (SQL 235). Un servidor sin la ruta o sin el SQL
+            // responde error o disponible:false: la pestaña queda vacía.
+            var pedidos = await _servicio.ObtenerPedidosAnticipadosAsync();
+
             _todos = (respuesta.Data ?? new List<TicketEnviado>())
+                .Where(t => !t.EsPedido)
+                .Concat(pedidos.Ok ? pedidos.Data ?? new List<TicketEnviado>() : new List<TicketEnviado>())
                 .OrderBy(t => DateTime.TryParse(t.FechaEnvio, out var f) ? f : DateTime.MaxValue)
                 .ToList();
 
@@ -168,11 +200,12 @@ public partial class CobroTicketsViewModel : ViewModelBase
 
         Tickets.Clear();
 
-        foreach (var ticket in _todos.Where(t =>
+        foreach (var ticket in DeLaPestana.Where(t =>
                      palabras.Length == 0 ||
                      palabras.All(Normalizar(string.Join(' ',
                          t.NumeroPase, t.CodigoPase, t.CajaOrigen?.Codigo, t.CajaOrigen?.Nombre,
-                         t.Vendedor, t.Cliente, t.Alias, t.LugarEntrega, t.ClienteRfc, t.TextoTipo)).Contains)))
+                         t.Vendedor, t.Cliente, t.Alias, t.LugarEntrega, t.ClienteRfc, t.TextoTipo,
+                         t.ClienteReferencia, t.Telefono, t.Observaciones)).Contains)))
         {
             Tickets.Add(ticket);
         }
@@ -185,6 +218,12 @@ public partial class CobroTicketsViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(TieneTickets));
         OnPropertyChanged(nameof(SinTickets));
+        OnPropertyChanged(nameof(SinPedidos));
+        OnPropertyChanged(nameof(ConteoTicketsEnviados));
+        OnPropertyChanged(nameof(ConteoPedidos));
+        OnPropertyChanged(nameof(TextoPestanaTickets));
+        OnPropertyChanged(nameof(TextoPestanaPedidos));
+        OnPropertyChanged(nameof(VerPedidos));
         OnPropertyChanged(nameof(SinResultados));
         OnPropertyChanged(nameof(TextoConteo));
         OnPropertyChanged(nameof(TotalEnEspera));
@@ -247,7 +286,7 @@ public partial class CobroTicketsViewModel : ViewModelBase
 
         if (cobrado)
         {
-            MensajeInfo = $"Pase {ticket.NumeroPase} cobrado.";
+            MensajeInfo = $"{(ticket.EsPedido ? "Pedido" : "Pase")} {ticket.NumeroPase} cobrado.";
         }
         else if (!string.IsNullOrWhiteSpace(VentaAparte.MensajeError))
         {
@@ -255,7 +294,7 @@ public partial class CobroTicketsViewModel : ViewModelBase
         }
         else
         {
-            MensajeInfo = $"Pase {ticket.NumeroPase} sin cobrar: sigue en la lista.";
+            MensajeInfo = $"{(ticket.EsPedido ? "Pedido" : "Pase")} {ticket.NumeroPase} sin cobrar: sigue en la lista.";
         }
 
         await CargarInternoAsync(silencioso: true);
@@ -366,7 +405,7 @@ public partial class CobroTicketsViewModel : ViewModelBase
                 return;
             }
 
-            MensajeInfo = $"Pase {ticket.NumeroPase} cancelado. El inventario apartado se liberó.";
+            MensajeInfo = $"{(ticket.EsPedido ? "Pedido" : "Pase")} {ticket.NumeroPase} cancelado. El inventario apartado se liberó.";
         }
         finally
         {

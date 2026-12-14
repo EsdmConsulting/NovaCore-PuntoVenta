@@ -51,6 +51,16 @@ public class CobroTicketsService
         GetAsync<List<TicketEnviado>>($"api/pos/ventas/enviadas?id_caja={PosSession.IdCaja}", "tickets enviados");
 
 
+    /// <summary>F7: guarda la venta como pedido por anticipado (SQL 235).</summary>
+    public Task<RespuestaCobroTickets<VentaEnviada>> GuardarPedidoAnticipadoAsync(int idVenta, PedidoAnticipadoRequest request) =>
+        PostAsync<VentaEnviada>($"api/pos/ventas/{idVenta}/pedido-anticipado", request, "guardar el pedido");
+
+
+    /// <summary>Bandeja de pedidos por anticipado de la sucursal (SQL 235).</summary>
+    public Task<RespuestaCobroTickets<List<TicketEnviado>>> ObtenerPedidosAnticipadosAsync() =>
+        GetAsync<List<TicketEnviado>>($"api/pos/ventas/pedidos-anticipados?id_caja={PosSession.IdCaja}", "pedidos por anticipado", silencioso: true);
+
+
     /// <summary>Tickets enviados a esta caja que aún no se imprimen aquí (SQL 234).</summary>
     public Task<RespuestaCobroTickets<List<TicketEnviado>>> PorImprimirAsync() =>
         GetAsync<List<TicketEnviado>>($"api/pos/ventas/por-imprimir?id_caja={PosSession.IdCaja}", "tickets por imprimir", silencioso: true);

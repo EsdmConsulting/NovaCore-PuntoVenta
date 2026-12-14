@@ -126,6 +126,7 @@ public partial class VentasViewModel
             {
                 OnPropertyChanged(nameof(EsCajaSoloVende));
                 OnPropertyChanged(nameof(EsCajaQueCobra));
+                OnPropertyChanged(nameof(TeclaPedidoAnticipado));
             });
     }
 
