@@ -337,6 +337,20 @@ public class VentaCancelacionDetalle
             ? FolioTicket!
             : Folio ?? string.Empty;
 
+    // Devoluciones hechas sobre este ticket (documentos DEV-…). La venta no
+    // cambia; esto solo informa para la reimpresión y la pantalla.
+    [JsonPropertyName("devoluciones")]
+    public List<DevolucionDeVenta>? Devoluciones { get; set; }
+
+    [JsonPropertyName("total_devuelto")]
+    public decimal TotalDevuelto { get; set; }
+
+    [JsonPropertyName("total_neto")]
+    public decimal? TotalNeto { get; set; }
+
+    [JsonIgnore]
+    public bool TieneDevoluciones => TotalDevuelto > 0m || Devoluciones is { Count: > 0 };
+
     [JsonPropertyName("id_empresa")]
     public int IdEmpresa { get; set; }
 
@@ -430,6 +444,13 @@ public class VentaCancelacionDetalle
 
 public class DetalleProductoCancelacion
 {
+    // Devoluciones de este renglón (servidor: devueltoAplicado). 0 si no hay.
+    [JsonPropertyName("cantidad_devuelta")]
+    public decimal CantidadDevuelta { get; set; }
+
+    [JsonPropertyName("importe_devuelto")]
+    public decimal ImporteDevuelto { get; set; }
+
     /// <summary>Ubicación física en la unidad (orden de surtido).</summary>
     [JsonPropertyName("ubicacion")]
     public string? Ubicacion { get; set; }
@@ -643,4 +664,14 @@ public class CerrarAutorizacionData
 {
     [JsonPropertyName("autorizacion_cancelaciones_activa")]
     public bool AutorizacionCancelacionesActiva { get; set; }
+}
+
+/// <summary>Una devolución (DEV-…) hecha sobre el ticket.</summary>
+public class DevolucionDeVenta
+{
+    [JsonPropertyName("folio")] public string? Folio { get; set; }
+    [JsonPropertyName("fecha")] public string? Fecha { get; set; }
+    [JsonPropertyName("importe")] public decimal Importe { get; set; }
+    [JsonPropertyName("forma")] public string? Forma { get; set; }
+    [JsonPropertyName("motivo")] public string? Motivo { get; set; }
 }

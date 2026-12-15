@@ -363,7 +363,9 @@ public class ReimpresionService
                     UnidadMedida = linea.UnidadMedida ?? string.Empty,
                     PrecioUnitario = linea.PrecioUnitario,
                     Importe = linea.TotalLinea,
-                    Ubicacion = linea.Ubicacion
+                    Ubicacion = linea.Ubicacion,
+                    CantidadDevuelta = linea.CantidadDevuelta,
+                    ImporteDevuelto = linea.ImporteDevuelto
                 });
         }
 
@@ -398,7 +400,15 @@ public class ReimpresionService
 
             EsReimpresion = true,
             ReimpresoPor = autorizadoPor,
-            FechaReimpresion = DateTime.Now
+            FechaReimpresion = DateTime.Now,
+
+            // Devoluciones (DEV-…): se imprimen aparte; la venta no cambia.
+            Devoluciones = (venta.Devoluciones ?? new())
+                .Select(d => (d.Folio ?? string.Empty, string.IsNullOrWhiteSpace(d.Forma) ? "Efectivo" : d.Forma!, d.Importe))
+                .ToList(),
+            TotalNeto = venta.TieneDevoluciones
+                ? venta.TotalNeto ?? Math.Max(0m, venta.Total - venta.TotalDevuelto)
+                : null
         };
     }
 

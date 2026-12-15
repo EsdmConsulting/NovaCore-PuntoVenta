@@ -1259,6 +1259,24 @@ public class TicketVentaService
                 ancho,
                 negativo: false,
                 unidad: producto.UnidadMedida);
+
+            // Reimpresión: lo que ya se devolvió de este renglón.
+            if (producto.CantidadDevuelta > 0m || producto.ImporteDevuelto > 0m)
+            {
+                var cantidadDevuelta =
+                    producto.CantidadDevuelta == decimal.Truncate(producto.CantidadDevuelta)
+                        ? producto.CantidadDevuelta.ToString("0", CultureInfo.InvariantCulture)
+                        : producto.CantidadDevuelta.ToString("0.000", CultureInfo.InvariantCulture);
+
+                var unidadDevuelta = string.IsNullOrWhiteSpace(producto.UnidadMedida)
+                    ? string.Empty
+                    : " " + producto.UnidadMedida.Trim().ToUpperInvariant();
+
+                AgregarTexto(bytes, AlinearDosColumnas(
+                    $"  DEVUELTO {cantidadDevuelta}{unidadDevuelta}",
+                    $"-${producto.ImporteDevuelto:N2}",
+                    ancho));
+            }
         }
 
 
@@ -1323,6 +1341,23 @@ public class TicketVentaService
             AlinearDosColumnas("TOTAL:", $"${ticket.Total:N2}", ancho));
 
         Negrita(bytes, false);
+
+        // Reimpresión con devoluciones: cada DEV-… y el total que quedó.
+        if (ticket.Devoluciones.Count > 0 || ticket.TotalNeto is not null)
+        {
+            Separador(bytes, ancho);
+            AgregarTexto(bytes, "DEVOLUCIONES\n");
+
+            foreach (var (folio, forma, importe) in ticket.Devoluciones)
+                AgregarTexto(bytes, AlinearDosColumnas($" {folio} {forma}".TrimEnd(), $"-${importe:N2}", ancho));
+
+            if (ticket.TotalNeto is { } neto)
+            {
+                Negrita(bytes, true);
+                AgregarTexto(bytes, AlinearDosColumnas("TOTAL NETO:", $"${neto:N2}", ancho));
+                Negrita(bytes, false);
+            }
+        }
 
         SeparadorDoble(bytes, ancho);
 

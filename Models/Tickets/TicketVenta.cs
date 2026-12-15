@@ -78,6 +78,12 @@ public class TicketVenta
 
     public decimal Transferencia { get; set; }
 
+    /// <summary>Reimpresión: devoluciones hechas sobre el ticket («DEV-… Efectivo  -$34.00»).</summary>
+    public List<(string Folio, string Forma, decimal Importe)> Devoluciones { get; set; } = new();
+
+    /// <summary>Total menos lo devuelto (solo si hubo devoluciones).</summary>
+    public decimal? TotalNeto { get; set; }
+
     /// <summary>Cuenta(s) a la(s) que transfirió el cliente: «BANORTE ****7823».</summary>
     public List<string> CuentasTransferencia { get; set; } = new();
 
@@ -295,4 +301,9 @@ public class TicketVentaDetalle
 
     /// <summary>Clave del producto (se antepone al nombre en el pase de caja, como SAN).</summary>
     public string? Codigo { get; set; }
+
+    /// <summary>Reimpresión: lo que ya se devolvió de este renglón (0 = nada).</summary>
+    public decimal CantidadDevuelta { get; set; }
+
+    public decimal ImporteDevuelto { get; set; }
 }
