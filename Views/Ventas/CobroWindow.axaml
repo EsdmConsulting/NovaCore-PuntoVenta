@@ -122,11 +122,17 @@
                         BorderThickness="1"
                         CornerRadius="12"
                         Padding="14,9">
-                    <TextBlock x:Name="TextoPagosRegistrados"
-                               Foreground="#15803D"
-                               FontSize="13"
-                               FontWeight="SemiBold"
-                               TextWrapping="Wrap"/>
+                    <StackPanel Spacing="6">
+                        <TextBlock x:Name="TextoPagosRegistrados"
+                                   Foreground="#15803D"
+                                   FontSize="13"
+                                   FontWeight="SemiBold"
+                                   TextWrapping="Wrap"/>
+                        <!-- Pagos del servidor con «Quitar» (SQL 254) -->
+                        <StackPanel x:Name="ListaPagos"
+                                    Spacing="4"
+                                    IsVisible="False"/>
+                    </StackPanel>
                 </Border>
 
                 <!-- ¿CUÁNTO CON ESTE MÉTODO? -->

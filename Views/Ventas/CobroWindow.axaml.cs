@@ -13,7 +13,7 @@ public partial class CobroWindow : Window
     // PROPIEDADES
     // =========================================================
 
-    public decimal TotalVenta { get; }
+    public decimal TotalVenta { get; private set; }
 
     public string? MetodoSeleccionado { get; set; }
 
@@ -87,6 +87,12 @@ public partial class CobroWindow : Window
             TextoPagosRegistrados.Text =
                 $"Ya se pagaron ${_viewModel.MontoPagadoActual:N2} de esta venta.";
         }
+
+
+        // Pagos ya registrados en el servidor: se pueden quitar si se
+        // capturaron por error (SQL 254).
+        if (_viewModel.MontoPagadoActual > 0m)
+            Opened += async (_, _) => await CargarPagosAsync();
 
 
         // Sin internet: efectivo, o tarjeta cobrada en la terminal y
@@ -613,6 +619,116 @@ public partial class CobroWindow : Window
             Console.WriteLine(
                 "====================================");
         }
+    }
+
+
+    // =========================================================
+    // PAGOS REGISTRADOS: QUITAR UNO CAPTURADO POR ERROR (SQL 254)
+    // =========================================================
+
+    private async System.Threading.Tasks.Task CargarPagosAsync()
+    {
+        var pagos = await _viewModel.ObtenerPagosServidorAsync();
+
+        ListaPagos.Children.Clear();
+
+        var vigentes = pagos?.FindAll(p => p.EsVigente);
+
+        if (vigentes is null || vigentes.Count == 0)
+        {
+            ListaPagos.IsVisible = false;
+            return;
+        }
+
+        PanelPagosRegistrados.IsVisible = true;
+        TextoPagosRegistrados.Text = "Pagos registrados en esta venta:";
+
+        foreach (var pago in vigentes)
+        {
+            var fila = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 10 };
+
+            var texto = new TextBlock
+            {
+                Text = "✓ " + pago.Texto,
+                FontSize = 13,
+                Foreground = Avalonia.Media.Brush.Parse("#0B1220"),
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis
+            };
+            fila.Children.Add(texto);
+
+            var quitar = new Button
+            {
+                Content = "Quitar",
+                Padding = new Avalonia.Thickness(12, 4),
+                FontSize = 12,
+                Foreground = Avalonia.Media.Brush.Parse("#B91C1C"),
+                Background = Avalonia.Media.Brush.Parse("#FEF2F2"),
+                BorderBrush = Avalonia.Media.Brush.Parse("#FECACA"),
+                BorderThickness = new Avalonia.Thickness(1),
+                CornerRadius = new Avalonia.CornerRadius(8),
+                IsEnabled = pago.SePuedeCancelar,
+                Tag = pago
+            };
+            ToolTip.SetTip(quitar, pago.SePuedeCancelar
+                ? "Quitar este pago (se capturó por error)"
+                : pago.MotivoNoCancelable);
+            quitar.Click += QuitarPago_Click;
+            Grid.SetColumn(quitar, 1);
+            fila.Children.Add(quitar);
+
+            ListaPagos.Children.Add(fila);
+        }
+
+        ListaPagos.IsVisible = true;
+    }
+
+
+    private async void QuitarPago_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: NovaCoreESDM.Models.Ventas.PagoVenta pago } boton)
+            return;
+
+        var ventana = new QuitarPagoWindow($"{pago.FormaPago} ${pago.Importe:N2}");
+
+        if (!await ventana.ShowDialog<bool>(this))
+            return;
+
+        boton.IsEnabled = false;
+        MostrarMensaje("Quitando el pago…", esInformativo: true);
+
+        var error = await _viewModel.QuitarPagoAsync(pago, ventana.Motivo);
+
+        if (error is not null)
+        {
+            boton.IsEnabled = true;
+            MostrarMensaje(error);
+            return;
+        }
+
+        // El saldo subió: lo que falta es ahora el total a cobrar.
+        TotalVenta = _viewModel.SaldoPendiente;
+        TextoTotal.Text = $"${TotalVenta:N2}";
+
+        if (_viewModel.TienePagosParciales)
+        {
+            TextoEtiquetaTotal.Text = "Saldo restante a pagar";
+            TextoSubtituloTotal.Text =
+                $"Total: ${_viewModel.Total:N2} | Pagado: ${_viewModel.MontoPagadoActual:N2}";
+        }
+        else
+        {
+            TextoEtiquetaTotal.Text = "Total a pagar";
+            TextoSubtituloTotal.Text = "Ya no hay pagos registrados: cobra el total con el método correcto.";
+        }
+
+        PonerMonto(TotalVenta);
+        await CargarPagosAsync();
+
+        if (ListaPagos.Children.Count == 0)
+            PanelPagosRegistrados.IsVisible = false;
+
+        MostrarMensaje($"Pago de {pago.FormaPago} ${pago.Importe:N2} quitado. Cobra ${TotalVenta:N2} con el método correcto.", esInformativo: true);
     }
 
 

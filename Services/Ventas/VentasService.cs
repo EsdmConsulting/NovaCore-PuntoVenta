@@ -581,6 +581,78 @@ public async Task<ActualizarVentaResponse>
     }
 
 
+    // =========================================================
+    // PAGOS DEL TICKET: VER Y QUITAR UNO (SQL 254)
+    // =========================================================
+
+    public async Task<PagosVentaResponse> ObtenerPagosVentaAsync(int idVenta)
+    {
+        try
+        {
+            using var response =
+                await ApiClient.Http.GetAsync(
+                    $"api/pos/ventas/{idVenta}/pagos",
+                    LimiteRapido());
+
+            return await LeerPagosVentaAsync(response);
+        }
+        catch (Exception ex)
+        {
+            return new PagosVentaResponse { Res = 0, Msg = $"No fue posible consultar los pagos: {ex.Message}" };
+        }
+    }
+
+
+    /// <summary>
+    /// Quita un pago registrado por error (queda CANCELADO en el servidor).
+    /// Solo la cajera del turno, antes de terminar la venta.
+    /// </summary>
+    public async Task<PagosVentaResponse> CancelarPagoVentaAsync(int idVenta, int idPago, string motivo)
+    {
+        try
+        {
+            using var response =
+                await ApiClient.Http.PostAsJsonAsync(
+                    $"api/pos/ventas/{idVenta}/pagos/{idPago}/cancelar",
+                    new CancelarPagoRequest { Motivo = motivo });
+
+            return await LeerPagosVentaAsync(response);
+        }
+        catch (Exception ex)
+        {
+            return new PagosVentaResponse { Res = 0, Msg = $"No fue posible quitar el pago: {ex.Message}" };
+        }
+    }
+
+
+    private static async Task<PagosVentaResponse> LeerPagosVentaAsync(System.Net.Http.HttpResponseMessage response)
+    {
+        var contenido =
+            LimpiarRespuestaPhp(
+                await response.Content.ReadAsStringAsync());
+
+        if (string.IsNullOrWhiteSpace(contenido))
+            return new PagosVentaResponse { Res = 0, Msg = $"El servidor no respondió ({(int)response.StatusCode})." };
+
+        try
+        {
+            return JsonSerializer.Deserialize<PagosVentaResponse>(contenido, JsonOptions)
+                   ?? new PagosVentaResponse { Res = 0, Msg = "Respuesta vacía del servidor." };
+        }
+        catch (JsonException)
+        {
+            // Servidor sin la ruta todavía (SQL 254 sin aplicar) u otra respuesta no JSON.
+            return new PagosVentaResponse
+            {
+                Res = 0,
+                Msg = (int)response.StatusCode == 404
+                    ? "Este servidor todavía no permite quitar pagos."
+                    : $"Respuesta no válida del servidor ({(int)response.StatusCode})."
+            };
+        }
+    }
+
+
     public async Task<AplicarPromocionResponse> AplicarPromocionAsync(int idVenta, int idPromocion)
     {
         try

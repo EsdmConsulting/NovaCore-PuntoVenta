@@ -1,0 +1,93 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="NovaCoreESDM.Views.Ventas.QuitarPagoWindow"
+        Title="Quitar pago"
+        Icon="/Assets/Brand/esdm-app-icon.ico"
+        Width="520"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="#F4F6F8">
+
+    <Border Margin="16"
+            Padding="20"
+            Background="White"
+            BorderBrush="#E6EAEE"
+            BorderThickness="1"
+            CornerRadius="16">
+        <StackPanel Spacing="12">
+
+            <TextBlock Text="Quitar pago"
+                       FontSize="20"
+                       FontWeight="Bold"
+                       Foreground="#0B1220"/>
+
+            <TextBlock x:Name="TextoPago"
+                       FontSize="15"
+                       FontWeight="SemiBold"
+                       Foreground="#B45309"
+                       TextWrapping="Wrap"/>
+
+            <TextBlock Text="El pago queda cancelado con tu nombre y el motivo, y el saldo vuelve a subir. Si era efectivo, regrésalo al cliente si ya lo recibiste."
+                       FontSize="13"
+                       Foreground="#64748B"
+                       TextWrapping="Wrap"/>
+
+            <TextBlock Text="¿Por qué lo quitas?"
+                       FontSize="14"
+                       FontWeight="SemiBold"
+                       Foreground="#0B1220"/>
+
+            <Button Classes="motivo"
+                    Tag="Forma de pago equivocada"
+                    Click="Motivo_Click"
+                    Content="1  ·  Forma de pago equivocada"/>
+
+            <Button Classes="motivo"
+                    Tag="Importe equivocado"
+                    Click="Motivo_Click"
+                    Content="2  ·  Importe equivocado"/>
+
+            <Button x:Name="BotonOtro"
+                    Classes="motivo"
+                    Tag="OTRO"
+                    Click="Motivo_Click"
+                    Content="3  ·  Otro (escríbelo)"/>
+
+            <StackPanel x:Name="PanelOtro"
+                        IsVisible="False"
+                        Spacing="6">
+                <TextBox x:Name="CajaDetalle"
+                         MaxLength="250"
+                         Watermark="Escribe el motivo"
+                         TextChanged="Detalle_TextChanged"/>
+                <Button x:Name="BotonAceptar"
+                        Content="Quitar pago"
+                        IsEnabled="False"
+                        HorizontalAlignment="Right"
+                        Padding="18,8"
+                        Background="#B91C1C"
+                        Foreground="White"
+                        Click="Aceptar_Click"/>
+            </StackPanel>
+
+            <Button Content="Esc  ·  No quitar"
+                    HorizontalAlignment="Right"
+                    Padding="14,8"
+                    Click="Cerrar_Click"/>
+        </StackPanel>
+    </Border>
+
+    <Window.Styles>
+        <Style Selector="Button.motivo">
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="14,10"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Background" Value="#F8FAFC"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+        </Style>
+    </Window.Styles>
+</Window>
