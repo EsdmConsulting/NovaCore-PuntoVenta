@@ -1687,6 +1687,24 @@ private void SugerenciasClientesListBox_Tapped(object? sender, Avalonia.Input.Ta
     }
 }
 
+/// <summary>
+/// Ya se eligió el producto: el buscador queda vacío y con el cursor, listo
+/// para escribir el siguiente sin borrar lo anterior.
+/// </summary>
+private void LimpiarBuscadorTrasAgregar(VentasViewModel viewModel)
+{
+    Dispatcher.UIThread.Post(() =>
+    {
+        viewModel.TextoBusqueda = string.Empty;
+
+        if (BuscadorProductosTextBox is { } buscador)
+        {
+            buscador.Text = string.Empty;
+            buscador.Focus();
+        }
+    }, DispatcherPriority.Input);
+}
+
 private void CatalogoProductosListBox_Tapped(object? sender, Avalonia.Input.TappedEventArgs e)
     {
         // Un solo clic sobre una tarjeta abre el producto.
@@ -1699,15 +1717,7 @@ private void CatalogoProductosListBox_Tapped(object? sender, Avalonia.Input.Tapp
         {
             viewModel.SeleccionarProductoCommand.Execute(item.DataContext);
 
-            var buscadorProductos = this.FindControl<TextBox>("BuscadorProductosTextBox");
-            if (buscadorProductos != null)
-            {
-                Dispatcher.UIThread.Post(() =>
-                {
-                    buscadorProductos.Focus();
-                    buscadorProductos.SelectAll();
-                }, DispatcherPriority.Input);
-            }
+            LimpiarBuscadorTrasAgregar(viewModel);
         }
     }
 
@@ -1726,15 +1736,7 @@ private void CatalogoProductosListBox_Tapped(object? sender, Avalonia.Input.Tapp
                 {
                     viewModel.SeleccionarProductoCommand.Execute(listBox.SelectedItem);
 
-                    var buscadorProductos = this.FindControl<TextBox>("BuscadorProductosTextBox");
-                    if (buscadorProductos != null)
-                    {
-                        Dispatcher.UIThread.Post(() => 
-                        {
-                            buscadorProductos.Focus();
-                            buscadorProductos.SelectAll();
-                        }, DispatcherPriority.Input);
-                    }
+                    LimpiarBuscadorTrasAgregar(viewModel);
                 }
             }
         }

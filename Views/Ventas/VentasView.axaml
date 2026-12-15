@@ -949,9 +949,9 @@
 
                                         <!-- IMAGEN DEL PRODUCTO -->
                                         <Border Grid.Column="0"
-                                                Width="54"
-                                                Height="54"
-                                                CornerRadius="14"
+                                                Width="40"
+                                                Height="40"
+                                                CornerRadius="12"
                                                 Background="#F1F5F9"
                                                 ClipToBounds="True"
                                                 VerticalAlignment="Top">
@@ -1020,7 +1020,7 @@
                                             <!-- FILA 1: PRECIO, TIPO, FACTOR, EXISTENCIA -->
                                             <WrapPanel Grid.Row="1"
                                                        Orientation="Horizontal"
-                                                       Margin="0,8,0,0">
+                                                       Margin="0,4,0,-4">
 
                                                 <Border Classes="dato">
                                                     <TextBlock Text="{Binding PrecioUnitario, StringFormat='${0:N2} c/u'}"
@@ -1084,7 +1084,7 @@
                                             <Grid Grid.Row="2"
                                                   ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto"
                                                   ColumnSpacing="6"
-                                                  Margin="0,10,0,0">
+                                                  Margin="0,4,0,0">
 
                                                 <!-- CONTROL DE CANTIDAD -->
                                                 <Border Grid.Column="0"
@@ -1186,8 +1186,8 @@
 
                     <Panel>
 
-                        <StackPanel Margin="22,18,22,22"
-                                    Spacing="10">
+                        <StackPanel Margin="20,12,20,16"
+                                    Spacing="6">
 
                             <!-- SUBTOTAL -->
                             <Grid ColumnDefinitions="*,Auto">
@@ -1214,7 +1214,7 @@
                                 <TextBlock Grid.Column="1"
                                            Text="{Binding Total, StringFormat='${0:N2}'}"
                                            Foreground="#0B1220"
-                                           FontSize="44"
+                                           FontSize="38"
                                            FontWeight="Bold"
                                            LetterSpacing="-1.2"
                                            HorizontalAlignment="Right"/>
@@ -1241,9 +1241,13 @@
                                 </Grid>
                             </Border>
 
+                            <!-- Enviar a otra caja y pedido por anticipado lado a lado -->
+                            <!-- UniformGrid: si una caja solo vende (sin «Enviar»), el pedido ocupa todo -->
+                            <UniformGrid Rows="1" Margin="-4,4,-4,0">
+
                             <!-- ENVIAR A OTRA CAJA (F6): cualquier caja puede mandar el ticket a cobrar a otra -->
                             <Button Classes="enviarOtraCaja"
-                                    Margin="0,6,0,0"
+                                    Margin="4,0"
                                     IsVisible="{Binding EsCajaQueCobra}"
                                     Command="{Binding EnviarACobroCommand}"
                                     IsEnabled="{Binding TieneProductos}"
@@ -1255,7 +1259,8 @@
                                         <PathIcon Width="16" Height="16"
                                                   Data="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z"/>
                                         <TextBlock Text="Enviar a otra caja"
-                                                   VerticalAlignment="Center"/>
+                                                   VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis"/>
                                     </StackPanel>
                                     <Border Grid.Column="1"
                                             IsVisible="{Binding TeclaEnviarOtraCaja, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
@@ -1272,7 +1277,7 @@
 
                             <!-- PEDIDO POR ANTICIPADO (F7 / Shift+F7): se surte antes de pagar -->
                             <Button Classes="enviarOtraCaja"
-                                    Margin="0,6,0,0"
+                                    Margin="4,0"
                                     Command="{Binding GuardarPedidoAnticipadoCommand}"
                                     IsEnabled="{Binding TieneProductos}"
                                     ToolTip.Tip="Guardar para surtir: el cliente paga después en cualquier caja (no entra al corte hasta cobrarse)">
@@ -1282,8 +1287,9 @@
                                                 HorizontalAlignment="Center">
                                         <PathIcon Width="16" Height="16"
                                                   Data="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
-                                        <TextBlock Text="Pedido por anticipado"
-                                                   VerticalAlignment="Center"/>
+                                        <TextBlock Text="Pedido anticipado"
+                                                   VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis"/>
                                     </StackPanel>
                                     <Border Grid.Column="1"
                                             Padding="7,2"
@@ -1297,10 +1303,12 @@
                                 </Grid>
                             </Button>
 
+                            </UniformGrid>
+
                             <!-- BOTONES -->
                             <Grid ColumnDefinitions="*,2*"
                                   ColumnSpacing="10"
-                                  Margin="0,6,0,0">
+                                  Margin="0,2,0,0">
 
                                 <!-- CANCELAR -->
                                 <Button Grid.Column="0"
@@ -1873,9 +1881,9 @@
             <Setter Property="Background" Value="White"/>
             <Setter Property="BorderBrush" Value="#EDF1F4"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="16"/>
-            <Setter Property="Padding" Value="12"/>
-            <Setter Property="Margin" Value="0,0,0,10"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
             <Setter Property="Transitions">
                 <Transitions>
                     <DoubleTransition Property="Opacity" Duration="0:0:0.15"/>
@@ -2185,7 +2193,7 @@
         <!-- ===================================================== -->
 
         <Style Selector="Button.cobrar">
-            <Setter Property="Height" Value="62"/>
+            <Setter Property="Height" Value="56"/>
             <Setter Property="Padding" Value="18,0"/>
             <Setter Property="CornerRadius" Value="16"/>
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
@@ -2240,7 +2248,7 @@
         </Style>
 
         <Style Selector="Button.enviarOtraCaja">
-            <Setter Property="Height" Value="46"/>
+            <Setter Property="Height" Value="42"/>
             <Setter Property="CornerRadius" Value="14"/>
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -2262,7 +2270,7 @@
         </Style>
 
         <Style Selector="Button.cancelarVenta">
-            <Setter Property="Height" Value="62"/>
+            <Setter Property="Height" Value="56"/>
             <Setter Property="CornerRadius" Value="16"/>
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
             <Setter Property="HorizontalContentAlignment" Value="Center"/>
