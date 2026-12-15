@@ -1,0 +1,369 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NovaCoreESDM.ViewModels.Ventas"
+
+             x:Class="NovaCoreESDM.Views.Ventas.TicketMostradorView"
+             x:DataType="vm:VentasViewModel"
+             x:Name="TicketMostradorRoot">
+
+    <!-- ========================================================= -->
+    <!-- VISTA MOSTRADOR: EL TICKET COMO TABLA GRANDE               -->
+    <!-- Alto contraste y letra grande para leerse con el monitor   -->
+    <!-- acostado bajo el vidrio; todo se maneja con el teclado.    -->
+    <!-- ========================================================= -->
+
+    <Border Classes="tablaTicket" ClipToBounds="True">
+
+        <Grid RowDefinitions="Auto,Auto,*">
+
+
+            <!-- TÍTULO -->
+
+            <Grid Grid.Row="0"
+                  ColumnDefinitions="Auto,*,Auto"
+                  ColumnSpacing="14"
+                  Margin="18,12,14,10">
+
+                <Border Width="38" Height="38"
+                        CornerRadius="11"
+                        Background="#0B1220"
+                        VerticalAlignment="Center">
+                    <PathIcon Width="22" Height="22"
+                              Foreground="#4ADE80"
+                              Data="M18 17H6v-2h12v2zm0-4H6v-2h12v2zm0-4H6V7h12v2zM3 22l1.5-1.5L6 22l1.5-1.5L9 22l1.5-1.5L12 22l1.5-1.5L15 22l1.5-1.5L18 22l1.5-1.5L21 22V2l-1.5 1.5L18 2l-1.5 1.5L15 2l-1.5 1.5L12 2l-1.5 1.5L9 2 7.5 3.5 6 2 4.5 3.5 3 2v20z"/>
+                </Border>
+
+                <StackPanel Grid.Column="1"
+                            Spacing="1"
+                            VerticalAlignment="Center">
+                    <TextBlock Text="Ticket en captura"
+                               Foreground="#0B1220"
+                               FontSize="18"
+                               FontWeight="Bold"/>
+                    <TextBlock Text="{Binding TextoAyudaMostrador}"
+                               Foreground="#475569"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2"
+                            Orientation="Horizontal"
+                            Spacing="8"
+                            VerticalAlignment="Center">
+
+                    <Border Classes="contador">
+                        <TextBlock Text="{Binding TextoRenglonesTicket}"/>
+                    </Border>
+
+                    <Border Classes="contador verde">
+                        <TextBlock Text="{Binding TextoCantidadProductos}"/>
+                    </Border>
+
+                    <Button Classes="cambiarVista"
+                            Focusable="False"
+                            Command="{Binding CambiarVistaMostradorCommand}"
+                            ToolTip.Tip="Regresar a la vista normal en este equipo">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <PathIcon Width="14" Height="14"
+                                      Data="M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 0h8v8h-8v-8z"/>
+                            <TextBlock Text="Vista normal" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+
+                </StackPanel>
+
+            </Grid>
+
+
+            <!-- ENCABEZADO DE COLUMNAS -->
+
+            <Border Grid.Row="1"
+                    Background="#0B1220"
+                    Padding="0,10">
+                <Grid ColumnDefinitions="64,128,*,140,170"
+                      Margin="12,0,26,0">
+                    <TextBlock Grid.Column="0" Classes="columna" Text="#" HorizontalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Classes="columna" Text="CANTIDAD" HorizontalAlignment="Right" Margin="0,0,18,0"/>
+                    <TextBlock Grid.Column="2" Classes="columna" Text="DESCRIPCIÓN"/>
+                    <TextBlock Grid.Column="3" Classes="columna" Text="PRECIO" HorizontalAlignment="Right"/>
+                    <TextBlock Grid.Column="4" Classes="columna" Text="IMPORTE" HorizontalAlignment="Right"/>
+                </Grid>
+            </Border>
+
+
+            <!-- RENGLONES -->
+
+            <ScrollViewer Grid.Row="2"
+                          x:Name="TablaScroll"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+
+                <ItemsControl x:Name="TablaRenglones"
+                              ItemsSource="{Binding RenglonesTicket}">
+
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RenglonTicket">
+
+                            <Border Classes="fila"
+                                    Classes.par="{Binding Numero, Converter={x:Static vm:ParConverter.Instancia}}"
+                                    Classes.activa="{Binding Detalle.EsActivo}"
+                                    Classes.sincronizando="{Binding Detalle.EstaSincronizando}"
+                                    Classes.conError="{Binding Detalle.TieneErrorSincronizacion}"
+                                    Tapped="Fila_Tapped"
+                                    DoubleTapped="Fila_DoubleTapped">
+
+                                <Grid ColumnDefinitions="6,58,128,*,140,170"
+                                      Margin="0,0,14,0">
+
+                                    <!-- Barra del renglón activo -->
+                                    <Border Grid.Column="0" Classes="barra"/>
+
+                                    <!-- # -->
+                                    <Border Grid.Column="1" Classes="numero">
+                                        <TextBlock Text="{Binding TextoNumero}"/>
+                                    </Border>
+
+                                    <!-- CANTIDAD -->
+                                    <StackPanel Grid.Column="2"
+                                                HorizontalAlignment="Right"
+                                                VerticalAlignment="Center"
+                                                Margin="0,0,18,0"
+                                                Spacing="0">
+                                        <TextBlock Classes="cantidad"
+                                                   Text="{Binding Detalle.Cantidad, StringFormat='{}{0:#,0.###}'}"
+                                                   HorizontalAlignment="Right"/>
+                                        <TextBlock Classes="unidad"
+                                                   Text="{Binding Detalle.TextoPresentacion}"
+                                                   HorizontalAlignment="Right"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+
+                                    <!-- DESCRIPCIÓN -->
+                                    <StackPanel Grid.Column="3"
+                                                VerticalAlignment="Center"
+                                                Spacing="5">
+                                        <TextBlock Classes="descripcion"
+                                                   Text="{Binding Detalle.Producto.Nombre}"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <Border Classes="etiquetaPrecio">
+                                                <TextBlock Text="{Binding Detalle.TextoTipoPrecio}"/>
+                                            </Border>
+                                            <Border Classes="estado"
+                                                    IsVisible="{Binding Detalle.EstaSincronizando}">
+                                                <TextBlock Text="GUARDANDO…"/>
+                                            </Border>
+                                            <Border Classes="estado error"
+                                                    IsVisible="{Binding Detalle.TieneErrorSincronizacion}">
+                                                <TextBlock Text="SIN GUARDAR"/>
+                                            </Border>
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <!-- PRECIO -->
+                                    <TextBlock Grid.Column="4"
+                                               Classes="precio"
+                                               Text="{Binding Detalle.PrecioUnitario, StringFormat='${0:N2}'}"/>
+
+                                    <!-- IMPORTE -->
+                                    <TextBlock Grid.Column="5"
+                                               Classes="importe"
+                                               Text="{Binding Detalle.Importe, StringFormat='${0:N2}'}"/>
+
+                                </Grid>
+
+                            </Border>
+
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+
+                </ItemsControl>
+
+            </ScrollViewer>
+
+
+        </Grid>
+
+    </Border>
+
+
+    <UserControl.Styles>
+
+        <Style Selector="Border.tablaTicket">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#CBD5E1"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="20"/>
+        </Style>
+
+        <Style Selector="Border.contador">
+            <Setter Property="Background" Value="#F1F5F9"/>
+            <Setter Property="CornerRadius" Value="999"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Border.contador TextBlock">
+            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+        <Style Selector="Border.contador.verde">
+            <Setter Property="Background" Value="#DCFCE7"/>
+        </Style>
+        <Style Selector="Border.contador.verde TextBlock">
+            <Setter Property="Foreground" Value="#14532D"/>
+        </Style>
+
+        <Style Selector="Button.cambiarVista">
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#CBD5E1"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <Style Selector="TextBlock.columna">
+            <Setter Property="Foreground" Value="#E2E8F0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="Black"/>
+            <Setter Property="LetterSpacing" Value="1.6"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+
+        <!-- Fila -->
+        <Style Selector="Border.fila">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+            <Setter Property="MinHeight" Value="60"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Border.fila.par">
+            <Setter Property="Background" Value="#F6F8FA"/>
+        </Style>
+        <Style Selector="Border.fila:pointerover">
+            <Setter Property="Background" Value="#EEF6F1"/>
+        </Style>
+
+        <Style Selector="Border.fila Border.barra">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+
+        <Style Selector="Border.fila Border.numero">
+            <Setter Property="Width" Value="38"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="CornerRadius" Value="9"/>
+            <Setter Property="Background" Value="#E2E8F0"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Border.fila Border.numero TextBlock">
+            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="Black"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <Style Selector="Border.fila TextBlock.cantidad">
+            <Setter Property="Foreground" Value="#0B1220"/>
+            <Setter Property="FontSize" Value="26"/>
+            <Setter Property="FontWeight" Value="Black"/>
+            <Setter Property="LetterSpacing" Value="-0.5"/>
+        </Style>
+        <Style Selector="Border.fila TextBlock.unidad">
+            <Setter Property="Foreground" Value="#475569"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="MaxWidth" Value="110"/>
+        </Style>
+        <Style Selector="Border.fila TextBlock.descripcion">
+            <Setter Property="Foreground" Value="#0B1220"/>
+            <Setter Property="FontSize" Value="19"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+        <Style Selector="Border.fila TextBlock.precio">
+            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="FontSize" Value="18"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Border.fila TextBlock.importe">
+            <Setter Property="Foreground" Value="#0B1220"/>
+            <Setter Property="FontSize" Value="23"/>
+            <Setter Property="FontWeight" Value="Black"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <Style Selector="Border.fila Border.etiquetaPrecio">
+            <Setter Property="Background" Value="#E0F2FE"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Padding" Value="7,2"/>
+        </Style>
+        <Style Selector="Border.fila Border.etiquetaPrecio TextBlock">
+            <Setter Property="Foreground" Value="#075985"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+        <Style Selector="Border.fila Border.estado">
+            <Setter Property="Background" Value="#FEF3C7"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Padding" Value="7,2"/>
+        </Style>
+        <Style Selector="Border.fila Border.estado TextBlock">
+            <Setter Property="Foreground" Value="#92400E"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+        <Style Selector="Border.fila Border.estado.error">
+            <Setter Property="Background" Value="#FEE2E2"/>
+        </Style>
+        <Style Selector="Border.fila Border.estado.error TextBlock">
+            <Setter Property="Foreground" Value="#991B1B"/>
+        </Style>
+
+
+        <!-- Renglón activo: banda oscura que se lee aun con reflejo del vidrio -->
+        <Style Selector="Border.fila.activa">
+            <Setter Property="Background" Value="#0F3D26"/>
+            <Setter Property="BorderBrush" Value="#0F3D26"/>
+        </Style>
+        <Style Selector="Border.fila.activa Border.barra">
+            <Setter Property="Background" Value="#4ADE80"/>
+        </Style>
+        <Style Selector="Border.fila.activa Border.numero">
+            <Setter Property="Background" Value="#4ADE80"/>
+        </Style>
+        <Style Selector="Border.fila.activa Border.numero TextBlock">
+            <Setter Property="Foreground" Value="#052E16"/>
+        </Style>
+        <Style Selector="Border.fila.activa TextBlock.cantidad, Border.fila.activa TextBlock.descripcion, Border.fila.activa TextBlock.importe">
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Border.fila.activa TextBlock.unidad, Border.fila.activa TextBlock.precio">
+            <Setter Property="Foreground" Value="#BBF7D0"/>
+        </Style>
+        <Style Selector="Border.fila.activa Border.etiquetaPrecio">
+            <Setter Property="Background" Value="#1D5E3C"/>
+        </Style>
+        <Style Selector="Border.fila.activa Border.etiquetaPrecio TextBlock">
+            <Setter Property="Foreground" Value="#DCFCE7"/>
+        </Style>
+
+        <Style Selector="Border.fila.conError">
+            <Setter Property="BorderBrush" Value="#F87171"/>
+        </Style>
+
+    </UserControl.Styles>
+
+</UserControl>

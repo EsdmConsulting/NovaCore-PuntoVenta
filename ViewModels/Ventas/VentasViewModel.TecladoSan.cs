@@ -50,7 +50,7 @@ public partial class VentasViewModel
             oldValue.EsActivo = false;
 
         if (newValue is not null)
-            newValue.EsActivo = EsTecladoSan;
+            newValue.EsActivo = EsTecladoSan || VistaMostrador;
     }
 
 
@@ -63,7 +63,7 @@ public partial class VentasViewModel
             RefrescarTecladoSan();
 
             if (RenglonActivo is not null)
-                RenglonActivo.EsActivo = EsTecladoSan;
+                RenglonActivo.EsActivo = EsTecladoSan || VistaMostrador;
         };
     }
 

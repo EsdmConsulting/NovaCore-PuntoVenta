@@ -1490,6 +1490,12 @@ public partial class VentasView : UserControl
     // Sustituye la cadena F5–F12 de abajo. F8 y F10 los
     // atiende MainWindow (bandeja y menú de caja).
     // =================================================
+    // =================================================
+    // VISTA MOSTRADOR: F1 tabla/catálogo, ↑↓ renglón
+    // =================================================
+    if (ManejarTeclaMostrador(e))
+        return;
+
     if (TecladoConfigurationService.EsSan)
     {
         ManejarTeclaSan(e);

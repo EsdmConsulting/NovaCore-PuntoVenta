@@ -364,6 +364,8 @@ public partial class VentasViewModel : ViewModelBase
 
         IniciarTecladoSan();
 
+        IniciarVistaMostrador();
+
         _productosService =
             new ProductosService();
 

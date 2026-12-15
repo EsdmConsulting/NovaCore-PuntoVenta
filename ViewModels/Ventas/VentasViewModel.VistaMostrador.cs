@@ -1,0 +1,169 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using NovaCoreESDM.Models;
+using NovaCoreESDM.Services.Configuration;
+
+namespace NovaCoreESDM.ViewModels.Ventas;
+
+/// <summary>Un renglón de la tabla del mostrador: el número y su detalle.</summary>
+public sealed class RenglonTicket
+{
+    public RenglonTicket(int numero, DetalleVenta detalle)
+    {
+        Numero = numero;
+        Detalle = detalle;
+    }
+
+    public int Numero { get; }
+
+    public string TextoNumero => Numero.ToString("00");
+
+    public DetalleVenta Detalle { get; }
+}
+
+
+/// <summary>
+/// Vista mostrador (por equipo): con productos en el ticket, el catálogo se
+/// cambia por una tabla grande del ticket y la columna derecha muestra el
+/// renglón activo en grande. Al escribir en el buscador (o con F1) vuelve el
+/// catálogo para elegir; al agregar, regresa la tabla.
+/// </summary>
+public partial class VentasViewModel
+{
+    public ObservableCollection<RenglonTicket> RenglonesTicket { get; } = new();
+
+    public bool VistaMostrador => VistaVentaConfigurationService.EsMostrador;
+
+    /// <summary>F1 en la vista mostrador: ver el catálogo aunque no se haya escrito nada.</summary>
+    [ObservableProperty]
+    private bool _catalogoForzadoMostrador;
+
+    /// <summary>La tabla grande del ticket en lugar del catálogo.</summary>
+    public bool MostrarTicketMostrador =>
+        VistaMostrador &&
+        Carrito.Count > 0 &&
+        string.IsNullOrWhiteSpace(TextoBusqueda) &&
+        !CatalogoForzadoMostrador;
+
+    public bool MostrarCatalogo => !MostrarTicketMostrador;
+
+    /// <summary>Columna derecha: las tarjetas de siempre o el renglón activo en grande.</summary>
+    public bool MostrarListaCarritoNormal => Carrito.Count > 0 && !VistaMostrador;
+
+    public bool MostrarResumenMostrador => Carrito.Count > 0 && VistaMostrador;
+
+    public int NumeroRenglonActivo =>
+        RenglonActivo is null ? 0 : Carrito.IndexOf(RenglonActivo) + 1;
+
+    public string TextoRenglonActivo =>
+        RenglonActivo is null ? string.Empty : $"RENGLÓN {NumeroRenglonActivo} DE {Carrito.Count}";
+
+    public string TextoRenglonesTicket =>
+        Carrito.Count == 1 ? "1 renglón" : $"{Carrito.Count} renglones";
+
+    public string TextoAyudaMostrador =>
+        EsTecladoSan
+            ? "↑↓ renglón · F2 cantidad · F4 precio · Supr quitar · F1 catálogo"
+            : "↑↓ renglón · doble clic: cantidad · F1 catálogo";
+
+
+    private void IniciarVistaMostrador()
+    {
+        Carrito.CollectionChanged += (_, _) =>
+        {
+            ReconstruirRenglonesTicket();
+
+            // Al agregar o quitar, vuelve la tabla.
+            CatalogoForzadoMostrador = false;
+            NotificarVistaMostrador();
+        };
+
+        PropertyChanged += VistaMostrador_PropertyChanged;
+
+        VistaVentaConfigurationService.Cambio += () =>
+        {
+            if (RenglonActivo is not null)
+                RenglonActivo.EsActivo = EsTecladoSan || VistaMostrador;
+
+            CatalogoForzadoMostrador = false;
+            NotificarVistaMostrador();
+        };
+    }
+
+
+    private void VistaMostrador_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        switch (e.PropertyName)
+        {
+            case nameof(TextoBusqueda):
+            case nameof(CatalogoForzadoMostrador):
+                OnPropertyChanged(nameof(MostrarTicketMostrador));
+                OnPropertyChanged(nameof(MostrarCatalogo));
+                break;
+
+            case nameof(RenglonActivo):
+                OnPropertyChanged(nameof(NumeroRenglonActivo));
+                OnPropertyChanged(nameof(TextoRenglonActivo));
+                break;
+
+            case nameof(EsTecladoSan):
+                OnPropertyChanged(nameof(TextoAyudaMostrador));
+                break;
+        }
+    }
+
+
+    private void ReconstruirRenglonesTicket()
+    {
+        RenglonesTicket.Clear();
+
+        for (var i = 0; i < Carrito.Count; i++)
+            RenglonesTicket.Add(new RenglonTicket(i + 1, Carrito[i]));
+    }
+
+
+    private void NotificarVistaMostrador()
+    {
+        OnPropertyChanged(nameof(VistaMostrador));
+        OnPropertyChanged(nameof(MostrarTicketMostrador));
+        OnPropertyChanged(nameof(MostrarCatalogo));
+        OnPropertyChanged(nameof(MostrarListaCarritoNormal));
+        OnPropertyChanged(nameof(MostrarResumenMostrador));
+        OnPropertyChanged(nameof(NumeroRenglonActivo));
+        OnPropertyChanged(nameof(TextoRenglonActivo));
+        OnPropertyChanged(nameof(TextoRenglonesTicket));
+    }
+
+
+    [RelayCommand]
+    private void CambiarVistaMostrador() =>
+        VistaVentaConfigurationService.Guardar(!VistaMostrador);
+
+
+    /// <summary>F1 en la vista mostrador: alterna entre la tabla y el catálogo.</summary>
+    public void AlternarCatalogoMostrador() =>
+        CatalogoForzadoMostrador = !CatalogoForzadoMostrador;
+
+
+    [RelayCommand]
+    private void SeleccionarRenglonTicket(RenglonTicket? renglon)
+    {
+        if (renglon is not null)
+            RenglonActivo = renglon.Detalle;
+    }
+}
+
+
+/// <summary>Renglones pares de la tabla (bandas alternadas).</summary>
+public sealed class ParConverter : Avalonia.Data.Converters.IValueConverter
+{
+    public static readonly ParConverter Instancia = new();
+
+    public object? Convert(object? value, System.Type targetType, object? parameter, System.Globalization.CultureInfo culture) =>
+        value is int n && n % 2 == 0;
+
+    public object? ConvertBack(object? value, System.Type targetType, object? parameter, System.Globalization.CultureInfo culture) =>
+        throw new System.NotSupportedException();
+}

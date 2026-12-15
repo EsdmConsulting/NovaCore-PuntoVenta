@@ -557,6 +557,8 @@
                                           Margin="0,6,0,0"/>
                                 <CheckBox Content="Teclado estilo SAN en este equipo (F1 catálogo, F2 cantidad, F4 precio, F6 enviar a cobro, F8 bandeja, F9 existencias, F10 cobrar, Shift+F10 menú de caja)"
                                           IsChecked="{Binding TecladoEstiloSan, Mode=TwoWay}"/>
+                                <CheckBox Content="Vista mostrador en este equipo (el ticket en grande, para el monitor bajo el vidrio)"
+                                          IsChecked="{Binding VistaMostrador, Mode=TwoWay}"/>
                                 <TextBlock Text="{Binding MensajePapel}"
                                            IsVisible="{Binding MensajePapel, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                            Foreground="#15803D"

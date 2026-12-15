@@ -4,6 +4,7 @@
              xmlns:productos="using:NovaCoreESDM.Models.Productos"
              xmlns:models="using:NovaCoreESDM.Models"
              xmlns:ventasModels="using:NovaCoreESDM.Models.Ventas"
+             xmlns:ventas="using:NovaCoreESDM.Views.Ventas"
 
              x:Class="NovaCoreESDM.Views.Ventas.VentasView"
              x:DataType="vm:VentasViewModel"
@@ -238,9 +239,14 @@
             <!-- PRODUCTOS                                         -->
             <!-- ================================================= -->
 
+            <!-- VISTA MOSTRADOR: con productos, el ticket en grande en lugar del catálogo -->
+            <ventas:TicketMostradorView Grid.Row="2"
+                                        IsVisible="{Binding MostrarTicketMostrador}"/>
+
             <Border Grid.Row="2"
                     Classes="tarjeta"
-                    Padding="20,18,8,8">
+                    Padding="20,18,8,8"
+                    IsVisible="{Binding MostrarCatalogo}">
 
                 <Grid RowDefinitions="Auto,Auto,*">
 
@@ -633,8 +639,22 @@
                             </StackPanel>
                         </StackPanel>
 
-                        <Border Grid.Column="1"
-                                Background="#EAF7EF"
+                        <StackPanel Grid.Column="1"
+                                    Orientation="Horizontal"
+                                    Spacing="8"
+                                    VerticalAlignment="Center">
+
+                        <!-- Vista mostrador (por equipo): ticket en grande -->
+                        <Button Classes="vistaMostrador"
+                                Focusable="False"
+                                IsVisible="{Binding !VistaMostrador}"
+                                Command="{Binding CambiarVistaMostradorCommand}"
+                                ToolTip.Tip="Vista mostrador: el ticket en grande, para el monitor bajo el vidrio">
+                            <PathIcon Width="16" Height="16"
+                                      Data="M3 5h18v2H3V5zm0 6h18v2H3v-2zm0 6h18v2H3v-2z"/>
+                        </Button>
+
+                        <Border Background="#EAF7EF"
                                 CornerRadius="12"
                                 Padding="12,8"
                                 VerticalAlignment="Center">
@@ -649,6 +669,8 @@
                                            VerticalAlignment="Center"/>
                             </StackPanel>
                         </Border>
+
+                        </StackPanel>
 
                     </Grid>
 
@@ -789,8 +811,120 @@
                 <!-- PRODUCTOS DEL CARRITO                             -->
                 <!-- ================================================= -->
 
+                <!-- ================================================= -->
+                <!-- VISTA MOSTRADOR: EL RENGLÓN ACTIVO EN GRANDE      -->
+                <!-- ================================================= -->
+
                 <ScrollViewer Grid.Row="1"
-                              IsVisible="{Binding TieneProductos}"
+                              IsVisible="{Binding MostrarResumenMostrador}"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+
+                    <StackPanel Margin="18,16,18,12" Spacing="12">
+
+                        <Border Classes="renglonGrande"
+                                IsVisible="{Binding RenglonActivo, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <StackPanel Spacing="10">
+
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="{Binding TextoRenglonActivo}"
+                                               Foreground="#4ADE80"
+                                               FontSize="12"
+                                               FontWeight="Black"
+                                               LetterSpacing="1.8"
+                                               VerticalAlignment="Center"/>
+                                    <Border Grid.Column="1"
+                                            Background="#1D5E3C"
+                                            CornerRadius="7"
+                                            Padding="8,3">
+                                        <TextBlock Text="{Binding RenglonActivo.TextoTipoPrecio}"
+                                                   Foreground="#DCFCE7"
+                                                   FontSize="11"
+                                                   FontWeight="Bold"/>
+                                    </Border>
+                                </Grid>
+
+                                <TextBlock Text="{Binding RenglonActivo.Producto.Nombre}"
+                                           Foreground="White"
+                                           FontSize="21"
+                                           FontWeight="Bold"
+                                           LineHeight="27"
+                                           MaxLines="3"
+                                           TextWrapping="Wrap"
+                                           TextTrimming="CharacterEllipsis"/>
+
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom">
+                                        <TextBlock Text="{Binding RenglonActivo.Cantidad, StringFormat='{}{0:#,0.###}'}"
+                                                   Foreground="White"
+                                                   FontSize="30"
+                                                   FontWeight="Black"/>
+                                        <StackPanel VerticalAlignment="Bottom" Margin="0,0,0,5" Spacing="0">
+                                            <TextBlock Text="{Binding RenglonActivo.TextoPresentacion}"
+                                                       Foreground="#BBF7D0"
+                                                       FontSize="13"
+                                                       FontWeight="Bold"/>
+                                            <TextBlock Text="{Binding RenglonActivo.PrecioUnitario, StringFormat='× ${0:N2}'}"
+                                                       Foreground="#BBF7D0"
+                                                       FontSize="13"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding RenglonActivo.Importe, StringFormat='${0:N2}'}"
+                                               Foreground="White"
+                                               FontSize="30"
+                                               FontWeight="Black"
+                                               HorizontalAlignment="Right"
+                                               VerticalAlignment="Bottom"/>
+                                </Grid>
+
+                                <UniformGrid Columns="3" Margin="0,4,0,0">
+                                    <Button Classes="accionRenglon"
+                                            Focusable="False"
+                                            Command="{Binding EditarCantidadCommand}"
+                                            CommandParameter="{Binding RenglonActivo}">
+                                        <StackPanel Spacing="3" HorizontalAlignment="Center">
+                                            <Border Classes="teclaRenglon" IsVisible="{Binding EsTecladoSan}">
+                                                <TextBlock Text="F2"/>
+                                            </Border>
+                                            <TextBlock Text="Cantidad" HorizontalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="accionRenglon"
+                                            Focusable="False"
+                                            Command="{Binding CambiarPrecioCommand}"
+                                            CommandParameter="{Binding RenglonActivo}"
+                                            IsEnabled="{Binding RenglonActivo.PuedeCambiarPrecioLinea, FallbackValue=False}">
+                                        <StackPanel Spacing="3" HorizontalAlignment="Center">
+                                            <Border Classes="teclaRenglon" IsVisible="{Binding EsTecladoSan}">
+                                                <TextBlock Text="F4"/>
+                                            </Border>
+                                            <TextBlock Text="Precio" HorizontalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="accionRenglon quitar"
+                                            Focusable="False"
+                                            Command="{Binding EliminarProductoCommand}"
+                                            CommandParameter="{Binding RenglonActivo}">
+                                        <StackPanel Spacing="3" HorizontalAlignment="Center">
+                                            <Border Classes="teclaRenglon" IsVisible="{Binding EsTecladoSan}">
+                                                <TextBlock Text="Supr"/>
+                                            </Border>
+                                            <TextBlock Text="Quitar" HorizontalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </UniformGrid>
+
+                            </StackPanel>
+                        </Border>
+
+
+                    </StackPanel>
+
+                </ScrollViewer>
+
+                <ScrollViewer Grid.Row="1"
+                              IsVisible="{Binding MostrarListaCarritoNormal}"
                               VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled">
 
@@ -1959,6 +2093,90 @@
         <Style Selector="Button.deleteButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="#FEE2E2"/>
             <Setter Property="Foreground" Value="#C61F2B"/>
+        </Style>
+
+
+        <!-- ===================================================== -->
+        <!-- VISTA MOSTRADOR (columna derecha)                    -->
+        <!-- ===================================================== -->
+
+        <Style Selector="Button.vistaMostrador">
+            <Setter Property="Width" Value="36"/>
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="CornerRadius" Value="11"/>
+            <Setter Property="Background" Value="#F1F5F9"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <Style Selector="Border.renglonGrande">
+            <Setter Property="Background" Value="#0F3D26"/>
+            <Setter Property="CornerRadius" Value="18"/>
+            <Setter Property="Padding" Value="18,16"/>
+            <Setter Property="BoxShadow" Value="0 12 28 -14 #990F3D26"/>
+        </Style>
+
+        <Style Selector="Button.accionRenglon">
+            <Setter Property="Margin" Value="3,0"/>
+            <Setter Property="Height" Value="56"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Background" Value="#1D5E3C"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.accionRenglon:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#277A4F"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.accionRenglon.quitar">
+            <Setter Property="Background" Value="#7F1D1D"/>
+        </Style>
+        <Style Selector="Button.accionRenglon.quitar:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#991B1B"/>
+        </Style>
+        <Style Selector="Button.accionRenglon:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#24503A"/>
+            <Setter Property="Foreground" Value="#7FA68F"/>
+        </Style>
+
+        <Style Selector="Border.teclaRenglon">
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="Padding" Value="6,0"/>
+            <Setter Property="CornerRadius" Value="5"/>
+            <Setter Property="Background" Value="#33FFFFFF"/>
+        </Style>
+        <Style Selector="Border.teclaRenglon TextBlock">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="FontWeight" Value="Black"/>
+        </Style>
+
+        <Style Selector="Border.cifra">
+            <Setter Property="Background" Value="#F1F5F9"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Padding" Value="14,10"/>
+        </Style>
+        <Style Selector="TextBlock.cifraEtiqueta">
+            <Setter Property="Foreground" Value="#64748B"/>
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="FontWeight" Value="Black"/>
+            <Setter Property="LetterSpacing" Value="1.2"/>
+        </Style>
+        <Style Selector="TextBlock.cifraValor">
+            <Setter Property="Foreground" Value="#0B1220"/>
+            <Setter Property="FontSize" Value="24"/>
+            <Setter Property="FontWeight" Value="Black"/>
         </Style>
 
 

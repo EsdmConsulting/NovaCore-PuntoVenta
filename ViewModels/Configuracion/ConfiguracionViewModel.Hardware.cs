@@ -36,6 +36,7 @@ public partial class ConfiguracionViewModel
             Papel80mm = !es58;
             ImprimirEnviosEnCaja = _formatoConfiguracion.Obtener().ImprimirEnviosEnCaja;
             TecladoEstiloSan = NovaCoreESDM.Services.Configuration.TecladoConfigurationService.EsSan;
+            VistaMostrador = NovaCoreESDM.Services.Configuration.VistaVentaConfigurationService.EsMostrador;
         }
         finally
         {
@@ -60,6 +61,29 @@ public partial class ConfiguracionViewModel
             MensajePapel = value
                 ? "Esta caja imprimirá sola los tickets que le envíen."
                 : "Esta caja ya no imprimirá sola los tickets que le envíen.";
+        }
+        catch (Exception ex)
+        {
+            MensajePapel = $"No se pudo guardar la opción: {ex.Message}";
+        }
+    }
+
+    /// <summary>Vista mostrador: el ticket en grande (monitor bajo el vidrio).</summary>
+    [ObservableProperty]
+    private bool vistaMostrador;
+
+    partial void OnVistaMostradorChanged(bool value)
+    {
+        if (_cargandoPapel)
+            return;
+
+        try
+        {
+            NovaCoreESDM.Services.Configuration.VistaVentaConfigurationService.Guardar(value);
+
+            MensajePapel = value
+                ? "Vista mostrador activada: el ticket se verá en grande en este equipo."
+                : "Este equipo vuelve a la vista normal de venta.";
         }
         catch (Exception ex)
         {
