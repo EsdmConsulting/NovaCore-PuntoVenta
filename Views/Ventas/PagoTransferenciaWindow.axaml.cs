@@ -1,9 +1,12 @@
-﻿using System.Threading.Tasks;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
-using Avalonia.Layout;
+
+using NovaCoreESDM.Models.Ventas;
+using NovaCoreESDM.Services.Transferencias;
 
 namespace NovaCoreESDM.Views.Ventas;
 
@@ -11,25 +14,10 @@ public partial class PagoTransferenciaWindow : Window
 {
     public decimal TotalVenta { get; }
 
+    /// <summary>Cuenta a la que transfirió el cliente (null = no hay catálogo).</summary>
+    public CuentaTransferencia? CuentaElegida { get; private set; }
 
-    // =========================================================
-    // CUENTAS PARA TRANSFERENCIA
-    // Tomadas de la hoja de cuentas de la tienda
-    // (Distribuidora de Granos y Básicos LuisFer).
-    // =========================================================
-
-    private const string Beneficiario =
-        "DISTRIBUIDORA DE GRANOS Y BASICOS LUISFER SA DE CV";
-
-    private static readonly (string Banco, string Cuenta, string Clabe)[] CuentasTransferencia =
-    {
-        ("Banamex",      "Suc. 794 Cta. 9776",  "002790701279497760"),
-        ("Banorte",      "107 993 4782",        "072790010799347823"),
-        ("Santander",    "655 0561 7046",       "014790655056170460"),
-        ("BBVA",         "01 1645 1853",        "012790001164518531"),
-        ("BanBajío",     "3756 2550 0201",      "030790900032693098"),
-        ("Banco Azteca", "2113136886",          "127180021131368862"),
-    };
+    private List<CuentaTransferencia> _cuentas = new();
 
 
     public PagoTransferenciaWindow(
@@ -45,59 +33,29 @@ public partial class PagoTransferenciaWindow : Window
         TextoTotal.Text =
             $"${totalVenta:N2}";
 
-
-        TextoBeneficiario.Text =
-            Beneficiario;
-
-        foreach (var cuenta in CuentasTransferencia)
-            ListaCuentas.Children.Add(
-                CrearRenglonCuenta(cuenta.Banco, cuenta.Cuenta, cuenta.Clabe));
+        Opened += async (_, _) => await CargarCuentasAsync();
     }
 
 
-    private Control CrearRenglonCuenta(
-        string banco,
-        string numeroCuenta,
-        string clabe)
+    // =========================================================
+    // CUENTAS DE LA EMPRESA (Catálogos › Bancos, visibles en POS)
+    // =========================================================
+
+    private async Task CargarCuentasAsync()
     {
-        var grid = new Grid
-        {
-            ColumnDefinitions = new ColumnDefinitions("120,*,Auto"),
-            ColumnSpacing = 12
-        };
+        _cuentas = await CuentasTransferenciaService.ObtenerAsync();
 
-        var nombre = new TextBlock { Text = banco };
-        nombre.Classes.Add("banco");
-        grid.Children.Add(nombre);
+        TextoCargandoCuentas.IsVisible = false;
+        TextoSinCuentas.IsVisible = _cuentas.Count == 0;
+        ListaCuentas.IsVisible = _cuentas.Count > 0;
+        ListaCuentas.ItemsSource = _cuentas;
 
-        var datos = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center };
-        var textoCuenta = new TextBlock { Text = $"Cuenta {numeroCuenta}" };
-        textoCuenta.Classes.Add("cuentaNumero");
-        var textoClabe = new TextBlock { Text = FormatearClabe(clabe) };
-        textoClabe.Classes.Add("clabeCuenta");
-        datos.Children.Add(textoCuenta);
-        datos.Children.Add(textoClabe);
-        Grid.SetColumn(datos, 1);
-        grid.Children.Add(datos);
+        // Con una sola cuenta, ya queda elegida.
+        if (_cuentas.Count == 1)
+            ListaCuentas.SelectedIndex = 0;
 
-        var copiar = new Button { Content = "Copiar", Tag = clabe };
-        copiar.Classes.Add("copiar");
-        ToolTip.SetTip(copiar, $"Copiar CLABE {banco}");
-        copiar.Click += CopiarClabe_Click;
-        Grid.SetColumn(copiar, 2);
-        grid.Children.Add(copiar);
-
-        var borde = new Border { Child = grid };
-        borde.Classes.Add("cuenta");
-        return borde;
+        TextoEmpresa.Text = _cuentas.Count > 1 ? "Elige una" : string.Empty;
     }
-
-
-    // 18 dígitos en grupos: 00 2790 7012 7949 7760
-    private static string FormatearClabe(string clabe) =>
-        clabe.Length == 18
-            ? $"{clabe[..2]} {clabe[2..6]} {clabe[6..10]} {clabe[10..14]} {clabe[14..]}"
-            : clabe;
 
 
     // =========================================================
@@ -111,15 +69,14 @@ public partial class PagoTransferenciaWindow : Window
         var clipboard =
             TopLevel.GetTopLevel(this)?.Clipboard;
 
-        var clabe =
-            (sender as Button)?.Tag as string;
+        var clabe = (sender as Button)?.Tag as string;
 
         if (clipboard is null ||
             string.IsNullOrWhiteSpace(clabe))
             return;
 
         await clipboard.SetTextAsync(
-            clabe);
+            clabe.Replace(" ", string.Empty));
 
         if (sender is Button boton)
         {
@@ -157,6 +114,16 @@ public partial class PagoTransferenciaWindow : Window
         // Evitar doble clic.
         if (!ConfirmarButton.IsEnabled)
             return;
+
+        // Con cuentas en el catálogo, hay que decir a cuál transfirió.
+        CuentaElegida = ListaCuentas.SelectedItem as CuentaTransferencia;
+
+        if (_cuentas.Count > 0 && CuentaElegida is null)
+        {
+            TextoMensaje.Text = "Elige la cuenta a la que transfirió el cliente.";
+            ListaCuentas.Focus();
+            return;
+        }
 
 
         // =====================================================

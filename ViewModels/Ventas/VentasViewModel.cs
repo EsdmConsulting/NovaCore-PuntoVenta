@@ -255,6 +255,10 @@ public partial class VentasViewModel : ViewModelBase
     // Efectivo que entregó el cliente y su cambio en la venta en curso (se
     // suman si pagó en efectivo más de una vez); salen en el ticket.
     private int _idVentaEfectivoTicket;
+
+    // Cuenta(s) a la(s) que transfirió el cliente en esta venta (para el ticket).
+    private int _idVentaCuentasTransferencia;
+    private readonly List<string> _cuentasTransferenciaTicket = new();
     private decimal _efectivoRecibidoTicket;
     private decimal _cambioTicket;
 
@@ -2969,7 +2973,8 @@ public async Task<bool> RegistrarPagoEfectivoAsync(
 // =========================================================
 
 public async Task<bool> RegistrarPagoTransferenciaAsync(
-    decimal importeAplicado)
+    decimal importeAplicado,
+    CuentaTransferencia? cuenta = null)
 {
     if (BloquearSinConexion("cobrar con transferencia"))
         return false;
@@ -3016,8 +3021,9 @@ public async Task<bool> RegistrarPagoTransferenciaAsync(
                 IdFormaPago =
                     FormasPagoPos.Transferencia,
 
+                // Cuenta de Catálogos › Bancos a la que transfirió el cliente.
                 IdBanco =
-                    null,
+                    cuenta is { Id: > 0 } ? cuenta.Id : null,
 
                 IdTpvBancaria =
                     null,
@@ -3026,7 +3032,7 @@ public async Task<bool> RegistrarPagoTransferenciaAsync(
                     importeAplicado,
 
                 Referencia =
-                    string.Empty,
+                    cuenta?.TextoCorto ?? string.Empty,
 
                 Autorizacion =
                     string.Empty
@@ -3070,6 +3076,17 @@ public async Task<bool> RegistrarPagoTransferenciaAsync(
 
         SaldoActual =
             resultado.Data.Saldo;
+
+        if (cuenta is not null)
+        {
+            if (_idVentaCuentasTransferencia != IdVentaActual)
+            {
+                _idVentaCuentasTransferencia = IdVentaActual;
+                _cuentasTransferenciaTicket.Clear();
+            }
+
+            _cuentasTransferenciaTicket.Add(cuenta.TextoCorto);
+        }
 
 
         // =====================================================
@@ -4080,6 +4097,16 @@ public async Task<bool> FinalizarVentaAsync()
         _idVentaEfectivoTicket = 0;
         _efectivoRecibidoTicket = 0m;
         _cambioTicket = 0m;
+
+        if (ticket.Transferencia > 0m &&
+            _idVentaCuentasTransferencia == IdVentaActual &&
+            _cuentasTransferenciaTicket.Count > 0)
+        {
+            ticket.CuentasTransferencia = _cuentasTransferenciaTicket.Distinct().ToList();
+        }
+
+        _idVentaCuentasTransferencia = 0;
+        _cuentasTransferenciaTicket.Clear();
 
         // Pie dinámico: quién capturó (ticket enviado con F6) y saldos del crédito.
         if (EnvioActual is { } envioTicket && _idVentaEnvio == IdVentaActual)
