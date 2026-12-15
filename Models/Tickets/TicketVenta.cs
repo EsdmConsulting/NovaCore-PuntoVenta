@@ -78,6 +78,9 @@ public class TicketVenta
 
     public decimal Transferencia { get; set; }
 
+    /// <summary>Cuenta(s) a la(s) que transfirió el cliente: «BANORTE ****7823».</summary>
+    public List<string> CuentasTransferencia { get; set; } = new();
+
     public decimal Recibido { get; set; }
 
     public decimal Cambio { get; set; }

@@ -423,7 +423,8 @@ public sealed class FlujoCobro
                     var pagoRegistrado =
                         await _viewModel
                             .RegistrarPagoTransferenciaAsync(
-                                saldoACobrar
+                                saldoACobrar,
+                                pagoTransferencia.CuentaElegida
                             );
 
 

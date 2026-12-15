@@ -1379,6 +1379,9 @@ public class TicketVentaService
             AgregarTexto(
                 bytes,
                 AlinearDosColumnas("Transferencia:", $"${ticket.Transferencia:N2}", ancho));
+
+            foreach (var cuenta in ticket.CuentasTransferencia)
+                AgregarTexto(bytes, $" A: {cuenta}\n");
         }
 
         // Reimpresiones: si el servidor no entrega el desglose,
