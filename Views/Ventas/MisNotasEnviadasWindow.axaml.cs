@@ -50,6 +50,24 @@ public partial class MisNotasEnviadasWindow : Window
 
     private async Task CargarAsync()
     {
+        try
+        {
+            await CargarInternoAsync();
+        }
+        catch (System.Exception ex)
+        {
+            // Nunca cerrar el punto de venta por esta lista: se avisa y ya.
+            System.Console.WriteLine($"MIS NOTAS ENVIADAS: {ex}");
+            _lista.ItemsSource = null;
+            _estado.IsVisible = true;
+            _estado.Text = "No fue posible mostrar tus notas enviadas. Presiona Actualizar o intenta de nuevo.";
+            _error.Text = ex.Message;
+        }
+    }
+
+
+    private async Task CargarInternoAsync()
+    {
         _error.Text = string.Empty;
         _estado.Text = "Cargando…";
         _estado.IsVisible = true;

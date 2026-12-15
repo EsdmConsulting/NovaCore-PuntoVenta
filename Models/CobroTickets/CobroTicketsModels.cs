@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
@@ -586,6 +587,9 @@ public class MiEnvio
 
     [JsonPropertyName("motivo_cancela")] public string? MotivoCancela { get; set; }
 
+    // [JsonIgnore]: «Editable» y «editable» chocaban al leer el JSON (sin
+    // distinguir mayúsculas) y la ventana se cerraba con error.
+    [JsonIgnore]
     public bool Editable => EditableServidor && !EnEdicion;
     [JsonPropertyName("caja_destino")] public CajaReferencia? CajaDestino { get; set; }
     [JsonPropertyName("tipo")] public string? Tipo { get; set; }
@@ -612,13 +616,19 @@ public class MiEnvio
         var e => e
     };
 
-    public string ColorEstado => (Estado ?? string.Empty).ToUpperInvariant() switch
-    {
-        "ENVIADA" => "#1E4F8A",
-        "EN_COBRO" or "TOMADA" => "#B45309",
-        "REGRESADA" => "#0B6B33",
-        _ => "#64748B"
-    };
+    public Avalonia.Media.IBrush ColorEstado => Avalonia.Media.Brush.Parse(
+        EnEdicion ? "#0B6B33" : (Estado ?? string.Empty).ToUpperInvariant() switch
+        {
+            "ENVIADA" => "#1E4F8A",
+            "EN_COBRO" or "TOMADA" => "#B45309",
+            "REGRESADA" => "#0B6B33",
+            _ => "#64748B"
+        });
+
+    /// <summary>«A CJ-B14-MAE-01 · 10:45 · 3 productos».</summary>
+    public string TextoDetalle =>
+        string.Join(" · ", new[] { TextoDestino, TextoHora, $"{Productos} productos" }
+            .Where(t => !string.IsNullOrWhiteSpace(t)));
 
     public string TextoDestino =>
         CajaDestino is null ? "Pedido por anticipado" : $"A {CajaDestino.Codigo}";

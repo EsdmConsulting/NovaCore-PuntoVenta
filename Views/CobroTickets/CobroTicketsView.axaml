@@ -67,6 +67,21 @@
             <Setter Property="Foreground" Value="#991B1B"/>
         </Style>
 
+        <!-- Regresar: azul, para que no se confunda con Cancelar (rojo) -->
+        <Style Selector="Button.regresarTicket">
+            <Setter Property="Background" Value="#EEF4FB"/>
+            <Setter Property="Foreground" Value="#1E4F8A"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <Style Selector="Button.regresarTicket:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#DCE9F8"/>
+            <Setter Property="Foreground" Value="#173D6B"/>
+        </Style>
+
         <Style Selector="ToggleButton.pestana">
             <Setter Property="Padding" Value="16,8"/>
             <Setter Property="CornerRadius" Value="999"/>
@@ -415,7 +430,7 @@
                                                 ToolTip.Tip="El cliente se fue: cancela el ticket y libera el inventario"
                                                 Command="{ReflectionBinding DataContext.CancelarTicketCommand, ElementName=Root}"
                                                 CommandParameter="{Binding}"/>
-                                        <Button Classes="cancelarTicket"
+                                        <Button Classes="regresarTicket"
                                                 Content="Regresar"
                                                 ToolTip.Tip="El cliente quiere cambiar su compra: la nota regresa a la caja que la envió para editarla"
                                                 Command="{ReflectionBinding DataContext.RegresarTicketCommand, ElementName=Root}"

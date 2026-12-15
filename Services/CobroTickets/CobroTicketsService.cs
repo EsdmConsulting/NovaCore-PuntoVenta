@@ -232,8 +232,10 @@ public class CobroTicketsService
         {
             return JsonSerializer.Deserialize<RespuestaCobroTickets<T>>(contenido[inicio..], Opciones);
         }
-        catch (JsonException)
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or NotSupportedException)
         {
+            // Respuesta que no se puede leer: se trata como fallo, nunca cierra la app.
+            Console.WriteLine($"No se pudo leer la respuesta ({typeof(T).Name}): {ex.Message}");
             return null;
         }
     }

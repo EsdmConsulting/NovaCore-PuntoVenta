@@ -133,14 +133,10 @@
                                                    FontWeight="SemiBold"
                                                    TextTrimming="CharacterEllipsis"
                                                    IsVisible="{Binding TextoCliente, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                                        <TextBlock Foreground="#64748B" FontSize="12">
-                                            <Run Text="{Binding TextoDestino}"/>
-                                            <Run Text=" · "/>
-                                            <Run Text="{Binding TextoHora}"/>
-                                            <Run Text=" · "/>
-                                            <Run Text="{Binding Productos}"/>
-                                            <Run Text=" productos"/>
-                                        </TextBlock>
+                                        <TextBlock Text="{Binding TextoDetalle}"
+                                                   Foreground="#64748B"
+                                                   FontSize="12"
+                                                   TextTrimming="CharacterEllipsis"/>
                                         <TextBlock Text="{Binding MotivoRegresa, StringFormat='Cambio: {0}'}"
                                                    Foreground="#0B6B33"
                                                    FontSize="12"
