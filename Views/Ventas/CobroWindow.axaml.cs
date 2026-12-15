@@ -110,6 +110,11 @@ public partial class CobroWindow : Window
                     esInformativo: true);
         }
 
+        // Al entrar al monto (clic o Tab) se selecciona todo: lo que se
+        // escriba lo reemplaza completo, sin dejar dígitos sueltos.
+        CajaMonto.GotFocus += (_, _) =>
+            Dispatcher.UIThread.Post(() => CajaMonto.SelectAll(), DispatcherPriority.Input);
+
         // Arranca con Efectivo enfocado para cobrar solo con teclado.
         Opened +=
             (_, _) =>
@@ -308,6 +313,128 @@ public partial class CobroWindow : Window
             PonerMonto(Math.Min(monto, TotalVenta));
     }
 
+    /// <summary>
+    /// Monto válido y, si es un pago PARCIAL, confirmado por el cajero.
+    /// En producción se registraron pagos con un dígito de menos (300.24 →
+    /// 30.24) sin que nadie lo notara: un cobro por menos del total siempre
+    /// se pregunta antes de registrarse.
+    /// </summary>
+    private async System.Threading.Tasks.Task<bool> MontoConfirmadoAsync(string metodo)
+    {
+        if (!MontoValido())
+            return false;
+
+        if (MontoACobrar >= TotalVenta - 0.005m)
+            return true;
+
+        var confirmado = await ConfirmarPagoParcialAsync(metodo, MontoACobrar, TotalVenta);
+
+        if (!confirmado)
+        {
+            CajaMonto.Focus();
+            CajaMonto.SelectAll();
+        }
+
+        return confirmado;
+    }
+
+
+    private async System.Threading.Tasks.Task<bool> ConfirmarPagoParcialAsync(string metodo, decimal monto, decimal total)
+    {
+        var resultado = false;
+
+        var ventana = new Window
+        {
+            Title = "Pago dividido",
+            Width = 470,
+            SizeToContent = SizeToContent.Height,
+            CanResize = false,
+            ShowInTaskbar = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Background = Avalonia.Media.Brush.Parse("#F4F6F8")
+        };
+
+        Button Boton(string texto, string fondo, string letra) => new()
+        {
+            Content = texto,
+            Height = 50,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+            VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center,
+            CornerRadius = new Avalonia.CornerRadius(14),
+            Background = Avalonia.Media.Brush.Parse(fondo),
+            Foreground = Avalonia.Media.Brush.Parse(letra),
+            FontSize = 15,
+            FontWeight = Avalonia.Media.FontWeight.Bold
+        };
+
+        var corregir = Boton("No, corregir (Enter)", "#FFFFFF", "#0F172A");
+        var cobrar = Boton($"Sí, cobrar ${monto:N2} (S)", "#B45309", "#FFFFFF");
+
+        corregir.Click += (_, _) => ventana.Close();
+        cobrar.Click += (_, _) => { resultado = true; ventana.Close(); };
+
+        var botones = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), ColumnSpacing = 12 };
+        botones.Children.Add(corregir);
+        Grid.SetColumn(cobrar, 1);
+        botones.Children.Add(cobrar);
+
+        ventana.Content = new StackPanel
+        {
+            Margin = new Avalonia.Thickness(24, 20),
+            Spacing = 12,
+            Children =
+            {
+                new TextBlock
+                {
+                    Text = "¿COBRAR SOLO UNA PARTE?",
+                    Foreground = Avalonia.Media.Brush.Parse("#B45309"),
+                    FontSize = 11,
+                    FontWeight = Avalonia.Media.FontWeight.Bold,
+                    LetterSpacing = 1.4
+                },
+                new TextBlock
+                {
+                    Text = $"${monto:N2} de ${total:N2}",
+                    Foreground = Avalonia.Media.Brush.Parse("#0F172A"),
+                    FontSize = 30,
+                    FontWeight = Avalonia.Media.FontWeight.Bold
+                },
+                new TextBlock
+                {
+                    Text = $"Se registrarán ${monto:N2} con {metodo} y quedarán ${total - monto:N2} por cobrar con otro método. " +
+                           "Revisa que el monto esté bien escrito.",
+                    Foreground = Avalonia.Media.Brush.Parse("#475569"),
+                    FontSize = 13,
+                    TextWrapping = Avalonia.Media.TextWrapping.Wrap
+                },
+                botones
+            }
+        };
+
+        // Enter corrige (lo más seguro); confirmar es clic o la tecla S.
+        ventana.KeyDown += (_, ev) =>
+        {
+            if (ev.Key is Key.Enter or Key.Escape)
+            {
+                ev.Handled = true;
+                ventana.Close();
+            }
+            else if (ev.Key == Key.S)
+            {
+                ev.Handled = true;
+                resultado = true;
+                ventana.Close();
+            }
+        };
+
+        ventana.Opened += (_, _) => corregir.Focus();
+
+        await ventana.ShowDialog(this);
+        return resultado;
+    }
+
+
     /// <summary>false = el monto no es válido (se muestra el motivo).</summary>
     private bool MontoValido()
     {
@@ -328,11 +455,11 @@ public partial class CobroWindow : Window
     // EFECTIVO
     // =========================================================
 
-    private void Efectivo_Click(
+    private async void Efectivo_Click(
         object? sender,
         RoutedEventArgs e)
     {
-        if (!MontoValido())
+        if (!await MontoConfirmadoAsync("Efectivo"))
             return;
 
         MetodoSeleccionado =
@@ -346,11 +473,11 @@ public partial class CobroWindow : Window
     // TRANSFERENCIA
     // =========================================================
     
-        private void Transferencia_Click(
+        private async void Transferencia_Click(
         object? sender,
         RoutedEventArgs e)
     {
-        if (!MontoValido())
+        if (!await MontoConfirmadoAsync("Transferencia"))
             return;
 
         MetodoSeleccionado =
@@ -364,11 +491,11 @@ public partial class CobroWindow : Window
 // TARJETA / MERCADO PAGO
 // =========================================================
 
-    private void Tarjeta_Click(
+    private async void Tarjeta_Click(
         object? sender,
         RoutedEventArgs e)
     {
-        if (!MontoValido())
+        if (!await MontoConfirmadoAsync("Tarjeta"))
             return;
 
         MetodoSeleccionado =
