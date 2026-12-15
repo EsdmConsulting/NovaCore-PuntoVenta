@@ -8,7 +8,7 @@
         Icon="/Assets/Brand/esdm-app-icon.ico"
 
         Width="620"
-        Height="700"
+        Height="740"
 
         MinWidth="540"
         MinHeight="600"
@@ -117,17 +117,6 @@
                                        VerticalAlignment="Center"/>
                         </Grid>
 
-                        <!-- Banco -->
-                        <Grid Classes="dato" ColumnDefinitions="Auto,*">
-                            <Border Classes="iconoDato">
-                                <PathIcon Data="M4 10h3v7H4zm6.5 0h3v7h-3zM2 19h20v3H2zm15-9h3v7h-3zm-5-9L2 6v2h20V6z"/>
-                            </Border>
-                            <StackPanel Grid.Column="1" Classes="textoDato">
-                                <TextBlock Classes="etiqueta" Text="BANCO"/>
-                                <TextBlock Classes="valor" Text="BBVA"/>
-                            </StackPanel>
-                        </Grid>
-
                         <!-- Beneficiario -->
                         <Grid Classes="dato" ColumnDefinitions="Auto,*">
                             <Border Classes="iconoDato">
@@ -135,27 +124,16 @@
                             </Border>
                             <StackPanel Grid.Column="1" Classes="textoDato">
                                 <TextBlock Classes="etiqueta" Text="BENEFICIARIO"/>
-                                <TextBlock Classes="valor" Text="GRUPO LUIS FER"/>
+                                <TextBlock x:Name="TextoBeneficiario"
+                                           Classes="valor"
+                                           TextWrapping="Wrap"/>
                             </StackPanel>
                         </Grid>
 
-                        <!-- CLABE -->
-                        <Grid Classes="dato ultimo" ColumnDefinitions="Auto,*,Auto">
-                            <Border Classes="iconoDato">
-                                <PathIcon Data="M3 5v14h18V5H3zm4 2v2H5V7h2zm-2 6v-2h2v2H5zm0 2h2v2H5v-2zm14 2H9v-2h10v2zm0-4H9v-2h10v2zm0-4H9V7h10v2z"/>
-                            </Border>
-                            <StackPanel Grid.Column="1" Classes="textoDato">
-                                <TextBlock Classes="etiqueta" Text="CLABE INTERBANCARIA"/>
-                                <TextBlock x:Name="TextoClabe"
-                                           Classes="valor clabe"
-                                           Text="012345678901234567"/>
-                            </StackPanel>
-                            <Button Grid.Column="2"
-                                    Classes="copiar"
-                                    Content="Copiar"
-                                    ToolTip.Tip="Copiar CLABE"
-                                    Click="CopiarClabe_Click"/>
-                        </Grid>
+                        <!-- Cuentas: se llenan desde el código (CuentasTransferencia) -->
+                        <StackPanel x:Name="ListaCuentas"
+                                    Margin="20,4,16,12"
+                                    Spacing="6"/>
 
                     </StackPanel>
 
@@ -360,6 +338,33 @@
             <Setter Property="FontSize" Value="20"/>
             <Setter Property="LetterSpacing" Value="1.5"/>
             <Setter Property="Foreground" Value="#0F766E"/>
+        </Style>
+
+        <Style Selector="Border.cuenta">
+            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Background" Value="#F8FAFB"/>
+            <Setter Property="BorderBrush" Value="#EAEEF2"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+
+        <Style Selector="TextBlock.banco">
+            <Setter Property="Foreground" Value="#0B1220"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <Style Selector="TextBlock.cuentaNumero">
+            <Setter Property="Foreground" Value="#64748B"/>
+            <Setter Property="FontSize" Value="12"/>
+        </Style>
+
+        <Style Selector="TextBlock.clabeCuenta">
+            <Setter Property="Foreground" Value="#0F766E"/>
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="LetterSpacing" Value="1"/>
         </Style>
 
         <Style Selector="Button.copiar">
