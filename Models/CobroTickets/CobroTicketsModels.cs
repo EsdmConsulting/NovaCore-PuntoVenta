@@ -537,3 +537,95 @@ public class PedidoAnticipadoRequest
     public int? IdCliente { get; set; }
 }
 
+
+
+// =============================================================
+// NOTAS ENVIADAS POR ESTA CAJA (regresar a editar)
+// =============================================================
+
+public class RegresarNotaRequest
+{
+    [JsonPropertyName("id_caja")] public int IdCaja { get; set; }
+
+    [JsonPropertyName("motivo")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Motivo { get; set; }
+
+    [JsonPropertyName("abrir")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Abrir { get; set; }
+
+    [JsonPropertyName("id_turno")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? IdTurno { get; set; }
+}
+
+
+public class NotaRegresada
+{
+    [JsonPropertyName("id_venta")] public int IdVenta { get; set; }
+    [JsonPropertyName("numero_pase")] public string? NumeroPase { get; set; }
+    [JsonPropertyName("estado")] public string? Estado { get; set; }
+    [JsonPropertyName("abierta")] public bool Abierta { get; set; }
+}
+
+
+/// <summary>Una nota que envió esta caja (GET ventas/mis-envios).</summary>
+public class MiEnvio
+{
+    [JsonPropertyName("id_venta")] public int IdVenta { get; set; }
+    [JsonPropertyName("numero_pase")] public string? NumeroPase { get; set; }
+    [JsonPropertyName("codigo_pase")] public string? CodigoPase { get; set; }
+    [JsonPropertyName("estado")] public string? Estado { get; set; }
+    [JsonPropertyName("editable")] public bool EditableServidor { get; set; }
+
+    /// <summary>Ya está abierta en esta caja (se está editando): no se vuelve a abrir.</summary>
+    [JsonPropertyName("en_edicion")] public bool EnEdicion { get; set; }
+
+    [JsonPropertyName("cobrada")] public bool Cobrada { get; set; }
+
+    [JsonPropertyName("motivo_cancela")] public string? MotivoCancela { get; set; }
+
+    public bool Editable => EditableServidor && !EnEdicion;
+    [JsonPropertyName("caja_destino")] public CajaReferencia? CajaDestino { get; set; }
+    [JsonPropertyName("tipo")] public string? Tipo { get; set; }
+    [JsonPropertyName("total")] public decimal Total { get; set; }
+    [JsonPropertyName("productos")] public int Productos { get; set; }
+    [JsonPropertyName("fecha_envio")] public string? FechaEnvio { get; set; }
+    [JsonPropertyName("vence_en_segundos")] public int? VenceEnSegundos { get; set; }
+    [JsonPropertyName("fecha_regresa")] public string? FechaRegresa { get; set; }
+    [JsonPropertyName("regresada_desde")] public string? RegresadaDesde { get; set; }
+    [JsonPropertyName("motivo_regresa")] public string? MotivoRegresa { get; set; }
+    [JsonPropertyName("usuario_regresa")] public string? UsuarioRegresa { get; set; }
+    [JsonPropertyName("cliente")] public string? Cliente { get; set; }
+    [JsonPropertyName("alias")] public string? Alias { get; set; }
+
+    public bool EsRegresada => string.Equals(Estado, "REGRESADA", System.StringComparison.OrdinalIgnoreCase);
+
+    public string TextoEstado => EnEdicion ? "Abierta en esta caja para editar" : (Estado ?? string.Empty).ToUpperInvariant() switch
+    {
+        "ENVIADA" => "En espera de cobro",
+        "EN_COBRO" or "TOMADA" => "La caja la está cobrando",
+        "REGRESADA" => "Regresada: lista para editar",
+        "CANCELADA" => "Cancelada",
+        "FINALIZADA" or "COBRADA" => "Cobrada",
+        var e => e
+    };
+
+    public string ColorEstado => (Estado ?? string.Empty).ToUpperInvariant() switch
+    {
+        "ENVIADA" => "#1E4F8A",
+        "EN_COBRO" or "TOMADA" => "#B45309",
+        "REGRESADA" => "#0B6B33",
+        _ => "#64748B"
+    };
+
+    public string TextoDestino =>
+        CajaDestino is null ? "Pedido por anticipado" : $"A {CajaDestino.Codigo}";
+
+    public string TextoHora =>
+        System.DateTime.TryParse(FechaEnvio, out var f) ? f.ToString("HH:mm") : string.Empty;
+
+    public string TextoCliente =>
+        !string.IsNullOrWhiteSpace(Alias) ? Alias! : Cliente ?? string.Empty;
+}

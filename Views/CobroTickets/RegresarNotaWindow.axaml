@@ -1,0 +1,106 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="NovaCoreESDM.Views.CobroTickets.RegresarNotaWindow"
+        Title="Regresar nota"
+        Icon="/Assets/Brand/esdm-app-icon.ico"
+        Width="480"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        ShowInTaskbar="False"
+        Background="#F4F6F8">
+
+    <Window.Styles>
+        <Style Selector="Button.secundario">
+            <Setter Property="Height" Value="48"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.principal">
+            <Setter Property="Height" Value="48"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Background" Value="#1E4F8A"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.principal:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#173D6B"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+    </Window.Styles>
+
+    <StackPanel>
+        <Border Background="White"
+                BorderBrush="#EAEEF2"
+                BorderThickness="0,0,0,1"
+                Padding="24,20,24,16">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <Border Width="48" Height="48"
+                        CornerRadius="14"
+                        Background="#EEF4FB"
+                        VerticalAlignment="Center">
+                    <PathIcon Width="22" Height="22"
+                              Foreground="#1E4F8A"
+                              Data="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                    <TextBlock Text="REGRESAR NOTA PARA EDITAR"
+                               Foreground="#1E4F8A"
+                               FontSize="11"
+                               FontWeight="Bold"
+                               LetterSpacing="1.4"/>
+                    <TextBlock x:Name="TituloTextBlock"
+                               Foreground="#0F172A"
+                               FontSize="17"
+                               FontWeight="Bold"
+                               TextWrapping="Wrap"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <StackPanel Margin="24,16,24,20" Spacing="12">
+            <TextBlock x:Name="ExplicacionTextBlock"
+                       Foreground="#475569"
+                       FontSize="13"
+                       TextWrapping="Wrap"/>
+
+            <StackPanel Spacing="6">
+                <TextBlock Text="¿Qué quiere cambiar el cliente? (opcional)"
+                           Foreground="#334155"
+                           FontSize="13"
+                           FontWeight="SemiBold"/>
+                <TextBox x:Name="MotivoTextBox"
+                         Height="44"
+                         FontSize="14"
+                         CornerRadius="12"
+                         VerticalContentAlignment="Center"
+                         MaxLength="200"
+                         Watermark="Ej. agregar 2 cajas de aceite"/>
+            </StackPanel>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="12" Margin="0,4,0,0">
+                <Button Classes="secundario" Content="Cancelar (Esc)" Click="Cancelar_Click"/>
+                <Button x:Name="AceptarButton"
+                        Grid.Column="1"
+                        Classes="principal"
+                        Content="Regresar (Enter)"
+                        Click="Aceptar_Click"/>
+            </Grid>
+        </StackPanel>
+    </StackPanel>
+</Window>

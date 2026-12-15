@@ -1,0 +1,190 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:cobro="using:NovaCoreESDM.Models.CobroTickets"
+        x:Class="NovaCoreESDM.Views.Ventas.MisNotasEnviadasWindow"
+        Title="Mis notas enviadas"
+        Icon="/Assets/Brand/esdm-app-icon.ico"
+        Width="720"
+        Height="620"
+        MinHeight="420"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Background="#F4F6F8">
+
+    <Window.Styles>
+        <Style Selector="Border.nota">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Padding" Value="14,10"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+        </Style>
+        <Style Selector="Border.nota.regresada">
+            <Setter Property="BorderBrush" Value="#16A34A"/>
+            <Setter Property="Background" Value="#F3FBF6"/>
+        </Style>
+        <Style Selector="Button.editar">
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="Padding" Value="18,0"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Background" Value="#1E4F8A"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.editar:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#173D6B"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.editar:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#CBD5E1"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.secundario">
+            <Setter Property="Height" Value="44"/>
+            <Setter Property="Padding" Value="18,0"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <!-- ENCABEZADO -->
+        <Border Background="White"
+                BorderBrush="#EAEEF2"
+                BorderThickness="0,0,0,1"
+                Padding="24,18,24,14">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <Border Width="48" Height="48"
+                        CornerRadius="14"
+                        Background="#EEF4FB"
+                        VerticalAlignment="Center">
+                    <PathIcon Width="22" Height="22"
+                              Foreground="#1E4F8A"
+                              Data="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z"/>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                    <TextBlock Text="MIS NOTAS ENVIADAS"
+                               Foreground="#1E4F8A"
+                               FontSize="11"
+                               FontWeight="Bold"
+                               LetterSpacing="1.4"/>
+                    <TextBlock Text="¿El cliente quiere cambiar su compra?"
+                               Foreground="#0F172A"
+                               FontSize="18"
+                               FontWeight="Bold"/>
+                    <TextBlock Text="Elige la nota y presiona Editar: regresa a esta caja, la cambias y la vuelves a enviar con F6 (sale un pase nuevo; el anterior ya no sirve)."
+                               Foreground="#64748B"
+                               FontSize="12"
+                               TextWrapping="Wrap"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- LISTA -->
+        <Panel Grid.Row="1" Margin="20,14,20,0">
+            <TextBlock x:Name="EstadoTextBlock"
+                       Text="Cargando…"
+                       Foreground="#64748B"
+                       FontSize="14"
+                       TextWrapping="Wrap"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"/>
+
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                          VerticalScrollBarVisibility="Auto">
+                <ItemsControl x:Name="ListaNotas">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="cobro:MiEnvio">
+                            <Border Classes="nota" Classes.regresada="{Binding EsRegresada}">
+                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="14">
+
+                                    <StackPanel VerticalAlignment="Center" MinWidth="64">
+                                        <TextBlock Text="PASE"
+                                                   Foreground="#94A3B8"
+                                                   FontSize="10"
+                                                   FontWeight="Bold"
+                                                   HorizontalAlignment="Center"/>
+                                        <TextBlock Text="{Binding NumeroPase}"
+                                                   Foreground="#0F172A"
+                                                   FontSize="24"
+                                                   FontWeight="Bold"
+                                                   HorizontalAlignment="Center"/>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Text="{Binding TextoEstado}"
+                                                   Foreground="{Binding ColorEstado}"
+                                                   FontSize="13"
+                                                   FontWeight="Bold"/>
+                                        <TextBlock Text="{Binding TextoCliente}"
+                                                   Foreground="#0F172A"
+                                                   FontSize="14"
+                                                   FontWeight="SemiBold"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   IsVisible="{Binding TextoCliente, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                        <TextBlock Foreground="#64748B" FontSize="12">
+                                            <Run Text="{Binding TextoDestino}"/>
+                                            <Run Text=" · "/>
+                                            <Run Text="{Binding TextoHora}"/>
+                                            <Run Text=" · "/>
+                                            <Run Text="{Binding Productos}"/>
+                                            <Run Text=" productos"/>
+                                        </TextBlock>
+                                        <TextBlock Text="{Binding MotivoRegresa, StringFormat='Cambio: {0}'}"
+                                                   Foreground="#0B6B33"
+                                                   FontSize="12"
+                                                   TextWrapping="Wrap"
+                                                   IsVisible="{Binding MotivoRegresa, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                    </StackPanel>
+
+                                    <TextBlock Grid.Column="2"
+                                               Text="{Binding Total, StringFormat='${0:N2}'}"
+                                               Foreground="#0F172A"
+                                               FontSize="18"
+                                               FontWeight="Bold"
+                                               VerticalAlignment="Center"/>
+
+                                    <Button Grid.Column="3"
+                                            Classes="editar"
+                                            Content="Editar"
+                                            IsEnabled="{Binding Editable}"
+                                            Tag="{Binding}"
+                                            Click="Editar_Click"/>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Panel>
+
+        <!-- PIE -->
+        <Border Grid.Row="2"
+                Background="White"
+                BorderBrush="#EAEEF2"
+                BorderThickness="0,1,0,0"
+                Padding="20,12">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                <Button Classes="secundario" Content="Actualizar" Click="Actualizar_Click"/>
+                <TextBlock x:Name="ErrorTextBlock"
+                           Grid.Column="1"
+                           Foreground="#B91C1C"
+                           FontSize="13"
+                           TextWrapping="Wrap"
+                           VerticalAlignment="Center"/>
+                <Button Grid.Column="2" Classes="secundario" Content="Cerrar (Esc)" Click="Cerrar_Click"/>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

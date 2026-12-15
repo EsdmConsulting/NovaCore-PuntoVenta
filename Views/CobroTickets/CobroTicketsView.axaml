@@ -415,6 +415,11 @@
                                                 ToolTip.Tip="El cliente se fue: cancela el ticket y libera el inventario"
                                                 Command="{ReflectionBinding DataContext.CancelarTicketCommand, ElementName=Root}"
                                                 CommandParameter="{Binding}"/>
+                                        <Button Classes="cancelarTicket"
+                                                Content="Regresar"
+                                                ToolTip.Tip="El cliente quiere cambiar su compra: la nota regresa a la caja que la envió para editarla"
+                                                Command="{ReflectionBinding DataContext.RegresarTicketCommand, ElementName=Root}"
+                                                CommandParameter="{Binding}"/>
                                         <Button Classes="cobrarTicket"
                                                 Content="Cobrar"
                                                 Command="{ReflectionBinding DataContext.CobrarCommand, ElementName=Root}"

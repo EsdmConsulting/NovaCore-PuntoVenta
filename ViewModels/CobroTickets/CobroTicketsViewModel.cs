@@ -86,6 +86,9 @@ public partial class CobroTicketsViewModel : ViewModelBase
     /// <summary>La vista pide el motivo para cancelar (null = no cancelar).</summary>
     public Func<TicketEnviado, Task<string?>>? SolicitarMotivoCancelacion { get; set; }
 
+    /// <summary>Confirma «Regresar a quien la envió»: motivo (vacío vale) o null si canceló.</summary>
+    public Func<TicketEnviado, Task<string?>>? SolicitarConfirmacionRegresar { get; set; }
+
 
     public bool EsCajaSoloVende => PosSession.CajaSoloVende;
 
@@ -406,6 +409,50 @@ public partial class CobroTicketsViewModel : ViewModelBase
             }
 
             MensajeInfo = $"{(ticket.EsPedido ? "Pedido" : "Pase")} {ticket.NumeroPase} cancelado. El inventario apartado se liberó.";
+        }
+        finally
+        {
+            EstaCargando = false;
+        }
+
+        await CargarInternoAsync(silencioso: false);
+    }
+
+
+    /// <summary>
+    /// El cliente quiere cambiar su compra: la nota regresa a la caja que la
+    /// envió para editarla y volverla a mandar (el pase impreso deja de servir).
+    /// </summary>
+    [RelayCommand]
+    private async Task RegresarTicketAsync(TicketEnviado? ticket)
+    {
+        if (ticket is null || SolicitarConfirmacionRegresar is null)
+            return;
+
+        MensajeError = string.Empty;
+
+        var motivo = await SolicitarConfirmacionRegresar(ticket);
+
+        if (motivo is null)
+            return;
+
+        EstaCargando = true;
+
+        try
+        {
+            var respuesta = await _servicio.RegresarAsync(ticket.IdVenta, motivo, abrir: false);
+
+            if (!respuesta.Ok)
+            {
+                MensajeError = respuesta.Msg ?? "No fue posible regresar la nota.";
+                return;
+            }
+
+            var origen = ticket.CajaOrigen?.Codigo;
+            MensajeInfo =
+                $"{(ticket.EsPedido ? "Pedido" : "Pase")} {ticket.NumeroPase} regresado" +
+                (string.IsNullOrWhiteSpace(origen) ? "" : $" a {origen}") +
+                ". Ahí la editan y la vuelven a enviar con un pase nuevo.";
         }
         finally
         {

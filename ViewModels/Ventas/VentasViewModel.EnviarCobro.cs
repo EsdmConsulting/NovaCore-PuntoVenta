@@ -293,6 +293,74 @@ public partial class VentasViewModel
     }
 
 
+    // =========================================================
+    // MIS NOTAS ENVIADAS: REGRESAR UNA NOTA PARA EDITARLA
+    // =========================================================
+
+    /// <summary>La vista abre «Mis notas enviadas» (Shift+F6 o el botón del ticket).</summary>
+    public event Action? SolicitarMisNotas;
+
+    [RelayCommand]
+    private void AbrirMisNotas() => SolicitarMisNotas?.Invoke();
+
+
+    /// <summary>
+    /// El cliente quiere cambiar su compra: la nota enviada vuelve a esta
+    /// caja como la venta en curso (ENVIADA: se regresa y se abre; REGRESADA:
+    /// solo se abre). Después se edita y se vuelve a enviar con F6.
+    /// </summary>
+    public async Task<bool> EditarNotaEnviadaAsync(MiEnvio nota, string? motivo)
+    {
+        MensajeError = string.Empty;
+
+        if (!PosSession.TieneTurnoActivo)
+        {
+            MensajeError = "Abre turno para editar la nota.";
+            return false;
+        }
+
+        if (EsVentaSinConexion || !ConexionService.EstaEnLinea)
+        {
+            MensajeError = "Para editar una nota enviada se necesita internet.";
+            return false;
+        }
+
+        if (Carrito.Count > 0 || EstaProcesandoVenta)
+        {
+            MensajeError = "Termina, envía o cancela la venta que tienes en curso antes de editar otra nota.";
+            return false;
+        }
+
+        EstaProcesandoVenta = true;
+
+        try
+        {
+            var respuesta = nota.EsRegresada
+                ? await _cobroTicketsService.RetomarAsync(nota.IdVenta)
+                : await _cobroTicketsService.RegresarAsync(nota.IdVenta, motivo, abrir: true);
+
+            if (!respuesta.Ok)
+            {
+                MensajeError = respuesta.Msg ?? "No fue posible abrir la nota para editarla.";
+                return false;
+            }
+        }
+        finally
+        {
+            EstaProcesandoVenta = false;
+        }
+
+        // Queda como la venta en curso de esta caja, con sus productos.
+        await CargarVentaActualAsync();
+
+        MostrarAviso(
+            $"Nota {nota.NumeroPase} abierta para editar. Cuando termines, envíala con F6: " +
+            "se imprime un pase nuevo y el anterior ya no sirve.");
+
+        return true;
+    }
+
+
     private void LimpiarVentaEnviada()
     {
         EnvioActual = null;

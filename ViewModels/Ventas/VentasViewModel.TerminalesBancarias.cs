@@ -18,6 +18,14 @@ public partial class VentasViewModel
 {
     private readonly List<TicketPagoTarjeta> _pagosTarjetaTicket = new();
 
+    // Venta a la que pertenecen los vouchers de _pagosTarjetaTicket: si cambia
+    // (otra venta o venta sin conexión nueva), se empieza la lista de cero para
+    // que un ticket nunca imprima vouchers de ventas anteriores.
+    private string _ventaPagosTarjetaTicket = string.Empty;
+
+    private string ClaveVentaPagosTarjeta =>
+        IdVentaActual > 0 ? $"S{IdVentaActual}" : $"L{UuidVentaActual}";
+
     /// <summary>
     /// La vista pregunta si la autorización repetida es otro voucher
     /// (true = registrar de todos modos).
@@ -51,6 +59,12 @@ public partial class VentasViewModel
             NombreCliente = NormalizarNombreCliente(nombreCliente) ?? string.Empty
         };
 
+        if (_ventaPagosTarjetaTicket != ClaveVentaPagosTarjeta)
+        {
+            _pagosTarjetaTicket.Clear();
+            _ventaPagosTarjetaTicket = ClaveVentaPagosTarjeta;
+        }
+
         _pagosTarjetaTicket.Add(linea);
         return linea;
     }
@@ -75,5 +89,17 @@ public partial class VentasViewModel
 
 
     /// <summary>Copia para el ticket de la venta que se está terminando.</summary>
-    private List<TicketPagoTarjeta> PagosTarjetaParaTicket() => _pagosTarjetaTicket.ToList();
+    /// <summary>
+    /// Copia para el ticket de la venta que se está terminando. Solo los de
+    /// ESTA venta; la lista se vacía para la siguiente.
+    /// </summary>
+    private List<TicketPagoTarjeta> PagosTarjetaParaTicket()
+    {
+        var copia = _pagosTarjetaTicket.ToList();
+
+        _pagosTarjetaTicket.Clear();
+        _ventaPagosTarjetaTicket = string.Empty;
+
+        return copia;
+    }
 }

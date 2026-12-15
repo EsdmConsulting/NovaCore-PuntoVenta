@@ -115,7 +115,11 @@ public class CobroTicketsService
             "cancelar el ticket");
 
 
-    /// <summary>«PASE-123» → 123 (0 si no es un pase).</summary>
+    /// <summary>
+    /// «PASE-123» o «PASE-123-7» (reenvío de una nota regresada) → 123
+    /// (0 si no es un pase). El código completo se manda al servidor, que
+    /// sabe si ese papel es el vigente.
+    /// </summary>
     public static int IdVentaDePase(string? codigo)
     {
         var texto = codigo?.Trim().ToUpperInvariant() ?? string.Empty;
@@ -123,8 +127,45 @@ public class CobroTicketsService
         if (!texto.StartsWith("PASE-", StringComparison.Ordinal))
             return 0;
 
-        return int.TryParse(texto[5..], out var id) && id > 0 ? id : 0;
+        var resto = texto[5..];
+        var guion = resto.IndexOf('-');
+        if (guion > 0)
+            resto = resto[..guion];
+
+        return int.TryParse(resto, out var id) && id > 0 ? id : 0;
     }
+
+
+    // =========================================================
+    // NOTAS ENVIADAS: REGRESAR A LA CAJA QUE LA ENVIÓ Y EDITAR
+    // =========================================================
+
+    /// <summary>Notas que envió ESTA caja (sin cobrar o de hoy), con su estado.</summary>
+    public Task<RespuestaCobroTickets<List<MiEnvio>>> MisEnviosAsync() =>
+        GetAsync<List<MiEnvio>>($"api/pos/ventas/mis-envios?id_caja={PosSession.IdCaja}", "tus notas enviadas");
+
+    /// <summary>
+    /// La nota vuelve a la caja que la envió (el pase deja de servir). Con
+    /// abrir=true (solo la caja que la envió) además queda como su venta en curso.
+    /// </summary>
+    public Task<RespuestaCobroTickets<NotaRegresada>> RegresarAsync(int idVenta, string? motivo, bool abrir) =>
+        PostAsync<NotaRegresada>(
+            $"api/pos/ventas/{idVenta}/regresar",
+            new RegresarNotaRequest
+            {
+                IdCaja = PosSession.IdCaja,
+                Motivo = string.IsNullOrWhiteSpace(motivo) ? null : motivo.Trim(),
+                Abrir = abrir ? true : null,
+                IdTurno = abrir ? PosSession.IdTurno : null
+            },
+            "regresar la nota");
+
+    /// <summary>Abre como venta en curso una nota que ya se había regresado.</summary>
+    public Task<RespuestaCobroTickets<NotaRegresada>> RetomarAsync(int idVenta) =>
+        PostAsync<NotaRegresada>(
+            $"api/pos/ventas/{idVenta}/retomar",
+            new RegresarNotaRequest { IdCaja = PosSession.IdCaja, IdTurno = PosSession.IdTurno },
+            "abrir la nota para editarla");
 
 
     // =========================================================

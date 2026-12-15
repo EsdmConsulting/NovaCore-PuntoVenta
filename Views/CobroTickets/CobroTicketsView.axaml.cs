@@ -72,6 +72,7 @@ public partial class CobroTicketsView : UserControl
         if (_viewModel is not null)
         {
             _viewModel.SolicitarMotivoCancelacion = null;
+            _viewModel.SolicitarConfirmacionRegresar = null;
             _viewModel.SolicitarVerTicket = null;
         }
 
@@ -80,6 +81,7 @@ public partial class CobroTicketsView : UserControl
         if (_viewModel is not null)
         {
             _viewModel.SolicitarMotivoCancelacion = PedirMotivoAsync;
+            _viewModel.SolicitarConfirmacionRegresar = ConfirmarRegresarAsync;
             _viewModel.SolicitarVerTicket = VerTicketAsync;
         }
     }
@@ -146,6 +148,23 @@ public partial class CobroTicketsView : UserControl
                 await _viewModel.DespuesDeCobrarAsync(ticket);
                 break;
         }
+    }
+
+
+    private async Task<string?> ConfirmarRegresarAsync(TicketEnviado ticket)
+    {
+        if (TopLevel.GetTopLevel(this) is not Window owner)
+            return null;
+
+        var origen = ticket.CajaOrigen?.Codigo;
+        var ventana = new RegresarNotaWindow(
+            $"{(ticket.EsPedido ? "Pedido" : "Pase")} {ticket.NumeroPase} · ${ticket.Total:N2}",
+            "La nota regresa a " + (string.IsNullOrWhiteSpace(origen) ? "la caja que la envió" : origen) +
+            " para que la editen y la vuelvan a enviar. El pase que trae el cliente deja de servir: " +
+            "al reenviarla se imprime uno nuevo.",
+            "Regresar (Enter)");
+
+        return await ventana.ShowDialog<bool>(owner) ? ventana.Motivo : null;
     }
 
 

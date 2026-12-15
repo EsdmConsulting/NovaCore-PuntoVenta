@@ -228,6 +228,9 @@ public partial class VentasView : UserControl
             _viewModel.SolicitarPrecioAlAgregar +=
                 OnSolicitarPrecioAlAgregar;
 
+            _viewModel.SolicitarMisNotas +=
+                OnSolicitarMisNotas;
+
             _viewModel.SolicitarAutorizacionQuitarProducto =
                 MostrarAutorizacionQuitarProductoAsync;
 
@@ -1105,6 +1108,63 @@ public partial class VentasView : UserControl
 
 
     // =========================================================
+    // MIS NOTAS ENVIADAS: EDITAR UNA NOTA YA MANDADA A COBRAR
+    // =========================================================
+
+    private bool _abriendoMisNotas;
+
+    private async void OnSolicitarMisNotas()
+    {
+        if (_viewModel is null ||
+            _abriendoMisNotas ||
+            TopLevel.GetTopLevel(this) is not Window owner)
+            return;
+
+        _abriendoMisNotas = true;
+
+        try
+        {
+            var lista = new MisNotasEnviadasWindow();
+            await lista.ShowDialog(owner);
+
+            if (lista.NotaElegida is not { } nota)
+                return;
+
+            string? motivo = null;
+
+            // Todavía está en la otra caja: se confirma porque su pase deja de servir.
+            if (!nota.EsRegresada)
+            {
+                var confirmar = new NovaCoreESDM.Views.CobroTickets.RegresarNotaWindow(
+                    $"Pase {nota.NumeroPase} · ${nota.Total:N2}",
+                    "La nota sale de " +
+                    (nota.CajaDestino is null ? "la lista de cobro" : nota.CajaDestino.Codigo) +
+                    " y se abre aquí para editarla. El pase que trae el cliente deja de servir: " +
+                    "al volver a enviarla con F6 se imprime uno nuevo.",
+                    "Editar (Enter)");
+
+                if (!await confirmar.ShowDialog<bool>(owner))
+                    return;
+
+                motivo = confirmar.Motivo;
+            }
+
+            await _viewModel.EditarNotaEnviadaAsync(nota, motivo);
+        }
+        catch (Exception ex)
+        {
+            _viewModel.MensajeError =
+                $"No fue posible abrir la nota: {ex.Message}";
+        }
+        finally
+        {
+            _abriendoMisNotas = false;
+            EnfocarBuscadorProductos();
+        }
+    }
+
+
+    // =========================================================
     // PRECIO AL AGREGAR (solo los de la lista, sin contraseña)
     // =========================================================
 
@@ -1490,6 +1550,17 @@ public partial class VentasView : UserControl
     // Sustituye la cadena F5–F12 de abajo. F8 y F10 los
     // atiende MainWindow (bandeja y menú de caja).
     // =================================================
+    // =================================================
+    // SHIFT+F6 - MIS NOTAS ENVIADAS (en los dos teclados)
+    // =================================================
+    if (e.Key == Key.F6 && e.KeyModifiers == KeyModifiers.Shift)
+    {
+        e.Handled = true;
+        if (DataContext is VentasViewModel vmNotas)
+            vmNotas.AbrirMisNotasCommand.Execute(null);
+        return;
+    }
+
     // =================================================
     // VISTA MOSTRADOR: F1 tabla/catálogo, ↑↓ renglón
     // =================================================
