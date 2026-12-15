@@ -159,7 +159,13 @@ public class Transferencia
     [JsonPropertyName("supervisor")] public string? Supervisor { get; set; }
     [JsonPropertyName("observaciones")] public string? Observaciones { get; set; }
     [JsonPropertyName("estado")] public string? Estado { get; set; }
-    [JsonPropertyName("detalles")] public List<DetalleTransferido> Detalles { get; set; } = new();
+    [JsonPropertyName("detalles")] public List<DetalleTransferido> Detalles
+    {
+        get => _detalles;
+        set => _detalles = value ?? new();   // el servidor puede mandar null
+    }
+
+    private List<DetalleTransferido> _detalles = new();
     [JsonPropertyName("partidas")] public int Partidas { get; set; }
     [JsonPropertyName("total_unidades")] public decimal TotalUnidades { get; set; }
     [JsonPropertyName("recepcion")] public RecepcionTransferencia? Recepcion { get; set; }

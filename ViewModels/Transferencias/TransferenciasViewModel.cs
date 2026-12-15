@@ -549,12 +549,26 @@ public partial class TransferenciasViewModel : ViewModelBase
         if (t is null || ImprimirTransferencia is null)
             return;
 
+        MensajeError = string.Empty;
+        MensajeInfo = string.Empty;
+
         // El listado no trae los renglones: se consulta el detalle completo.
-        var r = await _servicio.ConsultarAsync(t.TextoFolio);
-        if (r.Ok && r.Data is not null)
-            await ImprimirTransferencia(r.Data);
-        else
+        // Por id cuando se conoce: «TRF-00001» puede ser solo el texto que arma
+        // el POS si la transferencia no trae folio.
+        var r = await _servicio.ConsultarAsync(t.Id > 0 ? t.Id.ToString() : t.TextoFolio);
+        if (!r.Ok || r.Data is null)
+        {
             MensajeError = r.Msg ?? "No fue posible consultar la transferencia.";
+            return;
+        }
+
+        // Antes no se avisaba nada: si no había impresora parecía que el botón no servía.
+        if (await ImprimirTransferencia(r.Data))
+            MensajeInfo = $"Transferencia {t.TextoFolio} reimpresa.";
+        else
+            MensajeError =
+                $"No se pudo imprimir {t.TextoFolio}. Revisa que la impresora esté encendida y configurada " +
+                "(Configuración > Impresora) e inténtalo de nuevo.";
     }
 
 
