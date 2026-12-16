@@ -867,6 +867,206 @@ public partial class CobroWindow : Window
         object? sender,
         RoutedEventArgs e)
     {
-        Close(false);
+        _ = CerrarAsync();
+    }
+
+
+    // =========================================================
+    // CERRAR CON PAGOS YA REGISTRADOS
+    // =========================================================
+    //
+    // Ej.: se registró efectivo, el cliente se arrepiente y quiere pagar
+    // con tarjeta. Si solo se cerraba, el pago quedaba en el servidor
+    // («A medio cobrar») y el ticket no se podía regresar ni cobrar de
+    // otra forma. Al cerrar se ofrece quitar esos pagos.
+    // =========================================================
+
+    private bool _cerrando;
+    private bool _cierreConfirmado;
+
+    private async System.Threading.Tasks.Task CerrarAsync()
+    {
+        if (_cerrando)
+            return;
+
+        _cerrando = true;
+
+        try
+        {
+            if (_viewModel.MontoPagadoActual <= 0m || _viewModel.VentaFinalizadaCorrectamente)
+            {
+                _cierreConfirmado = true;
+                Close(false);
+                return;
+            }
+
+            var pagos = await _viewModel.ObtenerPagosServidorAsync();
+            var vigentes = pagos?.FindAll(p => p.EsVigente) ?? new System.Collections.Generic.List<NovaCoreESDM.Models.Ventas.PagoVenta>();
+
+            // Sin lista del servidor (versión vieja o sin internet): se cierra como antes.
+            if (vigentes.Count == 0)
+            {
+                _cierreConfirmado = true;
+                Close(false);
+                return;
+            }
+
+            var opcion = await PreguntarCierreConPagosAsync(vigentes);
+
+            if (opcion == 0)
+                return;   // Regresar al cobro
+
+            if (opcion == 1)
+            {
+                foreach (var pago in vigentes)
+                {
+                    if (!pago.SePuedeCancelar)
+                    {
+                        MostrarMensaje(
+                            $"El pago de {VentasViewModel.NombreMetodoPago(pago.FormaPago)} por ${pago.Importe:N2} no se puede quitar" +
+                            (string.IsNullOrWhiteSpace(pago.MotivoNoCancelable) ? "." : $": {pago.MotivoNoCancelable}"));
+                        return;
+                    }
+
+                    var error = await _viewModel.QuitarPagoAsync(pago, "El cliente cambió de forma de pago (se cerró el cobro)");
+
+                    if (error is not null)
+                    {
+                        MostrarMensaje(error);
+                        return;
+                    }
+                }
+            }
+
+            _cierreConfirmado = true;
+            Close(false);
+        }
+        finally
+        {
+            _cerrando = false;
+        }
+    }
+
+
+    /// <summary>0 = regresar, 1 = quitar pagos y cerrar, 2 = dejar a medio cobrar.</summary>
+    private async System.Threading.Tasks.Task<int> PreguntarCierreConPagosAsync(
+        System.Collections.Generic.List<NovaCoreESDM.Models.Ventas.PagoVenta> pagos)
+    {
+        var resultado = 0;
+        var total = 0m;
+        var lista = new System.Text.StringBuilder();
+
+        foreach (var p in pagos)
+        {
+            total += p.Importe;
+            lista.AppendLine($"• {VentasViewModel.NombreMetodoPago(p.FormaPago)}: ${p.Importe:N2}");
+        }
+
+        var ventana = new Window
+        {
+            Title = "Cerrar el cobro",
+            Width = 500,
+            SizeToContent = SizeToContent.Height,
+            CanResize = false,
+            ShowInTaskbar = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Background = Avalonia.Media.Brush.Parse("#F4F6F8")
+        };
+
+        Button Boton(string texto, string fondo, string letra, int valor)
+        {
+            var b = new Button
+            {
+                Content = texto,
+                Height = 48,
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+                VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                CornerRadius = new Avalonia.CornerRadius(14),
+                Background = Avalonia.Media.Brush.Parse(fondo),
+                Foreground = Avalonia.Media.Brush.Parse(letra),
+                FontSize = 15,
+                FontWeight = Avalonia.Media.FontWeight.Bold
+            };
+            b.Click += (_, _) => { resultado = valor; ventana.Close(); };
+            return b;
+        }
+
+        var quitar = Boton("Quitar los pagos y cerrar (para cobrar de otra forma)", "#B91C1C", "#FFFFFF", 1);
+        var dejar = Boton("Dejar a medio cobrar", "#FFFFFF", "#334155", 2);
+        var regresar = Boton("Regresar al cobro (Esc)", "#FFFFFF", "#334155", 0);
+
+        ventana.Content = new StackPanel
+        {
+            Margin = new Avalonia.Thickness(24, 20),
+            Spacing = 10,
+            Children =
+            {
+                new TextBlock
+                {
+                    Text = "ESTA VENTA YA TIENE PAGOS REGISTRADOS",
+                    Foreground = Avalonia.Media.Brush.Parse("#B45309"),
+                    FontSize = 11,
+                    FontWeight = Avalonia.Media.FontWeight.Bold,
+                    LetterSpacing = 1.4
+                },
+                new TextBlock
+                {
+                    Text = $"${total:N2} ya cobrados",
+                    Foreground = Avalonia.Media.Brush.Parse("#0F172A"),
+                    FontSize = 24,
+                    FontWeight = Avalonia.Media.FontWeight.Bold
+                },
+                new TextBlock
+                {
+                    Text = lista.ToString().TrimEnd(),
+                    Foreground = Avalonia.Media.Brush.Parse("#334155"),
+                    FontSize = 13
+                },
+                new TextBlock
+                {
+                    Text = "Si el cliente quiere pagar con otro método, quita los pagos: se regresa el saldo completo " +
+                           "y puedes cobrar de nuevo. Si lo dejas a medio cobrar, el pago queda registrado.",
+                    Foreground = Avalonia.Media.Brush.Parse("#64748B"),
+                    FontSize = 12,
+                    TextWrapping = Avalonia.Media.TextWrapping.Wrap
+                },
+                quitar,
+                dejar,
+                regresar
+            }
+        };
+
+        ventana.KeyDown += (_, ev) =>
+        {
+            if (ev.Key == Key.Escape)
+            {
+                ev.Handled = true;
+                resultado = 0;
+                ventana.Close();
+            }
+        };
+
+        ventana.Opened += (_, _) => regresar.Focus();
+
+        await ventana.ShowDialog(this);
+        return resultado;
+    }
+
+
+    // La X de la ventana pasa por la misma pregunta.
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        if (!_cierreConfirmado &&
+            _viewModel.MontoPagadoActual > 0m &&
+            !_viewModel.VentaFinalizadaCorrectamente &&
+            !e.IsProgrammatic)
+        {
+            e.Cancel = true;
+            _ = CerrarAsync();
+            return;
+        }
+
+        base.OnClosing(e);
     }
 }

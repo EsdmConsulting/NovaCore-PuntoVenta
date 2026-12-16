@@ -97,6 +97,31 @@
                         Spacing="16">
 
 
+                <!-- PARTE EN EFECTIVO (pago mixto: el resto con tarjeta u otro) -->
+
+                <Grid ColumnDefinitions="*,180" ColumnSpacing="12">
+                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="¿Cuánto paga en efectivo?"
+                                   Foreground="#334155"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"/>
+                        <TextBlock Text="Si el resto lo paga con tarjeta u otro método, escribe solo la parte en efectivo."
+                                   Foreground="#94A3B8"
+                                   FontSize="12"
+                                   TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <TextBox x:Name="ParteEfectivoTextBox"
+                             Grid.Column="1"
+                             Height="46"
+                             FontSize="20"
+                             FontWeight="Bold"
+                             CornerRadius="12"
+                             HorizontalContentAlignment="Right"
+                             VerticalContentAlignment="Center"
+                             TextChanged="ParteEfectivo_TextChanged"/>
+                </Grid>
+
+
                 <!-- EFECTIVO RECIBIDO -->
 
                 <StackPanel Spacing="10">
@@ -193,17 +218,17 @@
                         BorderBrush="#FBD98A"
                         BorderThickness="1"
                         IsVisible="{Binding #TextoMensaje.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                    <StackPanel Orientation="Horizontal" Spacing="9">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="9">
                         <PathIcon Width="16" Height="16"
                                   Foreground="#B7791F"
                                   VerticalAlignment="Top"
                                   Data="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>
                         <TextBlock x:Name="TextoMensaje"
+                                   Grid.Column="1"
                                    Foreground="#7A4E05"
                                    FontSize="13"
-                                   TextWrapping="Wrap"
-                                   MaxWidth="560"/>
-                    </StackPanel>
+                                   TextWrapping="Wrap"/>
+                    </Grid>
                 </Border>
 
             </StackPanel>

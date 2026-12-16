@@ -28,6 +28,10 @@ public partial class PagoEfectivoWindow : Window
         TextoTotal.Text =
             $"${totalVenta:N2}";
 
+        _parteEfectivo = totalVenta;
+        ParteEfectivoTextBox.Text =
+            totalVenta.ToString("0.00", CultureInfo.InvariantCulture);
+
 
         Opened +=
             (_, _) =>
@@ -35,6 +39,26 @@ public partial class PagoEfectivoWindow : Window
                 CantidadRecibidaTextBox.Focus();
                 CantidadRecibidaTextBox.SelectAll();
             };
+    }
+
+
+    // Pago mixto: lo que se cobra en efectivo (el resto va con otro método).
+    // Por defecto es todo el saldo, como antes.
+    private decimal _parteEfectivo;
+
+    private void ParteEfectivo_TextChanged(
+        object? sender,
+        TextChangedEventArgs e)
+    {
+        var texto = Regex.Replace(ParteEfectivoTextBox.Text ?? string.Empty, "[^0-9.]", "");
+
+        _parteEfectivo =
+            decimal.TryParse(texto, NumberStyles.Number, CultureInfo.InvariantCulture, out var parte) && parte > 0m
+                ? Math.Min(Math.Round(parte, 2), TotalVenta)
+                : TotalVenta;
+
+        // Recalcula el cambio con lo que ya está escrito en «Efectivo recibido».
+        CantidadRecibida_TextChanged(CantidadRecibidaTextBox, e);
     }
 
 
@@ -113,7 +137,9 @@ public partial class PagoEfectivoWindow : Window
             return;
         }
 
-        if (recibido < TotalVenta)
+        var parte = _parteEfectivo > 0m ? _parteEfectivo : TotalVenta;
+
+        if (recibido < parte)
         {
             ImporteAplicado =
                 recibido;
@@ -133,18 +159,24 @@ public partial class PagoEfectivoWindow : Window
             return;
         }
 
+        // Se cobra la parte en efectivo y se da cambio de lo que sobre.
         ImporteAplicado =
-            TotalVenta;
+            parte;
 
         Cambio =
             recibido -
-            TotalVenta;
+            parte;
 
         TextoCambio.Text =
             $"${Cambio:N2}";
 
         ConfirmarButton.IsEnabled =
             true;
+
+        if (parte < TotalVenta)
+            TextoMensaje.Text =
+                $"Se cobran ${parte:N2} en efectivo (cambio ${Cambio:N2}). " +
+                $"Quedan ${TotalVenta - parte:N2} para cobrar con tarjeta u otro método.";
     }
 
 
@@ -165,7 +197,7 @@ public partial class PagoEfectivoWindow : Window
 
         var monto =
             valor == "exacto"
-                ? TotalVenta
+                ? (_parteEfectivo > 0m ? _parteEfectivo : TotalVenta)
                 : decimal.Parse(
                     valor,
                     CultureInfo.InvariantCulture);
