@@ -44,7 +44,7 @@ public class TransferenciasService
             null, "consultar las transferencias del día");
 
     public Task<RespuestaCobroTickets<Transferencia>> ConsultarAsync(string idOFolio) =>
-        Enviar<Transferencia>(HttpMethod.Get, $"api/pos/transferencias/{Uri.EscapeDataString(idOFolio.Trim())}", null, "consultar la transferencia");
+        Enviar<Transferencia>(HttpMethod.Get, $"api/pos/transferencias/{Uri.EscapeDataString(idOFolio.Trim())}?id_caja={NovaCoreESDM.Models.Session.PosSession.IdCaja}", null, "consultar la transferencia");
 
     public Task<RespuestaCobroTickets<Transferencia>> RecibirAsync(int id, RecibirTransferenciaRequest request) =>
         Enviar<Transferencia>(HttpMethod.Post, $"api/pos/transferencias/{id}/recibir", request, "registrar la recepción");

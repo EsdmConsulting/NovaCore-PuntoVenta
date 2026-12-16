@@ -234,6 +234,21 @@ public partial class CortesView
             .CargarAsync();
 
 
+        // Si el servidor no respondió, el resumen es el de antes (por ejemplo,
+        // con una venta que ya se canceló): se avisa el error en lugar de
+        // decidir con datos viejos.
+        if (!string.IsNullOrWhiteSpace(ViewModel.MensajeError) &&
+            NovaCoreESDM.Services.Offline.ConexionService.EstaEnLinea)
+        {
+            await MostrarAvisoAsync(
+                owner,
+                "No se pudo consultar el turno",
+                ViewModel.MensajeError + "\n\nIntenta de nuevo en un momento.");
+
+            return;
+        }
+
+
         var resumen =
             ViewModel.ResumenActual;
 
