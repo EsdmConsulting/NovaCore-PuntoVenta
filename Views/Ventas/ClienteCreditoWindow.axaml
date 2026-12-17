@@ -1,0 +1,91 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:clientes="using:NovaCoreESDM.Models.Clientes"
+        x:Class="NovaCoreESDM.Views.Ventas.ClienteCreditoWindow"
+        Title="Cliente para crédito"
+        Icon="/Assets/Brand/esdm-app-icon.ico"
+        Width="600"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="#F4F6F8">
+
+    <Border Margin="16"
+            Padding="20"
+            Background="White"
+            BorderBrush="#E6EAEE"
+            BorderThickness="1"
+            CornerRadius="16">
+        <StackPanel Spacing="12">
+
+            <TextBlock Text="¿A qué cliente se le da el crédito?"
+                       FontSize="20"
+                       FontWeight="Bold"
+                       Foreground="#0B1220"/>
+
+            <TextBlock x:Name="TextoAyuda"
+                       Text="Escribe el nombre, código o RFC y elige al cliente de la lista."
+                       FontSize="13"
+                       Foreground="#64748B"
+                       TextWrapping="Wrap"/>
+
+            <TextBox x:Name="CajaBusqueda"
+                     FontSize="16"
+                     Padding="12,10"
+                     MaxLength="100"
+                     Watermark="Nombre, código o RFC del cliente"
+                     TextChanged="Busqueda_TextChanged"/>
+
+            <TextBlock x:Name="TextoEstado"
+                       FontSize="13"
+                       Foreground="#64748B"
+                       TextWrapping="Wrap"/>
+
+            <ListBox x:Name="ListaClientes"
+                     MaxHeight="300"
+                     IsVisible="False"
+                     Background="#F8FAFC"
+                     BorderBrush="#E2E8F0"
+                     BorderThickness="1"
+                     CornerRadius="10"
+                     DoubleTapped="Lista_DoubleTapped">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="clientes:ClientePos">
+                        <StackPanel Spacing="2" Margin="4,2">
+                            <TextBlock Text="{Binding Nombre}"
+                                       FontSize="15"
+                                       FontWeight="SemiBold"
+                                       Foreground="#0B1220"/>
+                            <TextBlock FontSize="12" Foreground="#64748B">
+                                <Run Text="{Binding Codigo}"/>
+                                <Run Text=" · "/>
+                                <Run Text="{Binding Rfc}"/>
+                            </TextBlock>
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <Grid ColumnDefinitions="*,Auto,Auto">
+                <TextBlock Grid.Column="0"
+                           Text="↑ ↓ elegir · Enter aceptar · Esc regresar"
+                           VerticalAlignment="Center"
+                           FontSize="12"
+                           Foreground="#94A3B8"/>
+                <Button Grid.Column="1"
+                        Content="Regresar"
+                        Margin="0,0,8,0"
+                        Padding="14,8"
+                        Click="Cerrar_Click"/>
+                <Button x:Name="BotonAceptar"
+                        Grid.Column="2"
+                        Content="Usar este cliente"
+                        IsEnabled="False"
+                        Padding="18,8"
+                        Background="#6D28D9"
+                        Foreground="White"
+                        Click="Aceptar_Click"/>
+            </Grid>
+        </StackPanel>
+    </Border>
+</Window>

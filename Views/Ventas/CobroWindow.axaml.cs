@@ -548,6 +548,38 @@ public partial class CobroWindow : Window
     // CRÉDITO
     // =========================================================
 
+    /// <summary>
+    /// Busca y asigna el cliente a la venta sin salir del cobro. Llega
+    /// escrito el nombre que trae el ticket enviado. true = ya hay cliente.
+    /// </summary>
+    private async System.Threading.Tasks.Task<bool> ElegirClienteCreditoAsync()
+    {
+        var envio = _viewModel.EnvioActual;
+        var nombre = !string.IsNullOrWhiteSpace(envio?.Cliente) ? envio!.Cliente : envio?.Alias;
+
+        var ventana = new ClienteCreditoWindow(nombre);
+
+        if (!await ventana.ShowDialog<bool>(this) || ventana.Cliente is null)
+            return false;
+
+        MostrarMensaje("Asignando el cliente a la venta…", esInformativo: true);
+
+        await _viewModel.SeleccionarClienteCommand.ExecuteAsync(ventana.Cliente);
+
+        MostrarMensaje(null);
+
+        if (_viewModel.ClientePosSeleccionado?.Id != ventana.Cliente.Id)
+        {
+            MostrarMensaje(string.IsNullOrWhiteSpace(_viewModel.MensajeError)
+                ? "No fue posible asignar el cliente a la venta."
+                : _viewModel.MensajeError);
+            return false;
+        }
+
+        return true;
+    }
+
+
     private async void Credito_Click(
         object? sender,
         RoutedEventArgs e)
@@ -563,6 +595,15 @@ public partial class CobroWindow : Window
 
         try
         {
+            // =====================================================
+            // SIN CLIENTE (ticket de otra caja, etc.): se elige aquí
+            // =====================================================
+
+            if (_viewModel.ClientePosSeleccionado is null &&
+                !await ElegirClienteCreditoAsync())
+                return;
+
+
             // =====================================================
             // CONSULTAR CRÉDITO
             // =====================================================
