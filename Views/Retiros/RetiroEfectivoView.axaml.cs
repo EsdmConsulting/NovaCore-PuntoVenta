@@ -17,6 +17,7 @@ public partial class RetiroEfectivoView : UserControl
     private RetiroEfectivoViewModel? _vm;
     private readonly TextBox _monto;
     private readonly TextBox _password;
+    private readonly TextBox _folio;
 
 
     public RetiroEfectivoView()
@@ -25,6 +26,7 @@ public partial class RetiroEfectivoView : UserControl
 
         _monto = this.FindControl<TextBox>("MontoTextBox")!;
         _password = this.FindControl<TextBox>("PasswordTextBox")!;
+        _folio = this.FindControl<TextBox>("FolioReimprimirTextBox")!;
 
         _password.KeyDown += async (_, e) =>
         {
@@ -38,6 +40,15 @@ public partial class RetiroEfectivoView : UserControl
         AddHandler(KeyDownEvent, async (_, e) =>
         {
             if (_vm is null) return;
+
+            // Enter en el folio busca el retiro a reimprimir (no regresa a vender).
+            if (e.Key == Key.Enter && _folio.IsKeyboardFocusWithin)
+            {
+                e.Handled = true;
+                await _vm.BuscarRetiroCommand.ExecuteAsync(null);
+                return;
+            }
+
             switch (e.Key)
             {
                 case Key.Escape when !_vm.EstaCargando:

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text.Json.Serialization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using NovaCoreESDM.Models.CobroTickets;
@@ -85,6 +86,26 @@ public class RetiroRegistrado
     [JsonPropertyName("efectivo_disponible")] public decimal? EfectivoDisponible { get; set; }
 
     public string TextoFolio => !string.IsNullOrWhiteSpace(Folio) ? Folio! : $"RET-{IdRetiro:00000}";
+
+    public string TextoMonto => $"${Monto:N2}";
+
+    public string TextoFechaCorta =>
+        DateTime.TryParse(Fecha, CultureInfo.InvariantCulture, DateTimeStyles.None, out var f)
+            ? f.ToString("dd/MM HH:mm", CultureInfo.InvariantCulture)
+            : Fecha ?? string.Empty;
+
+    public string TextoEstado => Estado switch
+    {
+        "RECIBIDO_BOVEDA" => "En bóveda",
+        "DIFERENCIA" => "Diferencia",
+        "CANCELADO" => "Cancelado",
+        _ => "En tránsito"
+    };
+
+    /// <summary>Para la búsqueda por folio: caja, fecha, cajero y supervisor en una línea.</summary>
+    public string TextoDetalle =>
+        string.Join(" · ", new[] { Caja?.Codigo, TextoFechaCorta, Cajero, Supervisor is null ? null : $"Autorizó {Supervisor}" }
+            .Where(t => !string.IsNullOrWhiteSpace(t)));
 }
 
 

@@ -23,6 +23,15 @@ public partial class RetiroEfectivoViewModel : ViewModelBase
     private string _uuid = Guid.NewGuid().ToString();
     private bool _sincronizando;
 
+    /// <summary>
+    /// Retiro enviado cuyo resultado no llegó (timeout o se cayó la conexión): el servidor pudo guardarlo. Se conserva
+    /// aunque el cajero salga de la pantalla; al volver se repone el mismo monto con el mismo uuid_operacion, así F10
+    /// no lo duplica (el servidor contesta idempotente) y se imprimen los vales en cuanto confirma.
+    /// </summary>
+    private sealed record RetiroPendiente(string Uuid, int IdTurno, decimal Monto, string Observaciones);
+
+    private RetiroPendiente? _pendiente;
+
     public Func<RetiroRegistrado, Task<bool>>? Imprimir { get; set; }
 
     /// <summary>MainViewModel regresa a Nueva venta (la venta en curso sigue ahí).</summary>
@@ -106,8 +115,31 @@ public partial class RetiroEfectivoViewModel : ViewModelBase
         TextoMonto = string.Empty;
         Disponible = null;
         TextoDisponible = "Consultando efectivo en gaveta…";
+        ReponerPendiente();
+        LimpiarReimpresion();
         EnfocarMonto?.Invoke();
         await CargarDisponibleAsync();
+        await CargarRetirosTurnoAsync();
+    }
+
+
+    /// <summary>Si quedó un retiro sin confirmar en este turno, vuelve a poner su monto con el mismo uuid.</summary>
+    private void ReponerPendiente()
+    {
+        if (_pendiente is null)
+            return;
+
+        if (!PosSession.TieneTurnoActivo || _pendiente.IdTurno != PosSession.IdTurno)
+        {
+            _pendiente = null;
+            return;
+        }
+
+        TextoMonto = _pendiente.Monto.ToString("0.00", CultureInfo.InvariantCulture);
+        Observaciones = _pendiente.Observaciones;
+        _uuid = _pendiente.Uuid;
+        MensajeError = $"El retiro de ${_pendiente.Monto:N2} no se confirmó (el servidor no respondió). " +
+                       "Escribe el supervisor y su contraseña y presiona F10: si ya quedó registrado no se duplica, solo se imprimen los vales.";
     }
 
 
@@ -140,7 +172,10 @@ public partial class RetiroEfectivoViewModel : ViewModelBase
 
     partial void OnTextoMontoChanged(string value)
     {
-        _uuid = Guid.NewGuid().ToString();
+        // Mismo monto que el retiro sin confirmar: se conserva su uuid para no duplicarlo.
+        _uuid = _pendiente is not null && _pendiente.IdTurno == PosSession.IdTurno && LeerMonto(value) == _pendiente.Monto
+            ? _pendiente.Uuid
+            : Guid.NewGuid().ToString();
         OnPropertyChanged(nameof(Monto));
 
         if (!_sincronizando && Billetes.Any(b => b.Piezas > 0))
@@ -238,6 +273,17 @@ public partial class RetiroEfectivoViewModel : ViewModelBase
                 SupervisorPassword = SupervisorPassword
             });
 
+            if (respuesta.Codigo == RetirosService.SinRespuesta)
+            {
+                // El servidor pudo guardarlo: se conserva el uuid para el reintento.
+                _pendiente = new RetiroPendiente(_uuid, PosSession.IdTurno, Monto,
+                    string.IsNullOrWhiteSpace(Observaciones) ? string.Empty : Observaciones.Trim());
+            }
+            else if (respuesta.Ok && respuesta.Data is not null)
+            {
+                _pendiente = null;
+            }
+
             if (!respuesta.Ok || respuesta.Data is null)
             {
                 if (respuesta.Data?.EfectivoDisponible is { } maximo)
@@ -266,11 +312,15 @@ public partial class RetiroEfectivoViewModel : ViewModelBase
                 TextoDisponible = $"${nuevo:N2}";
             }
 
-            TextoResultado = $"Retiro {retiro.TextoFolio} por ${retiro.Monto:N2} autorizado por {retiro.Supervisor}. " +
+            TextoResultado = (retiro.Idempotente
+                                 ? $"El retiro {retiro.TextoFolio} por ${retiro.Monto:N2} ya estaba registrado (no se duplicó). "
+                                 : $"Retiro {retiro.TextoFolio} por ${retiro.Monto:N2} autorizado por {retiro.Supervisor}. ") +
                              "Se imprimen 2 vales: uno queda en la gaveta y el otro va con el efectivo a bóveda.";
 
             if (Imprimir is not null && !await Imprimir(retiro))
                 TextoResultado += " No se pudieron imprimir los vales: usa «Reimprimir vales».";
+
+            _ = CargarRetirosTurnoAsync();
         }
         finally
         {

@@ -35,6 +35,13 @@ public class RetirosService
     public Task<RespuestaCobroTickets<List<RetiroRegistrado>>> DelTurnoAsync(int idTurno) =>
         EnviarAsync<List<RetiroRegistrado>>(HttpMethod.Get, $"api/pos/retiros?id_turno={idTurno}", null, 15, "consultar los retiros del turno");
 
+    /// <summary>Un retiro por su id (también de turnos cerrados): para reimprimir sus vales.</summary>
+    public Task<RespuestaCobroTickets<RetiroRegistrado>> DetalleAsync(int idRetiro) =>
+        EnviarAsync<RetiroRegistrado>(HttpMethod.Get, $"api/pos/retiros/{idRetiro}", null, 15, "consultar el retiro");
+
+    /// <summary>Código de la respuesta cuando el POST no recibió contestación: el retiro pudo quedar registrado.</summary>
+    public const string SinRespuesta = "SIN_RESPUESTA";
+
 
     private static async Task<RespuestaCobroTickets<T>> EnviarAsync<T>(
         HttpMethod metodo, string ruta, object? cuerpo, int segundos, string que)
@@ -53,7 +60,18 @@ public class RetirosService
             // No se escribe en consola la petición: lleva la contraseña del supervisor.
             Console.WriteLine($"RESPUESTA API RETIROS {metodo} {ruta} ({(int)response.StatusCode}): {contenido}");
 
-            return Leer<T>(contenido) ?? Fallo<T>(
+            var leida = Leer<T>(contenido);
+
+            // POST con respuesta ilegible (vacía o cortada): el servidor pudo guardar el retiro antes de fallar.
+            if (leida is null && metodo == HttpMethod.Post && (int)response.StatusCode != 404)
+            {
+                var incierto = Fallo<T>($"El servidor respondió {(int)response.StatusCode} sin confirmar el retiro. " +
+                                        "NO lo repitas con otro monto: presiona F10 otra vez (no se duplica) o revisa «Retiros del turno».");
+                incierto.Codigo = SinRespuesta;
+                return incierto;
+            }
+
+            return leida ?? Fallo<T>(
                 (int)response.StatusCode == 404
                     ? "El servidor todavía no tiene los retiros de efectivo."
                     : $"El servidor respondió {(int)response.StatusCode} al {que}.");
@@ -61,9 +79,17 @@ public class RetirosService
         catch (Exception ex) when (ex is OperationCanceledException or HttpRequestException)
         {
             if (ConexionService.EsErrorDeRed(ex)) ConexionService.ReportarFalloDeRed();
-            return Fallo<T>(ex is OperationCanceledException && metodo == HttpMethod.Post
-                ? "El servidor tardó en responder. NO repitas el retiro sin revisar: vuelve a presionar F10 (no se duplica) o revisa los retiros del turno."
-                : SinConexion);
+            // En un POST el servidor pudo guardar el retiro aunque la respuesta no llegara: se marca para reintentar
+            // con el mismo uuid_operacion (el servidor contesta idempotente y no lo duplica).
+            if (metodo == HttpMethod.Post)
+            {
+                var fallo = Fallo<T>(ex is OperationCanceledException
+                    ? "El servidor tardó en responder. NO repitas el retiro con otro monto: presiona F10 otra vez (no se duplica) o revisa «Retiros del turno»."
+                    : "Se perdió la conexión al registrar el retiro. Presiona F10 otra vez cuando regrese la conexión (no se duplica) o revisa «Retiros del turno».");
+                fallo.Codigo = SinRespuesta;
+                return fallo;
+            }
+            return Fallo<T>(SinConexion);
         }
     }
 
