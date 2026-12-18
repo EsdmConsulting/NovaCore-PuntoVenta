@@ -122,6 +122,7 @@ public partial class VentasViewModel
             "TARJETA" or "TARJETA_MERCADOPAGO" => "Tarjeta",
             "TRANSFERENCIA" => "Transferencia",
             "CREDITO" => "Crédito",
+            "SALDO" => "Saldo",
             _ => metodo ?? "Pago"
         };
 }

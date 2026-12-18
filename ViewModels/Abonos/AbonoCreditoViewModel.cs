@@ -618,6 +618,9 @@ public partial class AbonoCreditoViewModel : ViewModelBase
             var abono = respuesta.Data;
             abono.Caja ??= PosSession.CodigoCaja;
             abono.Cajero ??= PosSession.NombreUsuario;
+            // De la forma de pago dependen cuántos tantos se imprimen.
+            if (string.IsNullOrWhiteSpace(abono.FormaPagoSat))
+                abono.FormaPagoSat = FormaPago.Clave;
             abono.Cliente ??= new ClienteRecibo { Nombre = EstadoCuenta.Cliente.Nombre, Rfc = EstadoCuenta.Cliente.Rfc };
             Resultado = abono;
 

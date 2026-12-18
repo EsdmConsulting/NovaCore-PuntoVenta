@@ -287,6 +287,47 @@ public sealed class FlujoCobro
 
 
                 // =====================================================
+                // SALDO DEL CLIENTE (monedero)
+                // =====================================================
+
+                if (ventana.MetodoSeleccionado == "SALDO")
+                {
+                    if (_viewModel.EsVentaSinConexion || !ConexionService.EstaEnLinea)
+                    {
+                        _viewModel.MensajeError = "Para pagar con saldo se necesita internet.";
+                        return;
+                    }
+
+                    // Llega escrito el cliente de la venta o el que trae el ticket.
+                    var envio = _viewModel.EnvioActual;
+                    var sugerido =
+                        _viewModel.ClientePosSeleccionado?.Nombre
+                        ?? (!string.IsNullOrWhiteSpace(envio?.Cliente) ? envio!.Cliente : envio?.Alias);
+
+                    var pagoSaldo = new PagoSaldoWindow(saldoACobrar, sugerido);
+
+                    // Regresó: vuelve al selector de método de pago.
+                    if (!await pagoSaldo.ShowDialog<bool>(owner) || pagoSaldo.Cliente is null)
+                        continue;
+
+                    var pagoRegistrado =
+                        await _viewModel.RegistrarPagoSaldoAsync(
+                            pagoSaldo.Importe,
+                            pagoSaldo.Cliente.Id,
+                            pagoSaldo.Cliente.Nombre);
+
+                    if (!pagoRegistrado)
+                        return;
+
+                    if (_viewModel.SaldoPendiente <= 0 || _viewModel.VentaFinalizadaCorrectamente)
+                        return;
+
+                    // Queda por cobrar (pago mixto): se sigue cobrando.
+                    continue;
+                }
+
+
+                // =====================================================
                 // SIN INTERNET: SOLO EFECTIVO O TARJETA
                 // =====================================================
 

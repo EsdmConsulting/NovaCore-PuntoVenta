@@ -1,0 +1,36 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="NovaCoreESDM.Views.Saldos.ConfirmarSaldoWindow"
+        Title="Confirmar"
+        Icon="/Assets/Brand/esdm-app-icon.ico"
+        Width="520"
+        SizeToContent="Height"
+        CanResize="False"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="#F4F6F8">
+
+    <Border Margin="16" Padding="22" Background="White" BorderBrush="#E6EAEE" BorderThickness="1" CornerRadius="16">
+        <StackPanel Spacing="14">
+            <TextBlock x:Name="TituloTextBlock" FontSize="20" FontWeight="Bold" Foreground="#0B1220"/>
+
+            <Border Background="#F0F9FF" CornerRadius="12" Padding="14,10">
+                <TextBlock x:Name="RenglonesTextBlock" FontSize="15" LineHeight="24" Foreground="#0F172A" TextWrapping="Wrap"/>
+            </Border>
+
+            <Border x:Name="AvisoBorder" Background="#FFF7E6" CornerRadius="10" Padding="12,8" IsVisible="False">
+                <TextBlock x:Name="AvisoTextBlock" FontSize="13" Foreground="#9A3412" TextWrapping="Wrap"/>
+            </Border>
+
+            <Grid ColumnDefinitions="*,2*" ColumnSpacing="10">
+                <Button Content="Regresar (Esc)" Height="48" CornerRadius="12" FontWeight="SemiBold"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                        Click="No_Click"/>
+                <Button x:Name="SiButton" Grid.Column="1" Content="Sí, registrar e imprimir (Enter)" Height="48" CornerRadius="12"
+                        Background="#0369A1" Foreground="White" FontWeight="Bold"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                        Click="Si_Click"/>
+            </Grid>
+        </StackPanel>
+    </Border>
+</Window>

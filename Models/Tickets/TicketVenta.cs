@@ -78,6 +78,15 @@ public class TicketVenta
 
     public decimal Transferencia { get; set; }
 
+    /// <summary>Pagado con el saldo (monedero) del cliente.</summary>
+    public decimal PagadoConSaldo { get; set; }
+
+    /// <summary>De quién es el saldo con el que se pagó.</summary>
+    public string? ClienteSaldo { get; set; }
+
+    /// <summary>Lo que le quedó de saldo después de la compra.</summary>
+    public decimal? SaldoClienteRestante { get; set; }
+
     /// <summary>Reimpresión: devoluciones hechas sobre el ticket («DEV-… Efectivo  -$34.00»).</summary>
     public List<(string Folio, string Forma, decimal Importe)> Devoluciones { get; set; } = new();
 
@@ -113,6 +122,12 @@ public class TicketVenta
 
     /// <summary>Quien capturó el ticket en la caja que solo vende (envío F6).</summary>
     public string Capturista { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Nombre que se imprime como «Cliente:» (cliente de mostrador del envío
+    /// o cliente elegido). Vacío = no se imprime. En crédito lo pone su bloque.
+    /// </summary>
+    public string ClienteTicket { get; set; } = string.Empty;
 
     /// <summary>Cliente acreditado (venta a crédito).</summary>
     public string CreditoCliente { get; set; } = string.Empty;

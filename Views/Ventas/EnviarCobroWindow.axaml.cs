@@ -14,6 +14,7 @@ using NovaCoreESDM.Models.Clientes;
 using NovaCoreESDM.Models.CobroTickets;
 using NovaCoreESDM.Models.Session;
 using NovaCoreESDM.Services.Clientes;
+using NovaCoreESDM.Services.CobroTickets;
 
 namespace NovaCoreESDM.Views.Ventas;
 
@@ -42,6 +43,15 @@ public partial class EnviarCobroWindow : Window
     private readonly TextBlock _clienteFiscal;
     private readonly TextBlock _busquedaEstado;
     private readonly TextBox _alias;
+    private readonly TextBlock _aliasEtiqueta;
+
+    // Clientes de mostrador (tabla aparte por sucursal, no tm_clientes).
+    private readonly ListBox _mostradorLista;
+    private readonly TextBlock _mostradorEstado;
+    private readonly CobroTicketsService _cobroTickets = new();
+    private CancellationTokenSource? _busquedaMostrador;
+    private ClienteMostrador? _mostradorElegido;
+    private bool _llenandoAlias;
     private readonly TextBox _lugar;
     private readonly TextBox _observaciones;
     private readonly TextBox _telefono;
@@ -96,6 +106,9 @@ public partial class EnviarCobroWindow : Window
         _clienteFiscal = this.FindControl<TextBlock>("ClienteFiscalTextBlock")!;
         _busquedaEstado = this.FindControl<TextBlock>("BusquedaTextBlock")!;
         _alias = this.FindControl<TextBox>("AliasTextBox")!;
+        _aliasEtiqueta = this.FindControl<TextBlock>("AliasEtiqueta")!;
+        _mostradorLista = this.FindControl<ListBox>("MostradorListBox")!;
+        _mostradorEstado = this.FindControl<TextBlock>("MostradorEstadoTextBlock")!;
         _lugar = this.FindControl<TextBox>("LugarTextBox")!;
         _observaciones = this.FindControl<TextBox>("ObservacionesTextBox")!;
         _telefono = this.FindControl<TextBox>("TelefonoTextBox")!;
@@ -144,13 +157,33 @@ public partial class EnviarCobroWindow : Window
         // real, queda listo por si piden factura.
         if (clienteVenta is not null)
         {
+            _llenandoAlias = true;
             _alias.Text = string.IsNullOrWhiteSpace(clienteVenta.NombreComercial)
                 ? clienteVenta.Nombre
                 : clienteVenta.NombreComercial;
+            _llenandoAlias = false;
 
             if (!clienteVenta.TieneRfcGenerico)
                 ElegirCliente(clienteVenta, moverFoco: false);
         }
+
+        _alias.TextChanged += (_, _) => AliasCambio();
+        _alias.KeyDown += Alias_KeyDown;
+        _mostradorLista.KeyDown += Mostrador_KeyDown;
+        _mostradorLista.Tapped += (_, _) =>
+        {
+            if (_mostradorLista.SelectedItem is ClienteMostrador c)
+                ElegirMostrador(c);
+        };
+        _alias.LostFocus += (_, _) =>
+        {
+            // Se oculta al salir del nombre, salvo que el foco pase a la lista.
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (!_mostradorLista.IsKeyboardFocusWithin && !_alias.IsFocused)
+                    OcultarMostrador();
+            }, DispatcherPriority.Background);
+        };
 
         _buscarCliente.TextChanged += (_, _) => ProgramarBusqueda();
         _buscarCliente.KeyDown += BuscarCliente_KeyDown;
@@ -169,7 +202,11 @@ public partial class EnviarCobroWindow : Window
             _alias.SelectAll();
         };
 
-        Closed += (_, _) => _busqueda?.Cancel();
+        Closed += (_, _) =>
+        {
+            _busqueda?.Cancel();
+            _busquedaMostrador?.Cancel();
+        };
     }
 
 
@@ -181,6 +218,12 @@ public partial class EnviarCobroWindow : Window
     {
         switch (e.Key)
         {
+            case Key.Escape when _mostradorLista.IsVisible:
+                OcultarMostrador();
+                _alias.Focus();
+                e.Handled = true;
+                break;
+
             case Key.F4:
                 CambiarModo(!(_factura.IsChecked == true));
                 e.Handled = true;
@@ -249,6 +292,124 @@ public partial class EnviarCobroWindow : Window
 
 
     // =========================================================
+    // CLIENTES DE MOSTRADOR
+    // =========================================================
+
+    private bool EsMostrador => _factura.IsChecked != true;
+
+
+    private void AliasCambio()
+    {
+        if (_llenandoAlias)
+            return;
+
+        var texto = (_alias.Text ?? string.Empty).Trim();
+
+        // Si cambió el nombre del elegido, ya es otra persona (se guarda nueva).
+        if (_mostradorElegido is not null &&
+            !string.Equals(texto, _mostradorElegido.Nombre.Trim(), StringComparison.OrdinalIgnoreCase))
+            _mostradorElegido = null;
+
+        _busquedaMostrador?.Cancel();
+
+        if (!EsMostrador || texto.Length < 2 || _mostradorElegido is not null)
+        {
+            OcultarMostrador();
+            return;
+        }
+
+        _busquedaMostrador = new CancellationTokenSource();
+        _ = BuscarMostradorAsync(texto, _busquedaMostrador.Token);
+    }
+
+
+    private async Task BuscarMostradorAsync(string texto, CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(250, token);
+
+            var r = await _cobroTickets.BuscarClientesMostradorAsync(texto);
+            if (token.IsCancellationRequested || !EsMostrador)
+                return;
+
+            // Sin la tabla en el servidor (o sin internet) no se avisa nada:
+            // el envío sigue igual que siempre.
+            var lista = r.Ok ? r.Data ?? new List<ClienteMostrador>() : new List<ClienteMostrador>();
+
+            _mostradorLista.ItemsSource = lista;
+            _mostradorLista.IsVisible = lista.Count > 0 && _alias.IsFocused;
+            _mostradorEstado.Text = lista.Count > 0
+                ? "↓ para elegir · Enter rellena sus datos · si es alguien nuevo, sigue escribiendo"
+                : string.Empty;
+            _mostradorEstado.IsVisible = _mostradorLista.IsVisible;
+        }
+        catch (TaskCanceledException)
+        {
+        }
+    }
+
+
+    private void Alias_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (!_mostradorLista.IsVisible || _mostradorLista.ItemCount == 0)
+            return;
+
+        if (e.Key == Key.Down)
+        {
+            _mostradorLista.SelectedIndex = 0;
+            _mostradorLista.Focus();
+            e.Handled = true;
+        }
+    }
+
+
+    private void Mostrador_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && _mostradorLista.SelectedItem is ClienteMostrador c)
+        {
+            ElegirMostrador(c);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Up && _mostradorLista.SelectedIndex <= 0)
+        {
+            _alias.Focus();
+            e.Handled = true;
+        }
+    }
+
+
+    /// <summary>Rellena nombre, teléfono, correo y lugar con lo guardado.</summary>
+    private void ElegirMostrador(ClienteMostrador cliente)
+    {
+        _busquedaMostrador?.Cancel();
+        _mostradorElegido = cliente;
+
+        _llenandoAlias = true;
+        _alias.Text = cliente.Nombre;
+        _alias.CaretIndex = cliente.Nombre.Length;
+        _llenandoAlias = false;
+
+        if (!string.IsNullOrWhiteSpace(cliente.Telefono))
+            _telefono.Text = cliente.Telefono;
+        if (!string.IsNullOrWhiteSpace(cliente.Correo))
+            _correo.Text = cliente.Correo;
+        if (!string.IsNullOrWhiteSpace(cliente.LugarEntrega) && string.IsNullOrWhiteSpace(_lugar.Text))
+            _lugar.Text = cliente.LugarEntrega;
+
+        OcultarMostrador();
+        Dispatcher.UIThread.Post(() => _lugar.Focus());
+    }
+
+
+    private void OcultarMostrador()
+    {
+        _mostradorLista.IsVisible = false;
+        _mostradorEstado.IsVisible = false;
+    }
+
+
+    // =========================================================
     // FACTURA SÍ / NO
     // =========================================================
 
@@ -262,6 +423,11 @@ public partial class EnviarCobroWindow : Window
         _factura.IsChecked = conFactura;
         _mostrador.IsChecked = !conFactura;
         _facturaPanel.IsVisible = conFactura;
+        _aliasEtiqueta.Text = conFactura
+            ? "ALIAS / NOMBRE COMERCIAL"
+            : "NOMBRE DEL CLIENTE (SE GUARDA PARA LA PRÓXIMA)";
+        if (conFactura)
+            OcultarMostrador();
         OcultarError();
 
         if (!conFactura)
@@ -620,6 +786,7 @@ public partial class EnviarCobroWindow : Window
         Datos.Observaciones = _observaciones.Text?.Trim() ?? string.Empty;
         Datos.Telefono = telefono;
         Datos.Correo = correo;
+        Datos.IdClienteMostrador = !conFactura && _mostradorElegido is not null ? _mostradorElegido.Id : 0;
 
         CajaElegida = caja;
         Close(true);

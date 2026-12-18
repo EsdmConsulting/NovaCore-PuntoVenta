@@ -1,0 +1,85 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:NovaCoreESDM.Controls"
+        x:Class="NovaCoreESDM.Views.Saldos.DevolverSaldoWindow"
+        Title="Devolver saldo"
+        Icon="/Assets/Brand/esdm-app-icon.ico"
+        Width="520"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        ShowInTaskbar="False"
+        Background="#F4F6F8">
+    <Window.Styles>
+        <Style Selector="TextBlock.etiqueta">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="LetterSpacing" Value="0.6"/>
+            <Setter Property="Foreground" Value="#64748B"/>
+        </Style>
+        <Style Selector="TextBox.campo">
+            <Setter Property="Height" Value="42"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Background" Value="White"/>
+        </Style>
+    </Window.Styles>
+
+    <StackPanel>
+        <Border Background="White" BorderBrush="#EAEEF2" BorderThickness="0,0,0,1" Padding="24,18">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <Border Width="48" Height="48" CornerRadius="14" Background="#B45309" VerticalAlignment="Center">
+                    <PathIcon Width="24" Height="24" Foreground="White"
+                              Data="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                    <TextBlock Text="DEVOLVER SALDO EN EFECTIVO" Foreground="#B45309" FontSize="11" FontWeight="Bold" LetterSpacing="1.2"/>
+                    <TextBlock x:Name="ClienteTextBlock" Foreground="#0F172A" FontSize="17" FontWeight="Bold"
+                               TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="SaldoTextBlock" Foreground="#0B6B33" FontSize="13" FontWeight="SemiBold"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <StackPanel Margin="24,16" Spacing="8">
+            <TextBlock Classes="etiqueta" Text="MONTO A ENTREGAR EN EFECTIVO"/>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBox x:Name="MontoTextBox" Height="54" FontSize="26" FontWeight="Bold" CornerRadius="14"
+                         HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Watermark="$0.00"/>
+                <Button Grid.Column="1" x:Name="TodoButton" Content="Todo" Height="54" Padding="18,0" CornerRadius="14"
+                        FontWeight="Bold" Background="#EEF2F6" VerticalContentAlignment="Center" Click="Todo_Click"/>
+            </Grid>
+
+            <TextBlock Classes="etiqueta" Text="MOTIVO (OBLIGATORIO)" Margin="0,6,0,0"/>
+            <TextBox x:Name="MotivoTextBox" Classes="campo" MaxLength="200"
+                     Watermark="Ej. El cliente pidió su dinero de regreso"/>
+
+            <Border Background="#FFF7E6" BorderBrush="#FCD9A0" BorderThickness="1" CornerRadius="10" Padding="12,8" Margin="0,6,0,0">
+                <TextBlock Text="El dinero sale de la gaveta y baja el efectivo esperado del corte. Autoriza un supervisor, gerente o administrador."
+                           Foreground="#9A3412" FontSize="12" TextWrapping="Wrap"/>
+            </Border>
+
+            <TextBlock Classes="etiqueta" Text="SUPERVISOR QUE AUTORIZA" Margin="0,6,0,0"/>
+            <controls:SelectorSupervisor x:Name="Supervisor" Siguiente="{Binding #PasswordTextBox}"/>
+            <TextBlock Classes="etiqueta" Text="CONTRASEÑA DEL SUPERVISOR"/>
+            <TextBox x:Name="PasswordTextBox" Classes="campo" PasswordChar="●"/>
+
+            <Border x:Name="ErrorBorder" Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1" CornerRadius="10"
+                    Padding="12,8" IsVisible="False">
+                <TextBlock x:Name="ErrorTextBlock" Foreground="#9F1239" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
+            </Border>
+            <ProgressBar x:Name="Avance" IsIndeterminate="True" Height="3" MinHeight="3" Foreground="#B45309" IsVisible="False"/>
+
+            <Grid ColumnDefinitions="*,2*" ColumnSpacing="10" Margin="0,6,0,4">
+                <Button x:Name="CancelarButton" Content="Cancelar (Esc)" IsCancel="True" Height="50" CornerRadius="14"
+                        FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="Cancelar_Click"/>
+                <Button Grid.Column="1" x:Name="DevolverButton" Height="50" CornerRadius="14" Background="#B45309"
+                        Foreground="White" FontSize="15" FontWeight="Bold" HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                        Content="Devolver e imprimir (F10)" Click="Devolver_Click"/>
+            </Grid>
+        </StackPanel>
+    </StackPanel>
+</Window>

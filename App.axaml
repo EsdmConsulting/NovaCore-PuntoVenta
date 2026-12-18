@@ -23,6 +23,8 @@
              xmlns:transferenciasViews="using:NovaCoreESDM.Views.Transferencias"
              xmlns:abonosViews="using:NovaCoreESDM.Views.Abonos"
              xmlns:abonosViewModels="using:NovaCoreESDM.ViewModels.Abonos"
+             xmlns:saldosViews="using:NovaCoreESDM.Views.Saldos"
+             xmlns:saldosViewModels="using:NovaCoreESDM.ViewModels.Saldos"
              xmlns:retirosViews="using:NovaCoreESDM.Views.Retiros"
              xmlns:retirosViewModels="using:NovaCoreESDM.ViewModels.Retiros"
              xmlns:transferenciasViewModels="using:NovaCoreESDM.ViewModels.Transferencias"
@@ -93,6 +95,10 @@
 
         <DataTemplate DataType="abonosViewModels:AbonoCreditoViewModel">
             <abonosViews:AbonoCreditoView/>
+        </DataTemplate>
+
+        <DataTemplate DataType="saldosViewModels:SaldosViewModel">
+            <saldosViews:SaldosView/>
         </DataTemplate>
 
         <DataTemplate DataType="retirosViewModels:RetiroEfectivoViewModel">

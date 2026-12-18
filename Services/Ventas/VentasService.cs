@@ -1353,6 +1353,51 @@ public async Task<RegistrarPagoResponse>
 
 
 // =========================================================
+// PAGO CON SALDO DEL CLIENTE (monedero)
+// =========================================================
+//
+// Ruta propia: el servidor pone la forma de pago «Saldo», valida que
+// le alcance y lo descuenta en la misma transacción que el pago.
+// =========================================================
+
+public async Task<RegistrarPagoResponse> RegistrarPagoSaldoAsync(
+    int idVenta,
+    NovaCoreESDM.Models.Ventas.PagoSaldoRequest request)
+{
+    try
+    {
+        var response = await ApiClient.Http.PostAsJsonAsync($"api/pos/ventas/{idVenta}/pagos/saldo", request);
+        var contenido = await response.Content.ReadAsStringAsync();
+
+        Console.WriteLine($"RESPUESTA API PAGO CON SALDO ({(int)response.StatusCode}): {contenido}");
+
+        contenido = LimpiarRespuestaPhp(contenido);
+
+        if (string.IsNullOrWhiteSpace(contenido))
+            return new RegistrarPagoResponse
+            {
+                Res = 0,
+                Msg = (int)response.StatusCode == 404
+                    ? "El servidor todavía no acepta pagos con saldo."
+                    : "El servidor no devolvió información al registrar el pago con saldo."
+            };
+
+        return JsonSerializer.Deserialize<RegistrarPagoResponse>(contenido, JsonOptions)
+               ?? new RegistrarPagoResponse { Res = 0, Msg = "El servidor devolvió una respuesta inválida." };
+    }
+    catch (JsonException ex)
+    {
+        return new RegistrarPagoResponse { Res = 0, Msg = $"La respuesta del pago no tiene un formato válido: {ex.Message}" };
+    }
+    catch (Exception ex)
+    {
+        if (ConexionService.EsErrorDeRed(ex)) ConexionService.ReportarFalloDeRed();
+        return new RegistrarPagoResponse { Res = 0, Msg = $"No fue posible registrar el pago con saldo: {ex.Message}" };
+    }
+}
+
+
+// =========================================================
 // FINALIZAR VENTA
 // =========================================================
 

@@ -4,6 +4,7 @@
     xmlns:vm="using:NovaCoreESDM.ViewModels.Cortes"
     xmlns:controls="using:NovaCoreESDM.Controls"
     xmlns:retiros="using:NovaCoreESDM.Models.Retiros"
+    xmlns:turno="using:NovaCoreESDM.Models.Turno"
 
     x:Class="NovaCoreESDM.Views.Cortes.CortesView"
     x:DataType="vm:CortesViewModel"
@@ -663,6 +664,12 @@
                                 <TextBlock Grid.Column="2" Classes="renglonValor" Text="{Binding AbonosCreditoEfectivoTexto}"/>
                             </Grid>
 
+                            <Grid Classes="renglon" ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding HayDepositosSaldoEfectivo}">
+                                <Ellipse Classes="punto" Fill="#0369A1"/>
+                                <TextBlock Grid.Column="1" Classes="renglonEtiqueta" Text="Depósitos de saldo en efectivo"/>
+                                <TextBlock Grid.Column="2" Classes="renglonValor" Text="{Binding DepositosSaldoEfectivoTexto}"/>
+                            </Grid>
+
                             <Grid Classes="renglon" ColumnDefinitions="Auto,*,Auto">
                                 <Ellipse Classes="punto" Fill="#16A34A"/>
                                 <TextBlock Grid.Column="1" Classes="renglonEtiqueta" Text="Otros ingresos"/>
@@ -704,6 +711,26 @@
                                 <TextBlock Grid.Column="1" Classes="renglonEtiqueta" Text="Devoluciones"/>
                                 <TextBlock Grid.Column="2" Classes="renglonValor negativo" Text="{Binding DevolucionesTexto}"/>
                             </Grid>
+
+                            <Grid Classes="renglon" ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding HayDevolucionesSaldo}">
+                                <Ellipse Classes="punto" Fill="#E11D48"/>
+                                <TextBlock Grid.Column="1" Classes="renglonEtiqueta" Text="Saldo devuelto a clientes"/>
+                                <TextBlock Grid.Column="2" Classes="renglonValor negativo" Text="{Binding DevolucionesSaldoTexto}"/>
+                            </Grid>
+
+                            <ItemsControl ItemsSource="{Binding DevolucionesSaldoDetalle}" IsVisible="{Binding HayDevolucionesSaldo}"
+                                          Margin="22,-6,0,10">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="turno:DevolucionSaldoTurno">
+                                        <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10" Margin="0,1">
+                                            <TextBlock Text="{Binding Folio}" FontSize="12" FontWeight="SemiBold" Foreground="#475569"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding TextoHora}" FontSize="12" Foreground="#94A3B8"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding Cliente}" FontSize="12" Foreground="#64748B" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Grid.Column="3" Text="{Binding Monto, StringFormat='−${0:N2}'}" FontSize="12" Foreground="#E11D48"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
 
                         </StackPanel>
 
@@ -931,6 +958,13 @@
                             <TextBlock Text="{Binding AbonosPorValidarTexto}"
                                        IsVisible="{Binding HayAbonosPorValidar}"
                                        Foreground="#9A3412" FontSize="11" TextWrapping="Wrap"/>
+                            <!-- Saldos de clientes: lo que no es efectivo -->
+                            <TextBlock IsVisible="{Binding HaySaldosClientes}" Foreground="#0369A1" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0">
+                                <Run Text="Saldos de clientes · depósitos con tarjeta/transferencia:"/>
+                                <Run Text="{Binding DepositosSaldoOtrosTexto}" FontWeight="Bold"/>
+                                <Run Text=" · ventas pagadas con saldo:"/>
+                                <Run Text="{Binding VentasConSaldoTexto}" FontWeight="Bold"/>
+                            </TextBlock>
                         </StackPanel>
                     </Grid>
 

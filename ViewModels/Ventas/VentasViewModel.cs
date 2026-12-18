@@ -4071,7 +4071,8 @@ public async Task<bool> FinalizarVentaAsync()
                 FormaPago =
                     ((resultado.Data.Efectivo > 0 ? 1 : 0) +
                      (resultado.Data.Tarjetas > 0 ? 1 : 0) +
-                     (resultado.Data.Transferencias > 0 ? 1 : 0)) > 1
+                     (resultado.Data.Transferencias > 0 ? 1 : 0) +
+                     (PagadoConSaldoDeEstaVenta(resultado.Data.SaldoCliente) > 0 ? 1 : 0)) > 1
                         ? "PAGO MIXTO"
                         : resultado.Data.Efectivo > 0
                             ? "Efectivo"
@@ -4079,7 +4080,9 @@ public async Task<bool> FinalizarVentaAsync()
                                 ? "Tarjeta"
                                 : resultado.Data.Transferencias > 0
                                     ? "Transferencia"
-                                    : (resultado.Data.Total > 0 && resultado.Data.MontoPagado == 0 ? "Crédito" : string.Empty),
+                                    : PagadoConSaldoDeEstaVenta(resultado.Data.SaldoCliente) > 0
+                                        ? "Saldo del cliente"
+                                        : (resultado.Data.Total > 0 && resultado.Data.MontoPagado == 0 ? "Crédito" : string.Empty),
 
                 ContenidoQr =
                     TicketVenta.UrlPlataforma
@@ -4098,6 +4101,8 @@ public async Task<bool> FinalizarVentaAsync()
         _efectivoRecibidoTicket = 0m;
         _cambioTicket = 0m;
 
+        PasarSaldoAlTicket(ticket, resultado.Data.SaldoCliente);
+
         if (ticket.Transferencia > 0m &&
             _idVentaCuentasTransferencia == IdVentaActual &&
             _cuentasTransferenciaTicket.Count > 0)
@@ -4111,6 +4116,16 @@ public async Task<bool> FinalizarVentaAsync()
         // Pie dinámico: quién capturó (ticket enviado con F6) y saldos del crédito.
         if (EnvioActual is { } envioTicket && _idVentaEnvio == IdVentaActual)
             ticket.Capturista = envioTicket.Vendedor ?? string.Empty;
+
+        // «Cliente:» en el ticket: el de mostrador que dejó sus datos en el
+        // envío (alias); si no, el cliente elegido que no sea el genérico.
+        ticket.ClienteTicket =
+            EnvioActual is { } envioCliente && _idVentaEnvio == IdVentaActual &&
+            !string.IsNullOrWhiteSpace(envioCliente.Alias)
+                ? envioCliente.Alias!.Trim()
+                : ClientePosSeleccionado is { TieneRfcGenerico: false } elegido
+                    ? elegido.Nombre
+                    : string.Empty;
 
         if (ticket.EsCredito)
         {

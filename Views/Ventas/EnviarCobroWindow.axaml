@@ -447,12 +447,42 @@
                     </Border>
                 </StackPanel>
 
-                <StackPanel>
-                    <TextBlock Classes="etiqueta" Text="ALIAS / NOMBRE COMERCIAL"/>
+                <StackPanel Spacing="6">
+                    <TextBlock x:Name="AliasEtiqueta" Classes="etiqueta" Text="NOMBRE DEL CLIENTE (SE GUARDA PARA LA PRÓXIMA)"/>
                     <TextBox x:Name="AliasTextBox"
                              Classes="campo"
                              MaxLength="60"
-                             Watermark="Ej. Pedrito"/>
+                             Watermark="Ej. Elian Rueda · si ya vino, escribe parte del nombre"/>
+                    <!-- Clientes de mostrador guardados en esta sucursal (no son clientes del sistema) -->
+                    <ListBox x:Name="MostradorListBox"
+                             Classes="resultados"
+                             IsVisible="False"
+                             MaxHeight="190"
+                             Background="White"
+                             CornerRadius="10"
+                             BorderBrush="#E2E8F0"
+                             BorderThickness="1">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="models:ClienteMostrador">
+                                <StackPanel Spacing="1">
+                                    <TextBlock Text="{Binding Nombre}"
+                                               FontWeight="SemiBold"
+                                               FontSize="13"
+                                               Foreground="#0F172A"
+                                               TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding TextoDetalle}"
+                                               FontSize="11"
+                                               Foreground="#64748B"
+                                               TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock x:Name="MostradorEstadoTextBlock"
+                               IsVisible="False"
+                               FontSize="11"
+                               Foreground="#64748B"
+                               TextWrapping="Wrap"/>
                 </StackPanel>
 
                 <StackPanel>

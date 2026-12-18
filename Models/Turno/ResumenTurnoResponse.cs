@@ -31,6 +31,10 @@ public class ResumenTurnoData
     [JsonPropertyName("abonos_credito")]
     public ResumenTurnoAbonosCredito? AbonosCredito { get; set; }
 
+    /// <summary>Saldos de clientes (monedero): depósitos, devoluciones y ventas pagadas con saldo.</summary>
+    [JsonPropertyName("saldos_clientes")]
+    public ResumenTurnoSaldos? SaldosClientes { get; set; }
+
     [JsonPropertyName("cobros")]
     public ResumenTurnoCobros? Cobros { get; set; }
 
@@ -151,6 +155,60 @@ public class ResumenTurnoAbonosCredito
     /// <summary>Abonos por transferencia/cheque esperando validación de Crédito (informativo, no suma al efectivo).</summary>
     [JsonPropertyName("pendientes_validacion")]
     public NovaCoreESDM.Models.Abonos.PendientesValidacion? PendientesValidacion { get; set; }
+}
+
+
+// =============================================================
+// SALDOS DE CLIENTES (monedero)
+// =============================================================
+
+public class ResumenTurnoSaldos
+{
+    [JsonPropertyName("depositos")]
+    public ResumenTurnoDepositosSaldo? Depositos { get; set; }
+
+    /// <summary>Saldo devuelto en efectivo (sale de la gaveta).</summary>
+    [JsonPropertyName("devoluciones")]
+    public ResumenTurnoDevolucionesSaldo? Devoluciones { get; set; }
+
+    /// <summary>Ventas pagadas con saldo (no es dinero que entre hoy a la caja).</summary>
+    [JsonPropertyName("ventas_con_saldo")]
+    public ResumenTurnoTotal? VentasConSaldo { get; set; }
+}
+
+public class ResumenTurnoTotal
+{
+    [JsonPropertyName("cantidad")] public int Cantidad { get; set; }
+    [JsonPropertyName("total")] public decimal Total { get; set; }
+}
+
+public class ResumenTurnoDepositosSaldo
+{
+    [JsonPropertyName("cantidad")] public int Cantidad { get; set; }
+    [JsonPropertyName("total")] public decimal Total { get; set; }
+    [JsonPropertyName("efectivo")] public decimal Efectivo { get; set; }
+    [JsonPropertyName("tarjetas")] public decimal Tarjetas { get; set; }
+    [JsonPropertyName("transferencias")] public decimal Transferencias { get; set; }
+    [JsonPropertyName("pendientes_validacion")] public ResumenTurnoTotal? PendientesValidacion { get; set; }
+}
+
+public class ResumenTurnoDevolucionesSaldo
+{
+    [JsonPropertyName("cantidad")] public int Cantidad { get; set; }
+    [JsonPropertyName("total")] public decimal Total { get; set; }
+    [JsonPropertyName("detalle")] public List<DevolucionSaldoTurno> Detalle { get; set; } = new();
+}
+
+public class DevolucionSaldoTurno
+{
+    [JsonPropertyName("folio")] public string? Folio { get; set; }
+    [JsonPropertyName("hora")] public string? Hora { get; set; }
+    [JsonPropertyName("cliente")] public string? Cliente { get; set; }
+    [JsonPropertyName("supervisor")] public string? Supervisor { get; set; }
+    [JsonPropertyName("monto")] public decimal Monto { get; set; }
+
+    public string TextoHora =>
+        System.DateTime.TryParse(Hora, out var f) ? f.ToString("HH:mm") : Hora ?? string.Empty;
 }
 
 

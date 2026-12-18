@@ -44,6 +44,40 @@ public class FacturacionPosService
         EnviarAsync<List<FacturaPendiente>>(HttpMethod.Get, $"api/pos/facturas/pendientes?id_caja={PosSession.IdCaja}&dias={dias}", null, 20, "las facturas pendientes");
 
 
+    /// <summary>
+    /// PDF de la factura timbrada (GET api/pos/ventas/{id}/factura/pdf).
+    /// Devuelve los bytes o el motivo por el que no se pudo.
+    /// </summary>
+    public async Task<(byte[]? Pdf, string? Error)> DescargarPdfAsync(int idVenta)
+    {
+        if (!ConexionService.EstaEnLinea)
+            return (null, "No hay conexión con el servidor para descargar la factura.");
+
+        try
+        {
+            using var limite = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+            using var response = await ApiClient.Http.GetAsync($"api/pos/ventas/{idVenta}/factura/pdf", limite.Token);
+            var bytes = await response.Content.ReadAsByteArrayAsync(limite.Token);
+
+            // Un PDF empieza con «%PDF»; si no, el servidor mandó un JSON con el motivo.
+            if (bytes.Length > 4 && bytes[0] == '%' && bytes[1] == 'P' && bytes[2] == 'D' && bytes[3] == 'F')
+                return (bytes, null);
+
+            var texto = System.Text.Encoding.UTF8.GetString(bytes);
+            Console.WriteLine($"RESPUESTA API FACTURA PDF ({(int)response.StatusCode}): {texto}");
+            var leido = Leer<object>(texto);
+            return (null, leido?.Msg ?? $"El servidor respondió {(int)response.StatusCode} al descargar la factura.");
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or HttpRequestException)
+        {
+            if (ConexionService.EsErrorDeRed(ex)) ConexionService.ReportarFalloDeRed();
+            return (null, ex is OperationCanceledException
+                ? "La descarga de la factura tardó demasiado. Intenta otra vez."
+                : "No hay conexión con el servidor para descargar la factura.");
+        }
+    }
+
+
     // =========================================================
 
     private static async Task<RespuestaCobroTickets<T>> EnviarAsync<T>(

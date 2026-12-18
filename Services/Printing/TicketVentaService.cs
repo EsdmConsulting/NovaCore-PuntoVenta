@@ -464,12 +464,30 @@ public class TicketVentaService
     // COMPROBANTE DE ABONO A CRÉDITO (original cliente + copia caja)
     // =========================================================
 
-    /// <summary>Imprime los 2 tantos en un solo trabajo (cada uno con su corte).</summary>
+    /// <summary>
+    /// Tantos del comprobante de abono según cómo pagó (pedido de Luis Fer):
+    /// efectivo 5, transferencia 7; las demás formas, 2 (original y copia).
+    /// </summary>
+    public static int CopiasAbono(string? formaPagoSat) => formaPagoSat?.Trim() switch
+    {
+        "01" => 5,
+        "03" => 7,
+        _ => 2
+    };
+
+
+    /// <summary>Imprime todos los tantos en un solo trabajo (cada uno con su corte).</summary>
     public async Task<bool> ImprimirAbonoAsync(NovaCoreESDM.Models.Abonos.AbonoRegistrado a, bool esReimpresion = false)
     {
+        var copias = CopiasAbono(a.FormaPagoSat);
         var bytes = new List<byte>();
         bytes.AddRange(ConstruirAbono(a, "ORIGINAL - CLIENTE", esReimpresion));
-        bytes.AddRange(ConstruirAbono(a, "COPIA - CAJA / CREDITO", esReimpresion));
+
+        if (copias == 2)
+            bytes.AddRange(ConstruirAbono(a, "COPIA - CAJA / CREDITO", esReimpresion));
+        else
+            for (var i = 2; i <= copias; i++)
+                bytes.AddRange(ConstruirAbono(a, $"COPIA {i} DE {copias} - CAJA / CREDITO", esReimpresion));
 
         return await _printerService.ImprimirAsync(bytes.ToArray(), $"Abono {a.TextoFolio}");
     }
@@ -622,6 +640,177 @@ public class TicketVentaService
             bytes.AddRange(new byte[] { 0x1D, 0x56, 0x01 });
 
         return bytes.ToArray();
+    }
+
+
+    // =========================================================
+    // SALDOS DE CLIENTES: DEPÓSITO Y DEVOLUCIÓN (2 tantos)
+    // =========================================================
+
+    public async Task<bool> ImprimirDepositoSaldoAsync(NovaCoreESDM.Models.Saldos.DepositoSaldo d, bool esReimpresion = false)
+    {
+        var bytes = new List<byte>();
+        bytes.AddRange(ConstruirDepositoSaldo(d, "ORIGINAL - CLIENTE", esReimpresion));
+        bytes.AddRange(ConstruirDepositoSaldo(d, "COPIA - CAJA", esReimpresion));
+        return await _printerService.ImprimirAsync(bytes.ToArray(), $"Deposito {d.TextoFolio}");
+    }
+
+
+    public byte[] ConstruirDepositoSaldo(NovaCoreESDM.Models.Saldos.DepositoSaldo d, string tanto, bool esReimpresion = false)
+    {
+        var formato = _formatoService.Obtener();
+        var ancho = formato.AnchoCaracteres;
+        var bytes = new List<byte>();
+
+        EncabezadoSaldo(bytes, formato, esReimpresion,
+            d.EsPendienteValidacion ? "RECIBO PROVISIONAL" : "DEPOSITO A SALDO", d.TextoFolio, tanto);
+
+        if (d.EsPendienteValidacion)
+        {
+            Negrita(bytes, true);
+            AgregarTexto(bytes, "PENDIENTE DE VALIDACION\n");
+            Negrita(bytes, false);
+            AgregarTexto(bytes, "El saldo se podra usar cuando se\nconfirme el deposito.\n");
+        }
+
+        Izquierda(bytes);
+        DatosSaldo(bytes, ancho, d.Fecha, d.TextoCaja, d.Cajero, d.Cliente?.Nombre, d.Cliente?.Rfc);
+
+        AgregarTexto(bytes, AlinearDosColumnas("Saldo anterior:", $"${d.SaldoAnterior:N2}", ancho));
+        Negrita(bytes, true);
+        AgregarTexto(bytes, AlinearDosColumnas("DEPOSITO:", $"${d.Monto:N2}", ancho));
+        Negrita(bytes, false);
+        AgregarTexto(bytes, AlinearDosColumnas("Forma de pago:", d.TextoFormaPago, ancho));
+        if (!string.IsNullOrWhiteSpace(d.Referencia))
+            AgregarTexto(bytes, AlinearDosColumnas("Referencia:", d.Referencia, ancho));
+
+        Separador(bytes, ancho);
+        Negrita(bytes, true);
+        AgregarTexto(bytes, AlinearDosColumnas("SALDO DISPONIBLE:", $"${d.SaldoNuevo:N2}", ancho));
+        Negrita(bytes, false);
+        if (d.EsPendienteValidacion)
+            AgregarTexto(bytes, AlinearDosColumnas("Al validarse:", $"${d.SaldoNuevo + d.Monto:N2}", ancho));
+
+        if (!string.IsNullOrWhiteSpace(d.Observaciones))
+        {
+            Separador(bytes, ancho);
+            AgregarTexto(bytes, $"Nota: {d.Observaciones}\n");
+        }
+
+        PieSaldo(bytes, formato, d.TextoFolio,
+            tanto.StartsWith("ORIGINAL") ? "Firma de quien recibe (caja)" : "Firma del cliente",
+            "Use su saldo en sus compras: diga\nsu nombre al pagar.");
+
+        return bytes.ToArray();
+    }
+
+
+    public async Task<bool> ImprimirDevolucionSaldoAsync(NovaCoreESDM.Models.Saldos.DevolucionSaldo d, bool esReimpresion = false)
+    {
+        var bytes = new List<byte>();
+        bytes.AddRange(ConstruirDevolucionSaldo(d, "ORIGINAL - CLIENTE", esReimpresion));
+        bytes.AddRange(ConstruirDevolucionSaldo(d, "COPIA - CAJA", esReimpresion));
+        return await _printerService.ImprimirAsync(bytes.ToArray(), $"Devolucion {d.TextoFolio}");
+    }
+
+
+    public byte[] ConstruirDevolucionSaldo(NovaCoreESDM.Models.Saldos.DevolucionSaldo d, string tanto, bool esReimpresion = false)
+    {
+        var formato = _formatoService.Obtener();
+        var ancho = formato.AnchoCaracteres;
+        var bytes = new List<byte>();
+
+        EncabezadoSaldo(bytes, formato, esReimpresion, "DEVOLUCION DE SALDO", d.TextoFolio, tanto);
+
+        Izquierda(bytes);
+        DatosSaldo(bytes, ancho, d.Fecha, d.TextoCaja, d.Cajero, d.Cliente?.Nombre, d.Cliente?.Rfc);
+
+        AgregarTexto(bytes, AlinearDosColumnas("Saldo anterior:", $"${d.SaldoAnterior:N2}", ancho));
+        Negrita(bytes, true);
+        AgregarTexto(bytes, AlinearDosColumnas("ENTREGADO EN EFECTIVO:", $"${d.Monto:N2}", ancho));
+        AgregarTexto(bytes, AlinearDosColumnas("SALDO QUE QUEDA:", $"${d.SaldoNuevo:N2}", ancho));
+        Negrita(bytes, false);
+        Separador(bytes, ancho);
+        if (!string.IsNullOrWhiteSpace(d.Motivo))
+            AgregarTexto(bytes, $"Motivo: {d.Motivo}\n");
+        if (!string.IsNullOrWhiteSpace(d.Supervisor))
+            AgregarTexto(bytes, AlinearDosColumnas("Autorizo:", d.Supervisor, ancho));
+
+        PieSaldo(bytes, formato, d.TextoFolio,
+            tanto.StartsWith("ORIGINAL") ? "Firma del cajero que entrega" : "Firma del cliente que recibe",
+            null);
+
+        return bytes.ToArray();
+    }
+
+
+    private void EncabezadoSaldo(List<byte> bytes, TicketFormatConfiguration formato, bool esReimpresion, string titulo, string folio, string tanto)
+    {
+        bytes.AddRange(new byte[] { 0x1B, 0x40 });
+
+        if (esReimpresion)
+            LeyendaCopia(bytes);
+
+        Centrar(bytes);
+        Negrita(bytes, true);
+        foreach (var linea in formato.Encabezado)
+            AgregarTexto(bytes, linea + "\n");
+        Negrita(bytes, false);
+
+        AgregarTexto(bytes, "\n");
+        Negrita(bytes, true);
+        AgregarTexto(bytes, "SALDO DEL CLIENTE\n");
+        Negrita(bytes, false);
+        bytes.AddRange(new byte[] { 0x1D, 0x21, 0x11 });
+        Negrita(bytes, true);
+        AgregarTexto(bytes, titulo + "\n");
+        AgregarTexto(bytes, folio + "\n");
+        Negrita(bytes, false);
+        bytes.AddRange(new byte[] { 0x1D, 0x21, 0x00 });
+        AgregarTexto(bytes, tanto + "\n");
+    }
+
+
+    private void DatosSaldo(List<byte> bytes, int ancho, string? fechaTexto, string? caja, string? cajero, string? cliente, string? rfc)
+    {
+        SeparadorDoble(bytes, ancho);
+        var fecha = DateTime.TryParse(fechaTexto, CultureInfo.InvariantCulture, DateTimeStyles.None, out var f) ? f : DateTime.Now;
+        AgregarTexto(bytes, AlinearDosColumnas("Fecha:", fecha.ToString("dd/MM/yyyy HH:mm:ss"), ancho));
+        AgregarTexto(bytes, AlinearDosColumnas("Caja:", caja ?? string.Empty, ancho));
+        if (!string.IsNullOrWhiteSpace(cajero))
+            AgregarTexto(bytes, AlinearDosColumnas("Cajero:", cajero, ancho));
+        Separador(bytes, ancho);
+
+        Negrita(bytes, true);
+        AgregarTexto(bytes, (cliente ?? string.Empty) + "\n");
+        Negrita(bytes, false);
+        if (!string.IsNullOrWhiteSpace(rfc))
+            AgregarTexto(bytes, $"RFC: {rfc}\n");
+        SeparadorDoble(bytes, ancho);
+    }
+
+
+    private void PieSaldo(List<byte> bytes, TicketFormatConfiguration formato, string folio, string firma, string? leyenda)
+    {
+        Centrar(bytes);
+        var codigo = System.Text.Encoding.ASCII.GetBytes("{B" + folio);
+        AgregarTexto(bytes, "\n");
+        bytes.AddRange(new byte[] { 0x1D, 0x68, 60 });
+        bytes.AddRange(new byte[] { 0x1D, 0x77, 2 });
+        bytes.AddRange(new byte[] { 0x1D, 0x48, 2 });
+        bytes.AddRange(new byte[] { 0x1D, 0x6B, 73, (byte)codigo.Length });
+        bytes.AddRange(codigo);
+
+        AgregarTexto(bytes, "\n\n\n_____________________________\n");
+        AgregarTexto(bytes, firma + "\n");
+        if (!string.IsNullOrWhiteSpace(leyenda))
+            AgregarTexto(bytes, "\n" + leyenda + "\n");
+        AgregarTexto(bytes, "\nEste comprobante no es una factura.\n");
+
+        AgregarTexto(bytes, new string('\n', Math.Max(0, formato.LineasEnBlancoAlFinal)));
+
+        if (formato.CortarPapel)
+            bytes.AddRange(new byte[] { 0x1D, 0x56, 0x01 });
     }
 
 
@@ -1234,6 +1423,9 @@ public class TicketVentaService
             !string.Equals(ticket.Capturista.Trim(), ticket.Cajero?.Trim(), StringComparison.OrdinalIgnoreCase))
             AgregarTexto(bytes, $"Capturo: {ticket.Capturista}\n");
 
+        if (!string.IsNullOrWhiteSpace(ticket.ClienteTicket) && !ticket.EsCredito)
+            AgregarTexto(bytes, $"Cliente: {ticket.ClienteTicket.Trim()}\n");
+
         Separador(bytes, ancho);
 
 
@@ -1373,7 +1565,8 @@ public class TicketVentaService
         var hayDesglose =
             ticket.Efectivo > 0 ||
             ticket.Tarjeta > 0 ||
-            ticket.Transferencia > 0;
+            ticket.Transferencia > 0 ||
+            ticket.PagadoConSaldo > 0;
 
         if (ticket.Efectivo > 0)
         {
@@ -1417,6 +1610,19 @@ public class TicketVentaService
 
             foreach (var cuenta in ticket.CuentasTransferencia)
                 AgregarTexto(bytes, $" A: {cuenta}\n");
+        }
+
+        if (ticket.PagadoConSaldo > 0)
+        {
+            AgregarTexto(
+                bytes,
+                AlinearDosColumnas("Saldo del cliente:", $"${ticket.PagadoConSaldo:N2}", ancho));
+
+            if (!string.IsNullOrWhiteSpace(ticket.ClienteSaldo))
+                AgregarTexto(bytes, $" De: {ticket.ClienteSaldo}\n");
+
+            if (ticket.SaldoClienteRestante is { } restante)
+                AgregarTexto(bytes, AlinearDosColumnas(" Le queda de saldo:", $"${restante:N2}", ancho));
         }
 
         // Reimpresiones: si el servidor no entrega el desglose,

@@ -1,0 +1,114 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:saldos="using:NovaCoreESDM.Models.Saldos"
+        x:Class="NovaCoreESDM.Views.Ventas.PagoSaldoWindow"
+        Title="Pagar con saldo"
+        Icon="/Assets/Brand/esdm-app-icon.ico"
+        Width="620"
+        SizeToContent="Height"
+        CanResize="False"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="#F4F6F8">
+
+    <Window.Styles>
+        <Style Selector="TextBlock.etiqueta">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="LetterSpacing" Value="0.6"/>
+            <Setter Property="Foreground" Value="#64748B"/>
+        </Style>
+        <Style Selector="ListBox.lista ListBoxItem">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0,0,0,4"/>
+            <Setter Property="CornerRadius" Value="10"/>
+        </Style>
+        <Style Selector="ListBox.lista ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#E0F2FE"/>
+        </Style>
+    </Window.Styles>
+
+    <StackPanel>
+        <!-- Encabezado -->
+        <Border Background="White" BorderBrush="#EAEEF2" BorderThickness="0,0,0,1" Padding="24,16">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                <Border Width="46" Height="46" CornerRadius="14" Background="#0369A1" VerticalAlignment="Center">
+                    <PathIcon Width="22" Height="22" Foreground="White"
+                              Data="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                    <TextBlock Text="PAGAR CON SALDO DEL CLIENTE" Foreground="#0369A1" FontSize="11" FontWeight="Bold" LetterSpacing="1.2"/>
+                    <TextBlock Text="¿De quién es el saldo?" Foreground="#0F172A" FontSize="18" FontWeight="Bold"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                    <TextBlock Classes="etiqueta" Text="POR COBRAR" HorizontalAlignment="Right"/>
+                    <TextBlock x:Name="PorCobrarTextBlock" FontSize="22" FontWeight="Bold" Foreground="#0F172A" HorizontalAlignment="Right"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <StackPanel Margin="24,14" Spacing="10">
+            <!-- Paso 1: buscar al cliente -->
+            <StackPanel x:Name="PanelBuscar" Spacing="8">
+                <TextBox x:Name="BusquedaTextBox" Height="46" FontSize="16" CornerRadius="12" VerticalContentAlignment="Center"
+                         MaxLength="100" Watermark="Nombre, RFC, teléfono o código del cliente"/>
+                <TextBlock x:Name="EstadoBusquedaTextBlock" FontSize="12" Foreground="#64748B" TextWrapping="Wrap"/>
+                <ListBox x:Name="ClientesListBox" Classes="lista" MaxHeight="260" Background="Transparent" IsVisible="False">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="saldos:ClienteSaldo">
+                            <Grid ColumnDefinitions="*,Auto" Margin="10,6">
+                                <StackPanel Spacing="1">
+                                    <TextBlock Text="{Binding TextoNombre}" FontSize="15" FontWeight="SemiBold" Foreground="#0F172A" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding TextoDetalle}" FontSize="11" Foreground="#64748B"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Text="{Binding TextoSaldo}" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"
+                                           Foreground="#15803D" IsVisible="{Binding TieneSaldo}"/>
+                                <TextBlock Grid.Column="1" Text="Sin saldo" FontSize="12" VerticalAlignment="Center"
+                                           Foreground="#94A3B8" IsVisible="{Binding SinSaldo}"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </StackPanel>
+
+            <!-- Paso 2: cuánto se usa -->
+            <StackPanel x:Name="PanelMonto" Spacing="8" IsVisible="False">
+                <Border Background="White" BorderBrush="#E6EAEE" BorderThickness="1" CornerRadius="12" Padding="14,10">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                        <StackPanel VerticalAlignment="Center" Spacing="1">
+                            <TextBlock x:Name="ClienteTextBlock" FontSize="16" FontWeight="Bold" Foreground="#0F172A" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="DetalleTextBlock" FontSize="12" Foreground="#64748B"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Classes="etiqueta" Text="TIENE DE SALDO" HorizontalAlignment="Right"/>
+                            <TextBlock x:Name="SaldoTextBlock" FontSize="22" FontWeight="Bold" Foreground="#15803D" HorizontalAlignment="Right"/>
+                        </StackPanel>
+                        <Button Grid.Column="2" Content="Otro cliente" Padding="12,6" CornerRadius="999" FontSize="12" FontWeight="Bold"
+                                VerticalAlignment="Center" Click="OtroCliente_Click"/>
+                    </Grid>
+                </Border>
+
+                <TextBlock Classes="etiqueta" Text="¿CUÁNTO SE PAGA CON SU SALDO?"/>
+                <TextBox x:Name="MontoTextBox" Height="56" FontSize="26" FontWeight="Bold" CornerRadius="14"
+                         HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Watermark="$0.00"/>
+                <TextBlock x:Name="ResumenTextBlock" FontSize="13" FontWeight="SemiBold" Foreground="#0369A1" TextWrapping="Wrap"/>
+            </StackPanel>
+
+            <Border x:Name="ErrorBorder" Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1" CornerRadius="10"
+                    Padding="12,8" IsVisible="False">
+                <TextBlock x:Name="ErrorTextBlock" Foreground="#9F1239" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
+            </Border>
+            <ProgressBar x:Name="Avance" IsIndeterminate="True" Height="3" MinHeight="3" Foreground="#0369A1" IsVisible="False"/>
+
+            <Grid ColumnDefinitions="*,2*" ColumnSpacing="10" Margin="0,4,0,2">
+                <Button Content="Regresar (Esc)" Height="50" CornerRadius="14" FontSize="15" FontWeight="SemiBold"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                        Click="Regresar_Click"/>
+                <Button x:Name="PagarButton" Grid.Column="1" Height="50" CornerRadius="14" Background="#0369A1"
+                        Foreground="White" FontSize="15" FontWeight="Bold" IsEnabled="False"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                        Content="Pagar con saldo (Enter)" Click="Pagar_Click"/>
+            </Grid>
+        </StackPanel>
+    </StackPanel>
+</Window>

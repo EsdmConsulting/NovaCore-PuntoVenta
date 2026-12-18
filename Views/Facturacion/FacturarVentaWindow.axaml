@@ -138,6 +138,26 @@
                     <TextBlock x:Name="SugerenciaTextBlock" FontSize="12" FontStyle="Italic" TextWrapping="Wrap" IsVisible="False"/>
                 </StackPanel>
             </Border>
+
+            <!-- Ya timbrada: imprimir o guardar el PDF de la factura -->
+            <Border x:Name="PdfBorder" IsVisible="False" Background="White" BorderBrush="#E2E8F0"
+                    BorderThickness="1" CornerRadius="12" Padding="14,12">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="¿Desea imprimir o guardar la factura?" FontSize="15" FontWeight="Bold" Foreground="#0F172A"/>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <Button x:Name="ImprimirPdfButton" Height="46" CornerRadius="12" Background="#0369A1" Foreground="White"
+                                FontSize="14" FontWeight="Bold" HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                Content="Imprimir factura (F5)" Click="ImprimirPdf_Click"/>
+                        <Button x:Name="GuardarPdfButton" Grid.Column="1" Height="46" CornerRadius="12"
+                                FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                Content="Guardar PDF (F6)" Click="GuardarPdf_Click"/>
+                    </Grid>
+                    <TextBlock x:Name="PdfEstadoTextBlock" FontSize="12" Foreground="#475569" TextWrapping="Wrap"
+                               Text="«Imprimir» abre la factura en el visor de PDF: ahí presiona Ctrl+P."/>
+                </StackPanel>
+            </Border>
         </StackPanel>
 
         <!-- Pie -->

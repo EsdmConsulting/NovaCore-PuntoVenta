@@ -101,6 +101,7 @@ public partial class CobroWindow : Window
             !NovaCoreESDM.Services.Offline.ConexionService.EstaEnLinea)
         {
             BotonTransferencia.IsEnabled = false;
+            BotonSaldo.IsEnabled = false;
 
             TextoDetalleTarjeta.Text = "Terminal externa (datos del voucher)";
 
@@ -158,7 +159,8 @@ public partial class CobroWindow : Window
                 BotonEfectivo,
                 BotonTarjeta,
                 BotonTransferencia,
-                BotonCredito
+                BotonCredito,
+                BotonSaldo
             };
 
 
@@ -169,6 +171,7 @@ public partial class CobroWindow : Window
                 Key.D2 or Key.NumPad2 => 1,
                 Key.D3 or Key.NumPad3 => 2,
                 Key.D4 or Key.NumPad4 => 3,
+                Key.D5 or Key.NumPad5 => 4,
                 _ => -1
             };
 
@@ -203,9 +206,11 @@ public partial class CobroWindow : Window
             var destino =
                 e.Key switch
                 {
-                    Key.Right when actual % 2 == 0 => actual + 1,
-                    Key.Left when actual % 2 == 1 => actual - 1,
+                    Key.Right when actual < 4 && actual % 2 == 0 => actual + 1,
+                    Key.Left when actual < 4 && actual % 2 == 1 => actual - 1,
                     Key.Down when actual < 2 => actual + 2,
+                    Key.Down when actual is 2 or 3 => 4,
+                    Key.Up when actual == 4 => 2,
                     Key.Up when actual >= 2 => actual - 2,
                     _ => -1
                 };
@@ -539,6 +544,28 @@ public partial class CobroWindow : Window
         // 5. Finalice la venta únicamente después
         //    de que el backend confirme el pago.
         // =====================================================
+
+        Close(true);
+    }
+
+
+    // =========================================================
+    // SALDO DEL CLIENTE (monedero)
+    // =========================================================
+    //
+    // El cliente y cuánto se usa se eligen en PagoSaldoWindow (FlujoCobro).
+    // Se combina con otros métodos: lo que falte se cobra después.
+    // =========================================================
+
+    private void Saldo_Click(
+        object? sender,
+        RoutedEventArgs e)
+    {
+        if (!MontoValido())
+            return;
+
+        MetodoSeleccionado =
+            "SALDO";
 
         Close(true);
     }

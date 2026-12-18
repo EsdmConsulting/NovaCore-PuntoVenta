@@ -1,9 +1,13 @@
 using System;
+using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Net.Mail;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using NovaCoreESDM.Models.Facturacion;
@@ -39,6 +43,12 @@ public partial class FacturarVentaWindow : Window
     private readonly Button _timbrar;
     private readonly TextBlock _timbrarTexto;
     private readonly Button _omitir;
+    private readonly Border _pdfBorde;
+    private readonly TextBlock _pdfEstado;
+    private readonly Button _imprimirPdf;
+    private readonly Button _guardarPdf;
+    private byte[]? _pdf;
+    private bool _descargando;
 
     private bool _ocupado;
     private bool _terminado;
@@ -68,6 +78,17 @@ public partial class FacturarVentaWindow : Window
         _timbrar = this.FindControl<Button>("TimbrarButton")!;
         _timbrarTexto = this.FindControl<TextBlock>("TimbrarTextBlock")!;
         _omitir = this.FindControl<Button>("OmitirButton")!;
+        _pdfBorde = this.FindControl<Border>("PdfBorder")!;
+        _pdfEstado = this.FindControl<TextBlock>("PdfEstadoTextBlock")!;
+        _imprimirPdf = this.FindControl<Button>("ImprimirPdfButton")!;
+        _guardarPdf = this.FindControl<Button>("GuardarPdfButton")!;
+
+        KeyDown += (_, e) =>
+        {
+            if (!_pdfBorde.IsVisible) return;
+            if (e.Key == Key.F5) { e.Handled = true; ImprimirPdf_Click(this, new RoutedEventArgs()); }
+            else if (e.Key == Key.F6) { e.Handled = true; GuardarPdf_Click(this, new RoutedEventArgs()); }
+        };
 
         this.FindControl<TextBlock>("DetalleTextBlock")!.Text =
             string.IsNullOrWhiteSpace(folioTicket) ? "Venta cobrada" : $"Ticket {folioTicket} · cobrado";
@@ -205,6 +226,7 @@ public partial class FacturarVentaWindow : Window
             };
 
             MostrarResultado(true, $"✓ Factura {r.SerieFolio} timbrada", $"UUID {r.Uuid}.{correo}");
+            _pdfBorde.IsVisible = true;
             _datos.IsVisible = false;
             _terminado = true;
             _timbrarTexto.Text = "Continuar e imprimir (Enter)";
@@ -282,6 +304,105 @@ public partial class FacturarVentaWindow : Window
         catch (FormatException)
         {
             return false;
+        }
+    }
+
+
+    // =========================================================
+    // PDF DE LA FACTURA: IMPRIMIR O GUARDAR
+    // =========================================================
+
+    private string NombrePdf()
+    {
+        var folio = new string((Resultado?.SerieFolio ?? $"venta-{_idVenta}")
+            .Where(c => char.IsLetterOrDigit(c) || c is '-' or '_').ToArray());
+        return $"Factura-{(folio.Length > 0 ? folio : _idVenta.ToString())}.pdf";
+    }
+
+
+    /// <summary>Descarga el PDF una sola vez (se reutiliza para imprimir y guardar).</summary>
+    private async Task<byte[]?> ObtenerPdfAsync()
+    {
+        if (_pdf is not null)
+            return _pdf;
+
+        _descargando = true;
+        _imprimirPdf.IsEnabled = _guardarPdf.IsEnabled = false;
+        _pdfEstado.Text = "Descargando la factura…";
+
+        try
+        {
+            var (pdf, error) = await _servicio.DescargarPdfAsync(_idVenta);
+            if (pdf is null)
+            {
+                _pdfEstado.Text = (error ?? "No fue posible descargar la factura.") +
+                                  " La factura sí está timbrada; también llega por correo o se descarga en la web.";
+                return null;
+            }
+
+            _pdf = pdf;
+            return pdf;
+        }
+        finally
+        {
+            _descargando = false;
+            _imprimirPdf.IsEnabled = _guardarPdf.IsEnabled = true;
+        }
+    }
+
+
+    private async void ImprimirPdf_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_descargando || await ObtenerPdfAsync() is not { } pdf)
+            return;
+
+        try
+        {
+            var carpeta = Path.Combine(Path.GetTempPath(), "NovaCoreESDM", "Facturas");
+            Directory.CreateDirectory(carpeta);
+            var ruta = Path.Combine(carpeta, NombrePdf());
+            await File.WriteAllBytesAsync(ruta, pdf);
+
+            // Se abre en el visor de PDF de Windows (Edge, Acrobat…), desde ahí se imprime.
+            Process.Start(new ProcessStartInfo(ruta) { UseShellExecute = true });
+            _pdfEstado.Text = "Se abrió la factura en el visor de PDF: presiona Ctrl+P para imprimirla.";
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"NO SE PUDO ABRIR EL PDF DE LA FACTURA: {ex.Message}");
+            _pdfEstado.Text = "No se pudo abrir el visor de PDF en esta computadora. Usa «Guardar PDF» y ábrelo desde la carpeta.";
+        }
+    }
+
+
+    private async void GuardarPdf_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_descargando || await ObtenerPdfAsync() is not { } pdf)
+            return;
+
+        try
+        {
+            var archivo = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = "Guardar factura",
+                SuggestedFileName = NombrePdf(),
+                DefaultExtension = "pdf",
+                ShowOverwritePrompt = true,
+                FileTypeChoices = new[] { new FilePickerFileType("PDF") { Patterns = new[] { "*.pdf" } } }
+            });
+
+            if (archivo is null)
+                return;
+
+            await using var flujo = await archivo.OpenWriteAsync();
+            if (flujo.CanSeek) flujo.SetLength(0);
+            await flujo.WriteAsync(pdf);
+            _pdfEstado.Text = $"Factura guardada: {archivo.Name}.";
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"NO SE PUDO GUARDAR EL PDF DE LA FACTURA: {ex.Message}");
+            _pdfEstado.Text = "No se pudo guardar el archivo. Intenta en otra carpeta.";
         }
     }
 

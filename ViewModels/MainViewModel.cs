@@ -13,6 +13,7 @@ using NovaCoreESDM.ViewModels.CobroTickets;
 using NovaCoreESDM.ViewModels.Surtido;
 using NovaCoreESDM.ViewModels.Transferencias;
 using NovaCoreESDM.ViewModels.Abonos;
+using NovaCoreESDM.ViewModels.Saldos;
 using NovaCoreESDM.ViewModels.Retiros;
 using NovaCoreESDM.ViewModels.Configuracion;
 using NovaCoreESDM.ViewModels.Cortes;
@@ -52,6 +53,8 @@ public partial class MainViewModel : ViewModelBase
     public TransferenciasViewModel TransferenciasModulo { get; } = new();
 
     public AbonoCreditoViewModel AbonoCreditoModulo { get; } = new();
+
+    public SaldosViewModel SaldosModulo { get; } = new();
 
     public RetiroEfectivoViewModel RetiroEfectivoModulo { get; } = new();
 
@@ -137,6 +140,10 @@ public partial class MainViewModel : ViewModelBase
 
                 OnPropertyChanged(
                     nameof(EsAbonoCredito)
+                );
+
+                OnPropertyChanged(
+                    nameof(EsSaldos)
                 );
 
                 OnPropertyChanged(
@@ -314,6 +321,10 @@ public partial class MainViewModel : ViewModelBase
 
     public bool EsAbonoCredito =>
         VistaActual is AbonoCreditoViewModel;
+
+
+    public bool EsSaldos =>
+        VistaActual is SaldosViewModel;
 
 
     public bool EsRetiroEfectivo =>
@@ -691,6 +702,22 @@ public partial class MainViewModel : ViewModelBase
                     "Recibe abonos de clientes con adeudo y emite su comprobante (F7)";
 
                 await AbonoCreditoModulo.IniciarAsync();
+
+                break;
+
+
+            case "Saldos":
+
+                VistaActual =
+                    SaldosModulo;
+
+                TituloPagina =
+                    "Saldos de clientes";
+
+                SubtituloPagina =
+                    "El cliente deposita dinero y lo usa después en sus compras con la forma de pago «Saldo» (Ctrl+F7)";
+
+                await SaldosModulo.IniciarAsync();
 
                 break;
 

@@ -1,0 +1,401 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:NovaCoreESDM.ViewModels.Saldos"
+        xmlns:models="using:NovaCoreESDM.Models.Saldos"
+        x:Class="NovaCoreESDM.Views.Saldos.SaldosView"
+        x:DataType="vm:SaldosViewModel"
+        x:Name="Root"
+        Background="#F4F6F8">
+
+    <UserControl.Resources>
+        <DataTemplate x:Key="TarjetaCliente" x:DataType="models:ClienteSaldo">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="10,0,12,0" MinHeight="58">
+                <Border Width="40" Height="40" CornerRadius="20" Background="#E0F2FE" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Iniciales}" FontWeight="Bold" Foreground="#0369A1" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                    <TextBlock Text="{Binding TextoNombre}" FontSize="15" FontWeight="Bold" Foreground="#0F172A" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding TextoDetalle}" FontSize="12" Foreground="#64748B" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
+                    <Border Padding="10,4" CornerRadius="8" HorizontalAlignment="Right"
+                            Background="#DCFCE7" IsVisible="{Binding TieneSaldo}">
+                        <TextBlock Text="{Binding TextoSaldo}" FontSize="14" FontWeight="Bold" Foreground="#15803D"/>
+                    </Border>
+                    <TextBlock Text="{Binding TextoPendiente}" FontSize="11" Foreground="#B45309" HorizontalAlignment="Right"
+                               IsVisible="{Binding TienePendiente}"/>
+                </StackPanel>
+                <TextBlock Grid.Column="2" Text="Sin saldo" FontSize="12" Foreground="#94A3B8" VerticalAlignment="Center"
+                           IsVisible="{Binding SinSaldo}"/>
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <UserControl.Styles>
+        <Style Selector="Border.tarjeta">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E6EAEE"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="Padding" Value="16"/>
+        </Style>
+        <Style Selector="Border.dato">
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Padding" Value="12,8"/>
+        </Style>
+        <Style Selector="TextBlock.etiqueta">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="LetterSpacing" Value="0.6"/>
+            <Setter Property="Foreground" Value="#64748B"/>
+        </Style>
+        <Style Selector="TextBox.campo">
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Background" Value="White"/>
+        </Style>
+        <Style Selector="Border.tecla">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Padding" Value="6,1"/>
+        </Style>
+        <Style Selector="Border.tecla TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#334155"/>
+        </Style>
+        <Style Selector="Button.chico">
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="CornerRadius" Value="999"/>
+            <Setter Property="Background" Value="#EEF2F6"/>
+            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+        </Style>
+        <Style Selector="Button.confirmar">
+            <Setter Property="Height" Value="54"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Background" Value="#0369A1"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.confirmar:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#075985"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.confirmar:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#BAE6FD"/>
+            <Setter Property="Foreground" Value="#F0F9FF"/>
+        </Style>
+        <Style Selector="Button.devolver">
+            <Setter Property="Padding" Value="14,8"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#FCA5A5"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="#B91C1C"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="ListBox.lista ListBoxItem">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E6EAEE"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <Style Selector="ListBox.lista ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#E0F2FE"/>
+            <Setter Property="BorderBrush" Value="#0369A1"/>
+        </Style>
+        <Style Selector="ListBox.formas ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="ListBox.formas ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="ListBox.formas ListBoxItem">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0,0,6,6"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        </Style>
+        <Style Selector="Border.forma">
+            <Setter Property="Height" Value="70"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Border.forma PathIcon">
+            <Setter Property="Foreground" Value="#475569"/>
+        </Style>
+        <Style Selector="Border.forma TextBlock">
+            <Setter Property="Foreground" Value="#475569"/>
+        </Style>
+        <Style Selector="ListBox.formas ListBoxItem:pointerover Border.forma">
+            <Setter Property="BorderBrush" Value="#7DD3FC"/>
+        </Style>
+        <Style Selector="ListBox.formas ListBoxItem:selected Border.forma">
+            <Setter Property="Background" Value="#0369A1"/>
+            <Setter Property="BorderBrush" Value="#0369A1"/>
+        </Style>
+        <Style Selector="ListBox.formas ListBoxItem:selected Border.forma PathIcon">
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="ListBox.formas ListBoxItem:selected Border.forma TextBlock">
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Grid Margin="22,14" RowDefinitions="Auto,*,Auto" RowSpacing="12">
+
+        <!-- ================= BUSCADOR (siempre arriba) ================= -->
+        <Border Classes="tarjeta" Padding="14,10" IsVisible="{Binding SinCliente}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <PathIcon Width="20" Height="20" Foreground="#0369A1"
+                          Data="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+                <TextBox x:Name="BusquedaTextBox" Grid.Column="1" Classes="campo" Height="46" FontSize="17"
+                         Text="{Binding TextoBusqueda}"
+                         Watermark="¿Quién deposita o consulta su saldo? Escribe nombre, RFC, teléfono o código"/>
+            </Grid>
+        </Border>
+
+        <!-- ================= CLIENTE ELEGIDO ================= -->
+        <Border Classes="tarjeta" Padding="16,12" IsVisible="{Binding HayCliente}">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="14">
+                <Border Width="44" Height="44" CornerRadius="12" Background="#0369A1" VerticalAlignment="Center">
+                    <PathIcon Width="22" Height="22" Foreground="White"
+                              Data="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                    <TextBlock Text="{Binding NombreCliente}" FontSize="18" FontWeight="Bold" Foreground="#0F172A" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding DetalleCliente}" FontSize="12" Foreground="#64748B"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,8,0">
+                    <TextBlock Classes="etiqueta" Text="SALDO DISPONIBLE" HorizontalAlignment="Right"/>
+                    <TextBlock Text="{Binding TextoSaldo}" FontSize="30" FontWeight="Bold" Foreground="#15803D" HorizontalAlignment="Right"/>
+                </StackPanel>
+                <StackPanel Grid.Column="3" VerticalAlignment="Center" Spacing="6">
+                    <Button Classes="devolver" Content="Devolver en efectivo"
+                            Command="{Binding DevolverCommand}" IsEnabled="{Binding PuedeDevolver}"
+                            ToolTip.Tip="Regresarle su saldo en efectivo. Lo autoriza un supervisor."/>
+                    <Button Classes="chico" Content="Cambiar cliente (F2)" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                            Command="{Binding CambiarClienteCommand}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ================= CUERPO ================= -->
+        <Grid Grid.Row="1" ColumnDefinitions="*,420" ColumnSpacing="14">
+
+            <!-- ======== IZQUIERDA: resultados / historial ======== -->
+            <Border Classes="tarjeta">
+                <Panel>
+                    <!-- Sin cliente: resultados de la búsqueda -->
+                    <Grid RowDefinitions="Auto,*" RowSpacing="8" IsVisible="{Binding SinCliente}">
+                        <TextBlock Text="{Binding TextoEstadoBusqueda}" FontSize="12" Foreground="#64748B"/>
+                        <Panel Grid.Row="1">
+                            <ListBox x:Name="ResultadosListBox" Classes="lista" Background="Transparent"
+                                     ItemsSource="{Binding Resultados}" SelectedItem="{Binding ResultadoSeleccionado}"
+                                     ItemTemplate="{StaticResource TarjetaCliente}"/>
+
+                            <!-- Sin escribir: clientes que tienen saldo -->
+                            <Grid RowDefinitions="Auto,*" RowSpacing="8" IsVisible="{Binding MostrarConSaldo}">
+                                <TextBlock Classes="etiqueta" Text="CLIENTES CON SALDO"/>
+                                <ListBox x:Name="ConSaldoListBox" Grid.Row="1" Classes="lista" Background="Transparent"
+                                         ItemsSource="{Binding ConSaldo}" ItemTemplate="{StaticResource TarjetaCliente}"/>
+                            </Grid>
+
+                            <!-- Bienvenida -->
+                            <StackPanel IsVisible="{Binding MostrarBienvenida}" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                        Spacing="14" MaxWidth="520">
+                                <Border Width="76" Height="76" CornerRadius="38" Background="#E0F2FE" HorizontalAlignment="Center">
+                                    <PathIcon Width="36" Height="36" Foreground="#0369A1"
+                                              Data="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>
+                                </Border>
+                                <TextBlock Text="Saldos de clientes" FontSize="22" FontWeight="Bold" Foreground="#0F172A" HorizontalAlignment="Center"/>
+                                <TextBlock TextWrapping="Wrap" TextAlignment="Center" FontSize="14" Foreground="#475569"
+                                           Text="El cliente deja dinero en caja y lo usa después en sus compras con la forma de pago «Saldo». No tiene nada que ver con su crédito."/>
+                                <StackPanel Spacing="6" HorizontalAlignment="Center">
+                                    <TextBlock FontSize="13" Foreground="#334155" Text="1.  Busca al cliente arriba (se completa solo)."/>
+                                    <TextBlock FontSize="13" Foreground="#334155" Text="2.  Escribe cuánto deposita y con qué paga."/>
+                                    <TextBlock FontSize="13" Foreground="#334155" Text="3.  F10 para registrar e imprimir su comprobante."/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Panel>
+                    </Grid>
+
+                    <!-- Con cliente: avisos e historial -->
+                    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="10" IsVisible="{Binding HayCliente}">
+                        <Border Classes="dato" Background="#FFF7E6" IsVisible="{Binding HayPendiente}">
+                            <TextBlock Text="{Binding TextoPendiente}" FontSize="12" Foreground="#9A3412" TextWrapping="Wrap"/>
+                        </Border>
+                        <TextBlock Grid.Row="1" Classes="etiqueta" Text="MOVIMIENTOS DE SU SALDO"/>
+                        <Panel Grid.Row="2">
+                            <ListBox Classes="lista" Background="Transparent" ItemsSource="{Binding Movimientos}" IsVisible="{Binding HayMovimientos}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="models:MovimientoSaldo">
+                                        <Grid ColumnDefinitions="96,*,Auto" ColumnSpacing="10" Margin="12,8">
+                                            <TextBlock Text="{Binding TextoFecha}" FontSize="12" Foreground="#64748B" VerticalAlignment="Center"/>
+                                            <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding TextoTipo}" FontSize="14" FontWeight="SemiBold" Foreground="#0F172A"/>
+                                                <TextBlock Text="{Binding TextoDetalle}" FontSize="11" Foreground="#64748B" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding TextoMonto}" FontSize="15" FontWeight="Bold" Foreground="{Binding ColorMonto}" HorizontalAlignment="Right"/>
+                                                <TextBlock Text="{Binding TextoSaldoDespues}" FontSize="11" Foreground="#94A3B8" HorizontalAlignment="Right"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <TextBlock IsVisible="{Binding SinMovimientos}" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                       TextAlignment="Center" TextWrapping="Wrap" FontSize="14" Foreground="#94A3B8"
+                                       Text="Este cliente todavía no tiene movimientos de saldo.&#x0a;Su primer depósito aparecerá aquí."/>
+                        </Panel>
+                    </Grid>
+                </Panel>
+            </Border>
+
+            <!-- ======== DERECHA: depósito y depósitos del turno ======== -->
+            <Border Grid.Column="1" Classes="tarjeta">
+                <Panel>
+                    <!-- Depositar -->
+                    <Grid RowDefinitions="*,Auto" RowSpacing="10" IsVisible="{Binding HayCliente}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Spacing="10" Margin="0,0,10,0">
+                                <TextBlock Classes="etiqueta" Text="¿CUÁNTO DEPOSITA?"/>
+                                <TextBox x:Name="MontoTextBox" Text="{Binding TextoMonto}"
+                                         Height="58" FontSize="28" FontWeight="Bold" CornerRadius="14"
+                                         HorizontalContentAlignment="Right" VerticalContentAlignment="Center"
+                                         Watermark="$0.00"/>
+                                <WrapPanel>
+                                    <Button Classes="chico" Margin="0,0,6,6" Content="$500" Command="{Binding MontoRapidoCommand}" CommandParameter="500"/>
+                                    <Button Classes="chico" Margin="0,0,6,6" Content="$1,000" Command="{Binding MontoRapidoCommand}" CommandParameter="1000"/>
+                                    <Button Classes="chico" Margin="0,0,6,6" Content="$2,000" Command="{Binding MontoRapidoCommand}" CommandParameter="2000"/>
+                                    <Button Classes="chico" Margin="0,0,6,6" Content="$5,000" Command="{Binding MontoRapidoCommand}" CommandParameter="5000"/>
+                                </WrapPanel>
+
+                                <Border Classes="dato" Background="#F0F9FF">
+                                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="4">
+                                        <TextBlock Text="Saldo actual" FontSize="13" Foreground="#334155"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding TextoSaldo}" FontSize="13" Foreground="#334155" HorizontalAlignment="Right"/>
+                                        <TextBlock Grid.Row="1" Text="Deposita" FontSize="13" Foreground="#0369A1"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding TextoMontoDeposito, StringFormat='+{0}'}" FontSize="13" FontWeight="Bold" Foreground="#0369A1" HorizontalAlignment="Right"/>
+                                        <TextBlock Grid.Row="2" Text="Saldo nuevo" FontSize="15" FontWeight="Bold" Foreground="#0F172A"/>
+                                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding TextoSaldoNuevo}" FontSize="15" FontWeight="Bold" Foreground="#15803D" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                </Border>
+
+                                <TextBlock Classes="etiqueta" Text="¿CON QUÉ PAGA?"/>
+                                <ListBox x:Name="FormaListBox" Classes="formas" ItemsSource="{Binding FormasPago}" SelectedItem="{Binding FormaPago}"
+                                         Background="Transparent">
+                                    <ListBox.Resources>
+                                        <SolidColorBrush x:Key="SystemControlHighlightListAccentLowBrush" Color="Transparent"/>
+                                        <SolidColorBrush x:Key="SystemControlHighlightListAccentMediumBrush" Color="Transparent"/>
+                                        <SolidColorBrush x:Key="SystemControlHighlightListAccentHighBrush" Color="Transparent"/>
+                                        <SolidColorBrush x:Key="SystemControlHighlightListLowBrush" Color="Transparent"/>
+                                        <SolidColorBrush x:Key="SystemControlHighlightListMediumBrush" Color="Transparent"/>
+                                    </ListBox.Resources>
+                                    <ListBox.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Columns="3"/>
+                                        </ItemsPanelTemplate>
+                                    </ListBox.ItemsPanel>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="models:FormaPagoSaldo">
+                                            <Border Classes="forma">
+                                                <StackPanel Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                    <PathIcon Width="20" Height="20" Data="{Binding Icono}" HorizontalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding Texto}" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <Border Classes="dato" Background="#FFF7E6" IsVisible="{Binding QuedaPendiente}">
+                                    <TextBlock Text="Transferencia y cheque: el saldo se podrá usar cuando se valide el depósito."
+                                               FontSize="12" Foreground="#9A3412" TextWrapping="Wrap"/>
+                                </Border>
+
+                                <StackPanel IsVisible="{Binding PideReferencia}" Spacing="4">
+                                    <TextBlock Classes="etiqueta" Text="REFERENCIA / AUTORIZACIÓN (OBLIGATORIO)"/>
+                                    <TextBox Classes="campo" Text="{Binding Referencia}" MaxLength="60"/>
+                                </StackPanel>
+
+                                <TextBlock Classes="etiqueta" Text="NOTA (OPCIONAL)"/>
+                                <TextBox Classes="campo" Text="{Binding Observaciones}" MaxLength="200" Watermark="Ej. lo deja su hijo, para el pedido del lunes"/>
+
+                            </StackPanel>
+                        </ScrollViewer>
+                        <Button Grid.Row="1" Classes="confirmar" Content="{Binding TextoBotonDepositar}"
+                                Command="{Binding DepositarCommand}" IsEnabled="{Binding PuedeDepositar}"/>
+                    </Grid>
+
+                    <!-- Sin cliente: depósitos del turno -->
+                    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8" IsVisible="{Binding SinCliente}">
+                        <TextBlock Classes="etiqueta" Text="DEPÓSITOS DE ESTE TURNO"/>
+                        <TextBlock Grid.Row="1" Text="{Binding TextoTotalTurno}" FontSize="13" FontWeight="SemiBold" Foreground="#334155"
+                                   IsVisible="{Binding HayDepositosTurno}"/>
+                        <Panel Grid.Row="2">
+                            <ListBox Classes="lista" Background="Transparent" ItemsSource="{Binding DepositosTurno}" IsVisible="{Binding HayDepositosTurno}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="models:DepositoSaldo">
+                                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" Margin="10,8">
+                                            <TextBlock Text="{Binding TextoHora}" FontSize="12" Foreground="#64748B" VerticalAlignment="Center"/>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding TextoRenglon}" FontSize="13" FontWeight="SemiBold" Foreground="#0F172A" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding TextoEstado}" FontSize="11" Foreground="#64748B"/>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="2" Text="{Binding TextoMonto}" FontSize="14" FontWeight="Bold" Foreground="#15803D" VerticalAlignment="Center"/>
+                                            <Button Grid.Column="3" Classes="chico" Content="Reimprimir"
+                                                    Command="{Binding #Root.((vm:SaldosViewModel)DataContext).ReimprimirDepositoCommand}"
+                                                    CommandParameter="{Binding}"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <TextBlock IsVisible="{Binding !HayDepositosTurno}" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                       TextAlignment="Center" TextWrapping="Wrap" FontSize="13" Foreground="#94A3B8"
+                                       Text="Todavía no hay depósitos en este turno."/>
+                        </Panel>
+                    </Grid>
+                </Panel>
+            </Border>
+        </Grid>
+
+        <!-- ================= PIE: mensajes y teclas ================= -->
+        <StackPanel Grid.Row="2" Spacing="8">
+            <Border Classes="dato" Background="#FEE2E2" IsVisible="{Binding MensajeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="{Binding MensajeError}" FontSize="13" FontWeight="SemiBold" Foreground="#B91C1C" TextWrapping="Wrap"/>
+            </Border>
+            <Border Classes="dato" Background="#DCFCE7" IsVisible="{Binding MensajeExito, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="{Binding MensajeExito}" FontSize="13" FontWeight="SemiBold" Foreground="#15803D" TextWrapping="Wrap"/>
+            </Border>
+            <WrapPanel>
+                <Border Classes="tecla" Margin="0,0,4,0"><TextBlock Text="↑ ↓ Enter"/></Border>
+                <TextBlock Text="elegir cliente" FontSize="12" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                <Border Classes="tecla" Margin="0,0,4,0"><TextBlock Text="F10"/></Border>
+                <TextBlock Text="depositar" FontSize="12" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                <Border Classes="tecla" Margin="0,0,4,0"><TextBlock Text="F2 / Esc"/></Border>
+                <TextBlock Text="cambiar cliente" FontSize="12" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                <Border Classes="tecla" Margin="0,0,4,0"><TextBlock Text="F6"/></Border>
+                <TextBlock Text="devolver en efectivo" FontSize="12" Foreground="#64748B" VerticalAlignment="Center"/>
+            </WrapPanel>
+        </StackPanel>
+    </Grid>
+</UserControl>

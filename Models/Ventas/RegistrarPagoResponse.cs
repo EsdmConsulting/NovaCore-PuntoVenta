@@ -55,4 +55,29 @@ public class RegistrarPagoData
 
     [JsonPropertyName("pago_completo")]
     public bool PagoCompleto { get; set; }
+
+    /// <summary>Pago con saldo: de quién es y cuánto le queda.</summary>
+    [JsonPropertyName("saldo_cliente")]
+    public SaldoClientePago? SaldoCliente { get; set; }
+}
+
+public class SaldoClientePago
+{
+    [JsonPropertyName("id_cliente")] public int IdCliente { get; set; }
+    [JsonPropertyName("nombre")] public string? Nombre { get; set; }
+    [JsonPropertyName("saldo_anterior")] public decimal SaldoAnterior { get; set; }
+    [JsonPropertyName("saldo_nuevo")] public decimal SaldoNuevo { get; set; }
+}
+
+/// <summary>POST api/pos/ventas/{id}/pagos/saldo.</summary>
+public class PagoSaldoRequest
+{
+    [JsonPropertyName("uuid_operacion")]
+    public string UuidOperacion { get; set; } = string.Empty;
+
+    [JsonPropertyName("id_cliente")]
+    public int IdCliente { get; set; }
+
+    [JsonPropertyName("importe")]
+    public decimal Importe { get; set; }
 }

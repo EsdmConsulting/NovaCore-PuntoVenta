@@ -581,6 +581,16 @@ protected override void OnKeyDown(Avalonia.Input.KeyEventArgs e)
         return;
     }
 
+    // Ctrl+F7: saldos de clientes (depósitos y devoluciones).
+    if (e.Key == Avalonia.Input.Key.F7 &&
+        e.KeyModifiers == Avalonia.Input.KeyModifiers.Control)
+    {
+        e.Handled = true;
+        if (DataContext is MainViewModel vmSaldos && vmSaldos.NavegarCommand.CanExecute("Saldos"))
+            vmSaldos.NavegarCommand.Execute("Saldos");
+        return;
+    }
+
     // F7: abono a crédito (modal, desde cualquier pantalla).
     if (e.Key == Avalonia.Input.Key.F7 &&
         e.KeyModifiers == Avalonia.Input.KeyModifiers.None)

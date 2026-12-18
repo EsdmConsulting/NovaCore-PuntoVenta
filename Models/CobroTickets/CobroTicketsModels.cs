@@ -132,6 +132,48 @@ public class EnviarVentaRequest
     [JsonPropertyName("correo")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Correo { get; set; }
+
+    // ---- Clientes de mostrador (tabla aparte por unidad operativa, no
+    // tm_clientes). Un servidor sin la tabla los ignora. ----
+
+    /// <summary>El que se eligió de la lista (null = escrito a mano).</summary>
+    [JsonPropertyName("id_cliente_mostrador")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? IdClienteMostrador { get; set; }
+
+    /// <summary>true en Mostrador con nombre: el servidor lo guarda o actualiza.</summary>
+    [JsonPropertyName("guardar_cliente_mostrador")]
+    public bool GuardarClienteMostrador { get; set; }
+}
+
+
+/// <summary>
+/// Cliente de mostrador: quien compra sin factura y deja sus datos. Se
+/// guarda por unidad operativa para rellenarlo solo la próxima vez. No es
+/// cliente de Grupo Luis Fer (no está en tm_clientes).
+/// </summary>
+public class ClienteMostrador
+{
+    [JsonPropertyName("id")] public int Id { get; set; }
+    [JsonPropertyName("nombre")] public string Nombre { get; set; } = string.Empty;
+    [JsonPropertyName("telefono")] public string? Telefono { get; set; }
+    [JsonPropertyName("correo")] public string? Correo { get; set; }
+    [JsonPropertyName("lugar_entrega")] public string? LugarEntrega { get; set; }
+    [JsonPropertyName("veces")] public int Veces { get; set; }
+    [JsonPropertyName("ultima_visita")] public string? UltimaVisita { get; set; }
+
+    public string TextoDetalle
+    {
+        get
+        {
+            var partes = new System.Collections.Generic.List<string>();
+            if (!string.IsNullOrWhiteSpace(Telefono)) partes.Add(Telefono!);
+            if (!string.IsNullOrWhiteSpace(LugarEntrega)) partes.Add(LugarEntrega!);
+            if (Veces > 1) partes.Add($"{Veces} visitas");
+            if (System.DateTime.TryParse(UltimaVisita, out var f)) partes.Add("última " + f.ToString("dd/MM/yy"));
+            return partes.Count == 0 ? "Cliente de mostrador" : string.Join(" · ", partes);
+        }
+    }
 }
 
 
@@ -149,6 +191,9 @@ public class DatosPedidoEnvio
     public string Telefono { get; set; } = string.Empty;
     public string Correo { get; set; } = string.Empty;
 
+    /// <summary>Cliente de mostrador elegido de la lista (0 = nuevo o ninguno).</summary>
+    public int IdClienteMostrador { get; set; }
+
     private static string? Nulo(string texto) =>
         string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
 
@@ -161,6 +206,11 @@ public class DatosPedidoEnvio
         request.Observaciones = Nulo(Observaciones);
         request.Telefono = Nulo(Telefono);
         request.Correo = Nulo(Correo);
+
+        // Sin factura y con nombre: se guarda como cliente de mostrador.
+        request.GuardarClienteMostrador = !RequiereFactura && Nulo(Alias) is not null;
+        request.IdClienteMostrador =
+            request.GuardarClienteMostrador && IdClienteMostrador > 0 ? IdClienteMostrador : null;
     }
 }
 

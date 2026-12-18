@@ -846,6 +846,13 @@ public partial class CortesViewModel
 
 
             // ====================================================
+            // SALDOS DE CLIENTES (monedero)
+            // ====================================================
+
+            CargarSaldosClientes(resumen.SaldosClientes);
+
+
+            // ====================================================
             // CAJA / EFECTIVO FÍSICO
             // ====================================================
 
@@ -865,9 +872,13 @@ public partial class CortesViewModel
             OnPropertyChanged(nameof(HayRetirosDetalle));
 
 
+            // caja.egresos ya incluye el saldo devuelto a clientes:
+            // se muestra en su propio renglón, aquí se resta.
             Egresos =
-                resumen.Caja?.Egresos ??
-                0m;
+                Math.Max(
+                    0m,
+                    (resumen.Caja?.Egresos ?? 0m) -
+                    (resumen.SaldosClientes?.Devoluciones?.Total ?? 0m));
 
 
             Devoluciones =
@@ -898,11 +909,14 @@ public partial class CortesViewModel
                 0m;
 
 
+            // También incluye los depósitos de saldo en efectivo
+            // (renglón propio).
             OtrosIngresos =
                 Math.Max(
                     0m,
                     ingresosCaja -
-                    AbonosCreditoEfectivo);
+                    AbonosCreditoEfectivo -
+                    (resumen.SaldosClientes?.Depositos?.Efectivo ?? 0m));
             
             // ====================================================
             // HISTORIAL DE CORTES
@@ -1213,6 +1227,8 @@ public partial class CortesViewModel
         AbonosCreditoTransferencia =
             0m;
 
+        CargarSaldosClientes(null);
+
 
         OtrosIngresos =
             0m;
@@ -1485,14 +1501,48 @@ public partial class CortesViewModel
 
         return "CUADRADO";
     }
+
+
+    // ============================================================
+    // SALDOS DE CLIENTES (monedero)
+    // ============================================================
+
+    public System.Collections.ObjectModel.ObservableCollection<NovaCoreESDM.Models.Turno.DevolucionSaldoTurno> DevolucionesSaldoDetalle { get; } = new();
+
+    private decimal _depositosSaldoEfectivo;
+    private decimal _depositosSaldoOtros;
+    private decimal _devolucionesSaldo;
+    private decimal _ventasConSaldo;
+
+    public string DepositosSaldoEfectivoTexto => _depositosSaldoEfectivo.ToString("C2");
+    public string DepositosSaldoOtrosTexto => _depositosSaldoOtros.ToString("C2");
+    public string DevolucionesSaldoTexto => _devolucionesSaldo.ToString("C2");
+    public string VentasConSaldoTexto => _ventasConSaldo.ToString("C2");
+
+    public bool HayDepositosSaldoEfectivo => _depositosSaldoEfectivo > 0;
+    public bool HayDevolucionesSaldo => _devolucionesSaldo > 0;
+    public bool HaySaldosClientes => _depositosSaldoEfectivo > 0 || _depositosSaldoOtros > 0 || _devolucionesSaldo > 0 || _ventasConSaldo > 0;
+
+    private void CargarSaldosClientes(NovaCoreESDM.Models.Turno.ResumenTurnoSaldos? saldos)
+    {
+        _depositosSaldoEfectivo = saldos?.Depositos?.Efectivo ?? 0m;
+        _depositosSaldoOtros = (saldos?.Depositos?.Tarjetas ?? 0m) + (saldos?.Depositos?.Transferencias ?? 0m);
+        _devolucionesSaldo = saldos?.Devoluciones?.Total ?? 0m;
+        _ventasConSaldo = saldos?.VentasConSaldo?.Total ?? 0m;
+
+        DevolucionesSaldoDetalle.Clear();
+        foreach (var d in saldos?.Devoluciones?.Detalle ?? new())
+            DevolucionesSaldoDetalle.Add(d);
+
+        foreach (var nombre in new[]
+                 {
+                     nameof(DepositosSaldoEfectivoTexto), nameof(DepositosSaldoOtrosTexto), nameof(DevolucionesSaldoTexto),
+                     nameof(VentasConSaldoTexto), nameof(HayDepositosSaldoEfectivo), nameof(HayDevolucionesSaldo), nameof(HaySaldosClientes)
+                 })
+            OnPropertyChanged(nombre);
+    }
 }
 
-
-
-
-// ================================================================
-// ITEM DEL HISTORIAL
-// ================================================================
 
 public class CorteHistorialItemViewModel
 {

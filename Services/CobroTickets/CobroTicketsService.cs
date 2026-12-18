@@ -46,6 +46,14 @@ public class CobroTicketsService
     }
 
 
+    /// <summary>Clientes de mostrador de la unidad operativa de la caja (no tm_clientes).</summary>
+    public Task<RespuestaCobroTickets<List<ClienteMostrador>>> BuscarClientesMostradorAsync(string texto) =>
+        GetAsync<List<ClienteMostrador>>(
+            $"api/pos/clientes-mostrador?q={Uri.EscapeDataString(texto)}&id_caja={PosSession.IdCaja}",
+            "clientes de mostrador",
+            silencioso: true);
+
+
     /// <summary>Tickets enviados a esta caja, sin cobrar.</summary>
     public Task<RespuestaCobroTickets<List<TicketEnviado>>> ObtenerEnviadasAsync() =>
         GetAsync<List<TicketEnviado>>($"api/pos/ventas/enviadas?id_caja={PosSession.IdCaja}", "tickets enviados");

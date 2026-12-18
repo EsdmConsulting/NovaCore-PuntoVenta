@@ -90,6 +90,10 @@ public class FinalizarVentaData
     [JsonPropertyName("transferencias")]
     public decimal Transferencias { get; set; }
 
+    /// <summary>Pagado con el saldo (monedero) de un cliente.</summary>
+    [JsonPropertyName("saldo_cliente")]
+    public decimal SaldoCliente { get; set; }
+
     [JsonPropertyName("requiere_factura")]
     public bool RequiereFactura { get; set; }
 
