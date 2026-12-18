@@ -30,6 +30,11 @@ public partial class PagoTarjetaExternaWindow : Window
 
     private readonly IReadOnlyList<TerminalBancariaCaja> _terminales;
 
+    // Terminaciones de las tarjetas ya cobradas en esta venta (2 tarjetas):
+    // si se escribe la misma, se avisa antes de registrar.
+    private readonly IReadOnlyCollection<string> _terminacionesCobradas;
+    private string? _terminacionRepetidaConfirmada;
+
 
     // Constructor sin parámetros para el diseñador.
     public PagoTarjetaExternaWindow() : this(0m, sinConexion: false) { }
@@ -38,9 +43,12 @@ public partial class PagoTarjetaExternaWindow : Window
     public PagoTarjetaExternaWindow(
         decimal saldo,
         bool sinConexion,
-        IReadOnlyList<TerminalBancariaCaja>? terminales = null)
+        IReadOnlyList<TerminalBancariaCaja>? terminales = null,
+        IReadOnlyCollection<string>? terminacionesCobradas = null)
     {
         InitializeComponent();
+
+        _terminacionesCobradas = terminacionesCobradas ?? Array.Empty<string>();
 
         _terminales = terminales ?? Array.Empty<TerminalBancariaCaja>();
         PrepararTerminales();
@@ -146,6 +154,19 @@ public partial class PagoTarjetaExternaWindow : Window
         if (digitos.Length > 0 && (digitos.Length != 4 || !digitos.All(char.IsDigit)))
         {
             Error("Los últimos dígitos deben ser 4 números (o déjalo vacío).", DigitosTextBox);
+            return;
+        }
+
+        // Segunda tarjeta con la MISMA terminación que la primera: casi
+        // siempre es la misma tarjeta pasada dos veces. Se avisa una vez;
+        // si de verdad es así, se confirma presionando otra vez.
+        if (digitos.Length == 4 &&
+            _terminacionesCobradas.Contains(digitos) &&
+            _terminacionRepetidaConfirmada != digitos)
+        {
+            _terminacionRepetidaConfirmada = digitos;
+            Error($"La tarjeta ****{digitos} ya se cobró en esta venta. Revisa que sea OTRA tarjeta. " +
+                  "Si de verdad es la misma, presiona Confirmar otra vez.", DigitosTextBox);
             return;
         }
 

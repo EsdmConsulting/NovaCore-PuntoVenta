@@ -33,6 +33,24 @@ public partial class VentasViewModel
     public Func<string, Task<bool>>? ConfirmarAutorizacionDuplicadaAsync { get; set; }
 
 
+    /// <summary>Tarjetas ya cobradas en ESTA venta (para el aviso de la segunda tarjeta).</summary>
+    public IReadOnlyList<TicketPagoTarjeta> TarjetasCobradasVenta =>
+        _ventaPagosTarjetaTicket == ClaveVentaPagosTarjeta
+            ? _pagosTarjetaTicket.ToList()
+            : Array.Empty<TicketPagoTarjeta>();
+
+    /// <summary>true = esta venta ya tiene un pago con tarjeta (de cualquier terminal).</summary>
+    public bool TienePagoConTarjeta =>
+        TarjetasCobradasVenta.Count > 0 ||
+        PagosRegistrados.Any(p => p.Metodo.Contains("tarjeta", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Se eligió «2 tarjetas» y ya se cobró la primera: la ventana de cobro
+    /// avisa que falta la segunda y deja Tarjeta enfocada.
+    /// </summary>
+    public bool SegundaTarjetaPendiente { get; set; }
+
+
     /// <summary>Terminales de esta caja (vacía si no hay catálogo: se cobra como antes).</summary>
     public Task<List<TerminalBancariaCaja>> ObtenerTerminalesBancariasAsync() =>
         TerminalesBancariasService.ObtenerAsync(PosSession.IdCaja);

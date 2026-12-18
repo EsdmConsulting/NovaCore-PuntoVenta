@@ -171,6 +171,10 @@
                                 <Button Classes="chipMonto" Content="$100" Tag="100" Click="MontoFijo_Click"/>
                                 <Button Classes="chipMonto" Content="$200" Tag="200" Click="MontoFijo_Click"/>
                                 <Button Classes="chipMonto" Content="$500" Tag="500" Click="MontoFijo_Click"/>
+                                <Button Classes="chipMonto" x:Name="BotonDosTarjetas" Content="2 tarjetas (6)"
+                                        Foreground="#1D4ED8" FontWeight="Bold"
+                                        ToolTip.Tip="El cliente paga con 2 tarjetas: primero se cobra una parte y luego el resto"
+                                        Click="DosTarjetas_Click"/>
                             </WrapPanel>
                         </Grid>
 

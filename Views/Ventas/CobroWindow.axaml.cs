@@ -23,6 +23,9 @@ public partial class CobroWindow : Window
     /// </summary>
     public decimal MontoACobrar { get; private set; }
 
+    /// <summary>true = se eligió «2 tarjetas» (MontoACobrar es la primera).</summary>
+    public bool DosTarjetas { get; private set; }
+
 
     // =========================================================
     // VIEWMODEL DE LA VENTA
@@ -117,11 +120,21 @@ public partial class CobroWindow : Window
             Dispatcher.UIThread.Post(() => CajaMonto.SelectAll(), DispatcherPriority.Input);
 
         // Arranca con Efectivo enfocado para cobrar solo con teclado.
+        // Si falta la segunda de 2 tarjetas, con Tarjeta enfocada.
+        var segundaTarjeta = _viewModel.SegundaTarjetaPendiente;
+
         Opened +=
             (_, _) =>
+            {
+                if (segundaTarjeta)
+                    MostrarMensaje(
+                        $"Falta cobrar ${totalVenta:N2} con la SEGUNDA tarjeta: presiona 2 (Tarjeta).",
+                        esInformativo: true);
+
                 Dispatcher.UIThread.Post(
-                    () => BotonEfectivo.Focus(NavigationMethod.Directional),
+                    () => (segundaTarjeta ? BotonTarjeta : BotonEfectivo).Focus(NavigationMethod.Directional),
                     DispatcherPriority.Input);
+            };
     }
 
 
@@ -150,6 +163,14 @@ public partial class CobroWindow : Window
             }
 
             base.OnKeyDown(e);
+            return;
+        }
+
+        if (e.Key is Key.D6 or Key.NumPad6)
+        {
+            e.Handled = true;
+            if (BotonDosTarjetas.IsEnabled)
+                BotonDosTarjetas.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             return;
         }
 
@@ -544,6 +565,40 @@ public partial class CobroWindow : Window
         // 5. Finalice la venta únicamente después
         //    de que el backend confirme el pago.
         // =====================================================
+
+        Close(true);
+    }
+
+
+    // =========================================================
+    // 2 TARJETAS
+    // =========================================================
+    //
+    // Pregunta cuánto se cobra en la primera tarjeta y sigue el flujo
+    // normal de Tarjeta con ese monto. Al terminar, la ventana de cobro
+    // vuelve con el resto y avisa que falta la segunda tarjeta.
+    // =========================================================
+
+    private async void DosTarjetas_Click(
+        object? sender,
+        RoutedEventArgs e)
+    {
+        if (TotalVenta < 0.02m)
+        {
+            MostrarMensaje("El monto es muy chico para dividirlo en 2 tarjetas.");
+            return;
+        }
+
+        var primera = await DosTarjetasDialogos.PedirMontoPrimeraAsync(this, TotalVenta);
+
+        if (primera is null)
+            return;
+
+        PonerMonto(primera.Value);
+        MontoACobrar = primera.Value;
+
+        DosTarjetas = true;
+        MetodoSeleccionado = "TARJETA";
 
         Close(true);
     }

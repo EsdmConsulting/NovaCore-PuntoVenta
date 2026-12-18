@@ -1,5 +1,6 @@
 using Avalonia;
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
@@ -132,6 +133,10 @@ public sealed class FlujoCobro
             string? metodoAnterior = null;
             var pagadoAntes = _viewModel.MontoPagadoActual;
 
+            // 2 tarjetas: la vuelta anterior fue la primera tarjeta.
+            var primeraDeDosTarjetas = false;
+            _viewModel.SegundaTarjetaPendiente = false;
+
             while (true)
             {
                 if (metodoAnterior is not null &&
@@ -140,8 +145,13 @@ public sealed class FlujoCobro
                     _viewModel.AgregarPagoRegistrado(
                         VentasViewModel.NombreMetodoPago(metodoAnterior),
                         _viewModel.MontoPagadoActual - pagadoAntes);
+
+                    // Ya se cobró la primera: la ventana avisa que falta la segunda.
+                    if (primeraDeDosTarjetas)
+                        _viewModel.SegundaTarjetaPendiente = true;
                 }
 
+                primeraDeDosTarjetas = false;
                 metodoAnterior = null;
                 pagadoAntes = _viewModel.MontoPagadoActual;
 
@@ -167,6 +177,9 @@ public sealed class FlujoCobro
                         .ShowDialog<bool>(
                             owner
                         );
+
+                // El aviso de la segunda tarjeta es solo para esa vuelta.
+                _viewModel.SegundaTarjetaPendiente = false;
 
 
                 // =====================================================
@@ -203,6 +216,17 @@ public sealed class FlujoCobro
 
                 if (ventana.MetodoSeleccionado == "TARJETA")
                 {
+                    // Ya hay un pago con tarjeta en esta venta: se confirma
+                    // que es OTRA tarjeta antes de cobrar (no pasar la misma).
+                    if (_viewModel.TienePagoConTarjeta &&
+                        !await DosTarjetasDialogos.ConfirmarSegundaAsync(
+                            owner,
+                            saldoACobrar,
+                            _viewModel.TarjetasCobradasVenta))
+                        continue;
+
+                    primeraDeDosTarjetas = ventana.DosTarjetas;
+
                     var sinConexion =
                         _viewModel.EsVentaSinConexion ||
                         !ConexionService.EstaEnLinea;
@@ -257,7 +281,11 @@ public sealed class FlujoCobro
                             saldoACobrar,
                             _viewModel.EsVentaSinConexion ||
                             !ConexionService.EstaEnLinea,
-                            terminalesCaja);
+                            terminalesCaja,
+                            _viewModel.TarjetasCobradasVenta
+                                .Select(t => t.UltimosDigitos)
+                                .Where(d => d.Length == 4)
+                                .ToList());
 
                     var tarjetaCapturada =
                         await pagoTarjeta.ShowDialog<bool>(owner);

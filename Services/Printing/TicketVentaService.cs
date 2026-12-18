@@ -1512,18 +1512,16 @@ public class TicketVentaService
             bytes,
             AlinearDosColumnas("SUBTOTAL:", $"${ticket.Subtotal:N2}", ancho));
 
-        if (formato.MostrarImpuestos)
+        // Una sola línea con todos los impuestos (IVA + IEPS) que YA vienen
+        // dentro del total: no se suman. Las ventas viejas traen 0 (antes el
+        // servidor no los guardaba) y entonces no se imprime nada.
+        var impuestosIncluidos = ticket.Iva + ticket.Ieps;
+
+        if (formato.MostrarImpuestos && impuestosIncluidos > 0)
         {
             AgregarTexto(
                 bytes,
-                AlinearDosColumnas("IVA:", $"${ticket.Iva:N2}", ancho));
-
-            if (ticket.Ieps > 0)
-            {
-                AgregarTexto(
-                    bytes,
-                    AlinearDosColumnas("IEPS:", $"${ticket.Ieps:N2}", ancho));
-            }
+                AlinearDosColumnas("IMPUESTOS INCLUIDOS:", $"${impuestosIncluidos:N2}", ancho));
         }
 
         Negrita(bytes, true);

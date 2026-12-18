@@ -75,6 +75,14 @@ public class FinalizarVentaData
     [JsonPropertyName("total")]
     public decimal Total { get; set; }
 
+    /// <summary>IVA incluido en el total (0 mientras el servidor no lo llene).</summary>
+    [JsonPropertyName("total_iva")]
+    public decimal TotalIva { get; set; }
+
+    /// <summary>IEPS incluido en el total (0 mientras el servidor no lo llene).</summary>
+    [JsonPropertyName("total_ieps")]
+    public decimal TotalIeps { get; set; }
+
     [JsonPropertyName("monto_pagado")]
     public decimal MontoPagado { get; set; }
 

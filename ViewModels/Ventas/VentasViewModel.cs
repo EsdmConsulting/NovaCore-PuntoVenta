@@ -4056,6 +4056,13 @@ public async Task<bool> FinalizarVentaAsync()
                 Total =
                     resultado.Data.Total,
 
+                // IVA / IEPS incluidos (el ticket solo los imprime si vienen > 0).
+                Iva =
+                    resultado.Data.TotalIva,
+
+                Ieps =
+                    resultado.Data.TotalIeps,
+
                 Efectivo =
                     resultado.Data.Efectivo,
 
