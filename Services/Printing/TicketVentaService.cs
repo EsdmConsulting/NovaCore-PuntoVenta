@@ -1758,19 +1758,7 @@ public class TicketVentaService
         }
 
 
-        // =====================================================
-        // UUID DE LA VENTA
-        // =====================================================
-
-        if (!string.IsNullOrWhiteSpace(ticket.Uuid))
-        {
-            Centrar(bytes);
-            // No se rotula «FOLIO» (se confundía con el folio del ticket) y,
-            // si no cabe en un renglón, se parte en un guion: la impresora lo
-            // cortaba a media palabra y el salto se leía como un guion más.
-            AgregarTexto(bytes, $"Codigo de venta:\n{PartirCodigo(ticket.Uuid, ancho)}\n");
-        }
-
+        // El «Código de venta» (UUID) ya no se imprime: el QR lleva lo necesario para facturar.
 
         AgregarTexto(
             bytes,
