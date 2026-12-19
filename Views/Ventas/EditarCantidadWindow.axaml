@@ -217,7 +217,7 @@
                             Spacing="14"
                             VerticalAlignment="Center">
                     <StackPanel Classes="atajo">
-                        <Border Classes="tecla"><TextBlock Text="↑ ↓"/></Border>
+                        <Border Classes="tecla"><TextBlock Text="← → ↑ ↓"/></Border>
                         <TextBlock Text="Cambiar"/>
                     </StackPanel>
                     <StackPanel Classes="atajo">

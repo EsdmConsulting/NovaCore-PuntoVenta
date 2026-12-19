@@ -141,14 +141,14 @@ public partial class EditarCantidadWindow : Window
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
-        if (e.Key is Key.Up or Key.Add or Key.OemPlus)
+        if (e.Key is Key.Up or Key.Right or Key.Add or Key.OemPlus)
         {
             Mas_Click(this, new RoutedEventArgs());
             e.Handled = true;
             return;
         }
 
-        if (e.Key is Key.Down or Key.Subtract or Key.OemMinus)
+        if (e.Key is Key.Down or Key.Left or Key.Subtract or Key.OemMinus)
         {
             Menos_Click(this, new RoutedEventArgs());
             e.Handled = true;

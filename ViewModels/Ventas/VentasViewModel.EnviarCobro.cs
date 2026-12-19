@@ -136,6 +136,10 @@ public partial class VentasViewModel
     {
         MensajeError = string.Empty;
 
+        // Caja rápida: aquí se vende y se cobra, no se envía a otra caja.
+        if (ModoCajaRapida && !PosSession.CajaSoloVende)
+            return;
+
         if (_enviandoACobro)
             return;
 
@@ -301,7 +305,14 @@ public partial class VentasViewModel
     public event Action? SolicitarMisNotas;
 
     [RelayCommand]
-    private void AbrirMisNotas() => SolicitarMisNotas?.Invoke();
+    private void AbrirMisNotas()
+    {
+        // Caja rápida: no se envían notas, así que no hay notas que regresar.
+        if (ModoCajaRapida)
+            return;
+
+        SolicitarMisNotas?.Invoke();
+    }
 
 
     /// <summary>

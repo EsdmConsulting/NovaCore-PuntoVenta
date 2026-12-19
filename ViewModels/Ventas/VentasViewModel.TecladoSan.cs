@@ -50,7 +50,7 @@ public partial class VentasViewModel
             oldValue.EsActivo = false;
 
         if (newValue is not null)
-            newValue.EsActivo = EsTecladoSan || VistaMostrador;
+            newValue.EsActivo = ResaltarRenglonActivo;
     }
 
 
@@ -63,7 +63,7 @@ public partial class VentasViewModel
             RefrescarTecladoSan();
 
             if (RenglonActivo is not null)
-                RenglonActivo.EsActivo = EsTecladoSan || VistaMostrador;
+                RenglonActivo.EsActivo = ResaltarRenglonActivo;
         };
     }
 
@@ -73,6 +73,9 @@ public partial class VentasViewModel
     {
         OnPropertyChanged(nameof(EsTecladoSan));
         OnPropertyChanged(nameof(EsTecladoNovaCore));
+        OnPropertyChanged(nameof(MostrarAtajosNovaCore));
+        OnPropertyChanged(nameof(MostrarAtajosSan));
+        OnPropertyChanged(nameof(ResaltarRenglonActivo));
         OnPropertyChanged(nameof(TextoF10San));
         OnPropertyChanged(nameof(MostrarShiftF10San));
         OnPropertyChanged(nameof(MostrarF8San));

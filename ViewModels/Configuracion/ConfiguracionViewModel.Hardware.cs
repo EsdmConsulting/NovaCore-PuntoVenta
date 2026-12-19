@@ -37,6 +37,7 @@ public partial class ConfiguracionViewModel
             ImprimirEnviosEnCaja = _formatoConfiguracion.Obtener().ImprimirEnviosEnCaja;
             TecladoEstiloSan = NovaCoreESDM.Services.Configuration.TecladoConfigurationService.EsSan;
             VistaMostrador = NovaCoreESDM.Services.Configuration.VistaVentaConfigurationService.EsMostrador;
+            CajaRapida = NovaCoreESDM.Services.Configuration.CajaRapidaConfigurationService.Habilitada;
         }
         finally
         {
@@ -61,6 +62,69 @@ public partial class ConfiguracionViewModel
             MensajePapel = value
                 ? "Esta caja imprimirá sola los tickets que le envíen."
                 : "Esta caja ya no imprimirá sola los tickets que le envíen.";
+        }
+        catch (Exception ex)
+        {
+            MensajePapel = $"No se pudo guardar la opción: {ex.Message}";
+        }
+    }
+
+    /// <summary>
+    /// «Caja rápida» en el menú de este equipo. Ahí se quitan productos sin
+    /// motivo ni contraseña, por eso activarla pide un administrador.
+    /// </summary>
+    [ObservableProperty]
+    private bool cajaRapida;
+
+    private bool _revirtiendoCajaRapida;
+
+    partial void OnCajaRapidaChanged(bool value)
+    {
+        if (_cargandoPapel || _revirtiendoCajaRapida)
+            return;
+
+        _ = CambiarCajaRapidaAsync(value);
+    }
+
+    private async System.Threading.Tasks.Task CambiarCajaRapidaAsync(bool activar)
+    {
+        try
+        {
+            if (activar)
+            {
+                var administrador =
+                    SolicitarAutorizacionAdministradorAsync is null
+                        ? null
+                        : await SolicitarAutorizacionAdministradorAsync(
+                            "Autorizar Caja rápida",
+                            "En la Caja rápida se quitan productos sin motivo ni contraseña. " +
+                            "Para activarla en este equipo se requiere la autorización de un administrador.");
+
+                if (string.IsNullOrWhiteSpace(administrador))
+                {
+                    _revirtiendoCajaRapida = true;
+                    CajaRapida = false;
+                    _revirtiendoCajaRapida = false;
+                    MensajePapel = "No se autorizó: la Caja rápida sigue apagada en este equipo.";
+                    return;
+                }
+
+                // La autorización era solo para este paso: se cierra.
+                try
+                {
+                    await _cancelaciones.CerrarAutorizacionAsync();
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error cerrando autorización: {ex.Message}");
+                }
+            }
+
+            NovaCoreESDM.Services.Configuration.CajaRapidaConfigurationService.Guardar(activar);
+
+            MensajePapel = activar
+                ? "Caja rápida activada: ya aparece en el menú de este equipo."
+                : "Caja rápida desactivada en este equipo.";
         }
         catch (Exception ex)
         {

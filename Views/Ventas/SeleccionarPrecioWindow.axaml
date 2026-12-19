@@ -68,7 +68,15 @@
 
             <StackPanel Margin="28,18,28,14" Spacing="8">
 
-                <TextBlock Text="Precios disponibles" Classes="etiqueta"/>
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="Precios disponibles" Classes="etiqueta"/>
+                    <TextBlock Grid.Column="1"
+                               Text="↑ ↓ elegir  ·  1, 2, 3… directo  ·  Enter usar"
+                               Foreground="#64748B"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Center"/>
+                </Grid>
 
                 <ItemsControl x:Name="ListaPrecios">
                     <ItemsControl.ItemTemplate>

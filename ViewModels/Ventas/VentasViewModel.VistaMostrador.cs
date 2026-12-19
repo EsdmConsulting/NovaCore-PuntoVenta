@@ -42,17 +42,20 @@ public partial class VentasViewModel
 
     /// <summary>La tabla grande del ticket en lugar del catálogo.</summary>
     public bool MostrarTicketMostrador =>
-        VistaMostrador &&
-        Carrito.Count > 0 &&
+        UsaTablaTicket &&
+        (Carrito.Count > 0 || ModoCajaRapida) &&
         string.IsNullOrWhiteSpace(TextoBusqueda) &&
         !CatalogoForzadoMostrador;
 
-    public bool MostrarCatalogo => !MostrarTicketMostrador;
+    public bool MostrarCatalogo => !MostrarTicketMostrador && !ModoCajaRapida;
+
+    /// <summary>Caja rápida con búsqueda: los resultados en lista (sin mouse).</summary>
+    public bool MostrarResultadosCajaRapida => !MostrarTicketMostrador && ModoCajaRapida;
 
     /// <summary>Columna derecha: las tarjetas de siempre o el renglón activo en grande.</summary>
-    public bool MostrarListaCarritoNormal => Carrito.Count > 0 && !VistaMostrador;
+    public bool MostrarListaCarritoNormal => Carrito.Count > 0 && !UsaTablaTicket;
 
-    public bool MostrarResumenMostrador => Carrito.Count > 0 && VistaMostrador;
+    public bool MostrarResumenMostrador => Carrito.Count > 0 && UsaTablaTicket;
 
     public int NumeroRenglonActivo =>
         RenglonActivo is null ? 0 : Carrito.IndexOf(RenglonActivo) + 1;
@@ -64,7 +67,9 @@ public partial class VentasViewModel
         Carrito.Count == 1 ? "1 renglón" : $"{Carrito.Count} renglones";
 
     public string TextoAyudaMostrador =>
-        EsTecladoSan
+        ModoCajaRapida
+            ? "↑↓ renglón · ←→ quitar/agregar · Supr/⌫ quitar · Enter cobrar · F9 cliente"
+            : EsTecladoSan
             ? "↑↓ renglón · F2 cantidad · F4 precio · Supr quitar · F1 catálogo"
             : "↑↓ renglón · doble clic: cantidad · F1 catálogo";
 
@@ -85,7 +90,7 @@ public partial class VentasViewModel
         VistaVentaConfigurationService.Cambio += () =>
         {
             if (RenglonActivo is not null)
-                RenglonActivo.EsActivo = EsTecladoSan || VistaMostrador;
+                RenglonActivo.EsActivo = ResaltarRenglonActivo;
 
             CatalogoForzadoMostrador = false;
             NotificarVistaMostrador();
@@ -101,6 +106,7 @@ public partial class VentasViewModel
             case nameof(CatalogoForzadoMostrador):
                 OnPropertyChanged(nameof(MostrarTicketMostrador));
                 OnPropertyChanged(nameof(MostrarCatalogo));
+                OnPropertyChanged(nameof(MostrarResultadosCajaRapida));
                 break;
 
             case nameof(RenglonActivo):
@@ -127,8 +133,12 @@ public partial class VentasViewModel
     private void NotificarVistaMostrador()
     {
         OnPropertyChanged(nameof(VistaMostrador));
+        OnPropertyChanged(nameof(UsaTablaTicket));
+        OnPropertyChanged(nameof(ResaltarRenglonActivo));
+        OnPropertyChanged(nameof(MostrarBotonVistaNormal));
         OnPropertyChanged(nameof(MostrarTicketMostrador));
         OnPropertyChanged(nameof(MostrarCatalogo));
+        OnPropertyChanged(nameof(MostrarResultadosCajaRapida));
         OnPropertyChanged(nameof(MostrarListaCarritoNormal));
         OnPropertyChanged(nameof(MostrarResumenMostrador));
         OnPropertyChanged(nameof(NumeroRenglonActivo));

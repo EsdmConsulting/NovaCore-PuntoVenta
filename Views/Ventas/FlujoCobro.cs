@@ -1081,13 +1081,9 @@ public sealed class FlujoCobro
         if (_viewModel is not null)
         {
             _viewModel.TextoBusqueda = string.Empty;
-            _viewModel.TextoBusquedaCliente = string.Empty;
 
-
-            if (_viewModel.QuitarClienteCommand != null && _viewModel.QuitarClienteCommand.CanExecute(null))
-            {
-                _viewModel.QuitarClienteCommand.Execute(null);
-            }
+            // La venta ya se cerró: el cliente se limpia solo en la caja.
+            _viewModel.ReiniciarClienteTrasVenta();
         }
 
         _limpiarBuscadores?.Invoke();

@@ -555,10 +555,6 @@
                                 <CheckBox Content="Imprimir automáticamente los tickets que envían otras cajas (F6)"
                                           IsChecked="{Binding ImprimirEnviosEnCaja, Mode=TwoWay}"
                                           Margin="0,6,0,0"/>
-                                <CheckBox Content="Teclado estilo SAN en este equipo (F1 catálogo, F2 cantidad, F4 precio, F6 enviar a cobro, F8 bandeja, F9 existencias, F10 cobrar, Shift+F10 menú de caja)"
-                                          IsChecked="{Binding TecladoEstiloSan, Mode=TwoWay}"/>
-                                <CheckBox Content="Vista mostrador en este equipo (el ticket en grande, para el monitor bajo el vidrio)"
-                                          IsChecked="{Binding VistaMostrador, Mode=TwoWay}"/>
                                 <TextBlock Text="{Binding MensajePapel}"
                                            IsVisible="{Binding MensajePapel, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                            Foreground="#15803D"
@@ -662,6 +658,38 @@
 
                         </WrapPanel>
 
+                    </StackPanel>
+
+                </StackPanel>
+
+            </Border>
+
+
+            <!-- ================================================= -->
+            <!-- PANTALLA DE VENTA (no depende de la impresora)    -->
+            <!-- ================================================= -->
+
+            <Border Classes="seccion">
+
+                <StackPanel Spacing="14">
+
+                    <StackPanel Spacing="2">
+                        <TextBlock Classes="tituloSeccion" Text="Pantalla de venta"/>
+                        <TextBlock Classes="subtituloSeccion"
+                                   Text="Teclado, vista y Caja rápida de este equipo."/>
+                    </StackPanel>
+
+                    <StackPanel Spacing="8">
+                        <CheckBox Content="Teclado estilo SAN en este equipo (F1 catálogo, F2 cantidad, F4 precio, F6 enviar a cobro, F8 bandeja, F9 existencias, F10 cobrar, Shift+F10 menú de caja)"
+                                  IsChecked="{Binding TecladoEstiloSan, Mode=TwoWay}"/>
+                        <CheckBox Content="Vista mostrador en este equipo (el ticket en grande, para el monitor bajo el vidrio)"
+                                  IsChecked="{Binding VistaMostrador, Mode=TwoWay}"/>
+                        <CheckBox Content="Caja rápida en este equipo (aparece en el menú; quita productos sin motivo ni contraseña — pide administrador)"
+                                  IsChecked="{Binding CajaRapida, Mode=TwoWay}"/>
+                        <TextBlock Text="{Binding MensajePapel}"
+                                   IsVisible="{Binding MensajePapel, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                   Foreground="#15803D"
+                                   FontSize="12"/>
                     </StackPanel>
 
                 </StackPanel>

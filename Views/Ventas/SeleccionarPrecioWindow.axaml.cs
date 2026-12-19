@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 
@@ -63,6 +64,9 @@ public partial class SeleccionarPrecioWindow : Window
         _preciosService = new PreciosPresentacionService();
 
         Opened += OnOpened;
+
+        // Sin mouse: ↑ ↓ (o ← →) recorren los precios y 1-9 eligen directo.
+        AddHandler(KeyDownEvent, TeclaPrecios_KeyDown, RoutingStrategies.Tunnel);
 
         BtnCancelar.Click += (_, _) => Close(null);
         BtnAplicar.Click += OnAplicarClick;
@@ -202,6 +206,12 @@ public partial class SeleccionarPrecioWindow : Window
         if (string.IsNullOrWhiteSpace(tipoPrecio))
             return;
 
+        SeleccionarOpcion(tipoPrecio);
+    }
+
+
+    private void SeleccionarOpcion(string tipoPrecio)
+    {
         ChkOtro.IsChecked = false;
         TxtPrecioOtro.IsEnabled = false;
         ChkNuevo.IsChecked = false;
@@ -217,6 +227,35 @@ public partial class SeleccionarPrecioWindow : Window
 
         OcultarError();
         ActualizarPredeterminado();
+    }
+
+
+    private void TeclaPrecios_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (!_cargada || _opciones.Count == 0 || e.KeyModifiers != KeyModifiers.None)
+            return;
+
+        // Escribiendo un precio («Otro» / precio nuevo): las teclas son del campo.
+        if (FocusManager?.GetFocusedElement() is TextBox { IsEnabled: true })
+            return;
+
+        var actual = _opciones.FindIndex(o => o.IsSelected);
+        int? destino = e.Key switch
+        {
+            Key.Down or Key.Right => actual < 0 ? 0 : Math.Min(actual + 1, _opciones.Count - 1),
+            Key.Up or Key.Left => actual < 0 ? 0 : Math.Max(actual - 1, 0),
+            >= Key.D1 and <= Key.D9 => e.Key - Key.D1,
+            >= Key.NumPad1 and <= Key.NumPad9 => e.Key - Key.NumPad1,
+            _ => null
+        };
+
+        if (destino is not { } indice)
+            return;
+
+        e.Handled = true;
+
+        if (indice < _opciones.Count)
+            SeleccionarOpcion(_opciones[indice].TipoPrecio);
     }
 
     private void ChkOtro_Click(object? sender, RoutedEventArgs e)

@@ -107,6 +107,10 @@ public partial class MainViewModel : ViewModelBase
                 );
 
                 OnPropertyChanged(
+                    nameof(EsCajaRapida)
+                );
+
+                OnPropertyChanged(
                     nameof(EsPagoCredito)
                 );
 
@@ -284,7 +288,19 @@ public partial class MainViewModel : ViewModelBase
 
 
     public bool EsNuevaVenta =>
-        VistaActual is VentasViewModel;
+        VistaActual is VentasViewModel &&
+        !VentasModulo.ModoCajaRapida;
+
+
+    /// <summary>Caja rápida: la misma venta con la pantalla rápida.</summary>
+    public bool EsCajaRapida =>
+        VistaActual is VentasViewModel &&
+        VentasModulo.ModoCajaRapida;
+
+
+    /// <summary>Solo las cajas activadas en Configuración ven «Caja rápida».</summary>
+    public bool CajaRapidaHabilitada =>
+        NovaCoreESDM.Services.Configuration.CajaRapidaConfigurationService.Habilitada;
 
 
     public bool EsPagoCredito =>
@@ -375,7 +391,7 @@ public partial class MainViewModel : ViewModelBase
         RetiroEfectivoModulo.VolverAVender = () =>
         {
             NovaCoreESDM.Services.Retiros.AlertaEfectivo.RevisarAhora();
-            NavegarCommand.Execute("NuevaVenta");
+            NavegarCommand.Execute(VentasModulo.ModoCajaRapida ? "CajaRapida" : "NuevaVenta");
         };
 
         InicioModulo =
@@ -426,6 +442,21 @@ public partial class MainViewModel : ViewModelBase
 
                 return (true, null);
             };
+
+
+        NovaCoreESDM.Services.Configuration.CajaRapidaConfigurationService.Cambio += () =>
+            Dispatcher.UIThread.Post(() =>
+            {
+                OnPropertyChanged(nameof(CajaRapidaHabilitada));
+
+                // Se desactivó estando en la Caja rápida: vuelve a la venta normal.
+                if (!CajaRapidaHabilitada && VentasModulo.ModoCajaRapida)
+                {
+                    VentasModulo.ModoCajaRapida = false;
+                    OnPropertyChanged(nameof(EsNuevaVenta));
+                    OnPropertyChanged(nameof(EsCajaRapida));
+                }
+            });
 
 
         PosSession.CambioModoCaja += () =>
@@ -584,7 +615,28 @@ public partial class MainViewModel : ViewModelBase
             // NUEVA VENTA
             // =================================================
 
+            case "CajaRapida" when CajaRapidaHabilitada:
+
+                VentasModulo.ModoCajaRapida =
+                    true;
+
+                VistaActual =
+                    VentasModulo;
+
+                TituloPagina =
+                    "Caja rápida";
+
+                SubtituloPagina =
+                    "Escanea, elige precio y cantidad, y cobra con Enter";
+
+                break;
+
+
             case "NuevaVenta":
+            case "CajaRapida":
+
+                VentasModulo.ModoCajaRapida =
+                    false;
 
                 VistaActual =
                     VentasModulo;
@@ -847,5 +899,10 @@ public partial class MainViewModel : ViewModelBase
 
                 break;
         }
+
+
+        // Nueva venta ↔ Caja rápida es la misma vista: se avisa al menú.
+        OnPropertyChanged(nameof(EsNuevaVenta));
+        OnPropertyChanged(nameof(EsCajaRapida));
     }
 }

@@ -68,7 +68,11 @@ public partial class VentasView : UserControl
 
     public VentasView()
     {
-        AvaloniaXamlLoader.Load(this);
+        // InitializeComponent carga el XAML y además llena los controles con
+        // nombre (BuscadorProductosTextBox, BuscadorClienteTextBox…). Con solo
+        // AvaloniaXamlLoader.Load quedaban en null y el cursor nunca llegaba
+        // al buscador al entrar.
+        InitializeComponent();
         
 
         _terminalConfigurationService =
@@ -1216,6 +1220,10 @@ public partial class VentasView : UserControl
         {
             _eligiendoPrecioAlAgregar = false;
             EnfocarBuscadorProductos();
+
+            // Caja rápida: después del precio, las piezas o kg.
+            if (_viewModel.TomarCantidadPendienteCajaRapida(detalle))
+                OnSolicitarEditarCantidad(detalle);
         }
     }
 
@@ -1225,6 +1233,25 @@ public partial class VentasView : UserControl
     // =========================================================
 
     private async void OnSolicitarEditarCantidad(
+        DetalleVenta detalle)
+    {
+        try
+        {
+            await EditarCantidadAsync(detalle);
+        }
+        catch (Exception ex)
+        {
+            if (_viewModel is not null)
+                _viewModel.MensajeError = $"No fue posible cambiar la cantidad: {ex.Message}";
+        }
+
+        // Caja rápida: listo para escanear el siguiente.
+        if (_viewModel?.ModoCajaRapida == true)
+            EnfocarBuscadorProductos();
+    }
+
+
+    private async Task EditarCantidadAsync(
         DetalleVenta detalle)
     {
         if (detalle is null)
@@ -1461,6 +1488,27 @@ public partial class VentasView : UserControl
     private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         // Teclado SAN: el renglón activo siempre a la vista.
+        // Caja rápida: elegido el cliente, a seguir escaneando.
+        if (e.PropertyName == nameof(VentasViewModel.ClientePosSeleccionado))
+        {
+            if (_viewModel?.ModoCajaRapida == true && _viewModel.ClientePosSeleccionado is not null)
+                EnfocarBuscadorProductos();
+            return;
+        }
+
+        if (e.PropertyName == nameof(VentasViewModel.ClienteVisibleCajaRapida))
+        {
+            if (_viewModel?.ClienteVisibleCajaRapida == true)
+                EnfocarClienteCajaRapida();
+            return;
+        }
+
+        if (e.PropertyName == nameof(VentasViewModel.ModoCajaRapida))
+        {
+            CajaRapida_CambioModo();
+            return;
+        }
+
         if (e.PropertyName == nameof(VentasViewModel.RenglonActivo))
         {
             if (_viewModel?.RenglonActivo is { } activo && _viewModel.EsTecladoSan)
@@ -1472,6 +1520,8 @@ public partial class VentasView : UserControl
 
         if (e.PropertyName != nameof(VentasViewModel.Productos))
             return;
+
+        CajaRapida_ResultadosCambiaron();
 
         var scroll = this.FindControl<ScrollViewer>("CatalogoScrollViewer");
 
@@ -1564,6 +1614,9 @@ public partial class VentasView : UserControl
     // =================================================
     // VISTA MOSTRADOR: F1 tabla/catálogo, ↑↓ renglón
     // =================================================
+    if (ManejarTeclaCajaRapida(e))
+        return;
+
     if (ManejarTeclaMostrador(e))
         return;
 

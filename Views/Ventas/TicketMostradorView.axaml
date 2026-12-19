@@ -14,7 +14,7 @@
 
     <Border Classes="tablaTicket" ClipToBounds="True">
 
-        <Grid RowDefinitions="Auto,Auto,*">
+        <Grid RowDefinitions="Auto,Auto,Auto,*">
 
 
             <!-- TÍTULO -->
@@ -36,7 +36,7 @@
                 <StackPanel Grid.Column="1"
                             Spacing="1"
                             VerticalAlignment="Center">
-                    <TextBlock Text="Ticket en captura"
+                    <TextBlock Text="{Binding TituloTablaTicket}"
                                Foreground="#0B1220"
                                FontSize="18"
                                FontWeight="Bold"/>
@@ -52,6 +52,25 @@
                             Spacing="8"
                             VerticalAlignment="Center">
 
+                    <!-- Caja rápida: el cliente siempre a la vista (F9 o clic para cambiarlo) -->
+                    <Button Classes="clienteRapida"
+                            IsVisible="{Binding ModoCajaRapida}"
+                            Focusable="False"
+                            Command="{Binding ElegirClienteCajaRapidaCommand}"
+                            ToolTip.Tip="Cambiar el cliente de esta venta (F9)">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <PathIcon Width="14" Height="14"
+                                      Data="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                            <TextBlock Text="{Binding ClienteSeleccionado}"
+                                       MaxWidth="220"
+                                       TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center"/>
+                            <Border Classes="teclaCliente">
+                                <TextBlock Text="F9"/>
+                            </Border>
+                        </StackPanel>
+                    </Button>
+
                     <Border Classes="contador">
                         <TextBlock Text="{Binding TextoRenglonesTicket}"/>
                     </Border>
@@ -61,6 +80,7 @@
                     </Border>
 
                     <Button Classes="cambiarVista"
+                            IsVisible="{Binding MostrarBotonVistaNormal}"
                             Focusable="False"
                             Command="{Binding CambiarVistaMostradorCommand}"
                             ToolTip.Tip="Regresar a la vista normal en este equipo">
@@ -76,9 +96,47 @@
             </Grid>
 
 
+            <!-- MENSAJES: sin conexión, error y aviso (con la tabla no se ve el catálogo) -->
+
+            <StackPanel Grid.Row="1"
+                        Margin="14,0,14,0"
+                        Spacing="8">
+
+                <Border Classes="mensaje conexion"
+                        IsVisible="{Binding SinConexion}">
+                    <TextBlock Text="{Binding TextoAvisoConexion}"/>
+                </Border>
+
+                <Border Classes="mensaje error"
+                        IsVisible="{Binding MensajeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <TextBlock Text="{Binding MensajeError}"/>
+                </Border>
+
+                <Border Classes="mensaje aviso"
+                        IsVisible="{Binding MensajeAviso, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBlock Text="{Binding MensajeAviso}"/>
+                        <Button Grid.Column="1"
+                                Content="✕"
+                                Padding="6,0"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Foreground="#9A3412"
+                                Focusable="False"
+                                VerticalAlignment="Center"
+                                ToolTip.Tip="Cerrar aviso"
+                                Command="{Binding CerrarAvisoCommand}"/>
+                    </Grid>
+                </Border>
+
+                <Border Height="2" Background="Transparent"/>
+
+            </StackPanel>
+
+
             <!-- ENCABEZADO DE COLUMNAS -->
 
-            <Border Grid.Row="1"
+            <Border Grid.Row="2"
                     Background="#0B1220"
                     Padding="0,10">
                 <Grid ColumnDefinitions="64,128,*,140,170"
@@ -94,7 +152,7 @@
 
             <!-- RENGLONES -->
 
-            <ScrollViewer Grid.Row="2"
+            <ScrollViewer Grid.Row="3"
                           x:Name="TablaScroll"
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled">
@@ -183,6 +241,34 @@
             </ScrollViewer>
 
 
+            <!-- CAJA RÁPIDA SIN PRODUCTOS: invita a escanear -->
+
+            <StackPanel Grid.Row="3"
+                        IsVisible="{Binding MostrarTablaVaciaCajaRapida}"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Spacing="10">
+                <Border Width="76" Height="76"
+                        CornerRadius="22"
+                        Background="#DCFCE7"
+                        HorizontalAlignment="Center">
+                    <PathIcon Width="38" Height="38"
+                              Foreground="#15803D"
+                              Data="M2 6h2v12H2V6zm3 0h1v12H5V6zm2 0h3v12H7V6zm4 0h1v12h-1V6zm3 0h2v12h-2V6zm3 0h3v12h-3V6zm4 0h1v12h-1V6z"/>
+                </Border>
+                <TextBlock Text="Escanea un producto"
+                           Foreground="#0B1220"
+                           FontSize="26"
+                           FontWeight="Black"
+                           HorizontalAlignment="Center"/>
+                <TextBlock Text="o escribe su nombre, clave o código y presiona Enter"
+                           Foreground="#475569"
+                           FontSize="15"
+                           FontWeight="SemiBold"
+                           HorizontalAlignment="Center"/>
+            </StackPanel>
+
+
         </Grid>
 
     </Border>
@@ -227,6 +313,65 @@
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <Style Selector="Button.clienteRapida">
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Padding" Value="12,0,6,0"/>
+            <Setter Property="CornerRadius" Value="999"/>
+            <Setter Property="Background" Value="#EFF6FF"/>
+            <Setter Property="BorderBrush" Value="#BFDBFE"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="#1E3A8A"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.clienteRapida Border.teclaCliente">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#BFDBFE"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="999"/>
+            <Setter Property="Padding" Value="7,1"/>
+        </Style>
+        <Style Selector="Button.clienteRapida Border.teclaCliente TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Black"/>
+            <Setter Property="Foreground" Value="#1D4ED8"/>
+        </Style>
+
+        <Style Selector="Border.mensaje">
+            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <Style Selector="Border.mensaje TextBlock">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Border.mensaje.error">
+            <Setter Property="Background" Value="#FEF2F2"/>
+            <Setter Property="BorderBrush" Value="#FECACA"/>
+        </Style>
+        <Style Selector="Border.mensaje.error TextBlock">
+            <Setter Property="Foreground" Value="#9F1239"/>
+        </Style>
+        <Style Selector="Border.mensaje.aviso">
+            <Setter Property="Background" Value="#FFF7ED"/>
+            <Setter Property="BorderBrush" Value="#FED7AA"/>
+        </Style>
+        <Style Selector="Border.mensaje.aviso TextBlock">
+            <Setter Property="Foreground" Value="#9A3412"/>
+        </Style>
+        <Style Selector="Border.mensaje.conexion">
+            <Setter Property="Background" Value="#FFFBEB"/>
+            <Setter Property="BorderBrush" Value="#FCD34D"/>
+        </Style>
+        <Style Selector="Border.mensaje.conexion TextBlock">
+            <Setter Property="Foreground" Value="#92400E"/>
         </Style>
 
         <Style Selector="TextBlock.columna">

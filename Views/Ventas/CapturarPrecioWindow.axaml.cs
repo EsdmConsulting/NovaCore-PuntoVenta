@@ -17,6 +17,9 @@ public partial class CapturarPrecioWindow : Window
     private readonly decimal _maximo;
     private readonly TextBox _precioTextBox;
     private readonly TextBlock _errorTextBlock;
+    private readonly Border _errorBorder;
+    private readonly TextBlock _vistaPrevia;
+    private readonly Border _marcoPrecio;
 
 
     // Constructor sin parámetros para el diseñador.
@@ -35,16 +38,23 @@ public partial class CapturarPrecioWindow : Window
 
         _precioTextBox = this.FindControl<TextBox>("PrecioTextBox")!;
         _errorTextBlock = this.FindControl<TextBlock>("ErrorTextBlock")!;
+        _errorBorder = this.FindControl<Border>("ErrorBorder")!;
+        _vistaPrevia = this.FindControl<TextBlock>("VistaPreviaTextBlock")!;
+        _marcoPrecio = this.FindControl<Border>("MarcoPrecio")!;
 
         this.FindControl<TextBlock>("TituloTextBlock")!.Text =
             string.IsNullOrWhiteSpace(presentacion)
-                ? $"Precio de venta de {producto}"
-                : $"Precio de venta de {producto} ({presentacion})";
+                ? producto
+                : $"{producto} · {presentacion}";
 
         if (!string.IsNullOrWhiteSpace(errorAnterior))
             MostrarError(errorAnterior);
 
-        _precioTextBox.TextChanged += (_, _) => _errorTextBlock.IsVisible = false;
+        _precioTextBox.TextChanged += (_, _) =>
+        {
+            _errorBorder.IsVisible = false;
+            ActualizarVistaPrevia();
+        };
 
         Opened += (_, _) =>
         {
@@ -57,7 +67,37 @@ public partial class CapturarPrecioWindow : Window
     private void MostrarError(string mensaje)
     {
         _errorTextBlock.Text = mensaje;
-        _errorTextBlock.IsVisible = true;
+        _errorBorder.IsVisible = true;
+        _marcoPrecio.BorderBrush = Avalonia.Media.Brush.Parse("#DC2626");
+    }
+
+
+    /// <summary>Mientras escribe: cómo quedará el precio (o el formato esperado).</summary>
+    private void ActualizarVistaPrevia()
+    {
+        var texto = _precioTextBox.Text;
+
+        if (string.IsNullOrWhiteSpace(texto))
+        {
+            _vistaPrevia.Text = "Ejemplos: 25 · 25.50 · 1,500";
+            _vistaPrevia.Foreground = Avalonia.Media.Brush.Parse("#64748B");
+            _marcoPrecio.BorderBrush = Avalonia.Media.Brush.Parse("#16A34A");
+            return;
+        }
+
+        if (LeerPrecio(texto, out var precio) && precio > 0m && precio <= _maximo)
+        {
+            _vistaPrevia.Text = $"Se agrega a ${Math.Round(precio, 2, MidpointRounding.AwayFromZero):N2}";
+            _vistaPrevia.Foreground = Avalonia.Media.Brush.Parse("#15803D");
+            _marcoPrecio.BorderBrush = Avalonia.Media.Brush.Parse("#16A34A");
+            return;
+        }
+
+        _vistaPrevia.Text = precio > _maximo
+            ? $"El precio no puede ser mayor a ${_maximo:N2}."
+            : "Escribe solo el número, con punto decimal (por ejemplo 25.50).";
+        _vistaPrevia.Foreground = Avalonia.Media.Brush.Parse("#B45309");
+        _marcoPrecio.BorderBrush = Avalonia.Media.Brush.Parse("#F59E0B");
     }
 
 

@@ -35,6 +35,10 @@ public partial class VentasViewModel
     {
         MensajeError = string.Empty;
 
+        // Caja rápida: solo vende y cobra al momento.
+        if (ModoCajaRapida)
+            return;
+
         if (_guardandoPedido || _enviandoACobro)
             return;
 

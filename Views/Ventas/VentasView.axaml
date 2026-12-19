@@ -102,7 +102,8 @@
 
             <Border Grid.Row="1"
                     Classes="tarjeta"
-                    Padding="14,12">
+                    Padding="14,12"
+                    IsVisible="{Binding MostrarTarjetaCliente}">
 
                 <Grid ColumnDefinitions="Auto,Auto,*,Auto"
                       RowDefinitions="Auto,Auto"
@@ -242,6 +243,219 @@
             <!-- VISTA MOSTRADOR: con productos, el ticket en grande en lugar del catálogo -->
             <ventas:TicketMostradorView Grid.Row="2"
                                         IsVisible="{Binding MostrarTicketMostrador}"/>
+
+            <!-- CAJA RÁPIDA: resultados de la búsqueda en lista, sin mouse -->
+            <!-- (↑↓ eligen sin salir del buscador, Enter agrega)            -->
+            <Border Grid.Row="2"
+                    Classes="tarjeta resultadosRapida"
+                    Padding="0"
+                    ClipToBounds="True"
+                    IsVisible="{Binding MostrarResultadosCajaRapida}">
+
+                <Grid RowDefinitions="Auto,Auto,Auto,*">
+
+                    <Grid Grid.Row="0"
+                          ColumnDefinitions="*,Auto"
+                          Margin="18,14,16,10">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="Resultados"
+                                       Foreground="#0B1220"
+                                       FontSize="18"
+                                       FontWeight="Bold"/>
+                            <TextBlock Text="↑ ↓ elegir  ·  Enter agregar  ·  Esc borrar la búsqueda"
+                                       Foreground="#475569"
+                                       FontSize="13"
+                                       FontWeight="SemiBold"/>
+                        </StackPanel>
+                        <Border Grid.Column="1"
+                                Background="#F1F5F9"
+                                CornerRadius="999"
+                                Padding="12,6"
+                                VerticalAlignment="Center">
+                            <TextBlock Text="{Binding TotalResultadosCatalogo, StringFormat='{}{0} productos'}"
+                                       Foreground="#334155"
+                                       FontSize="13"
+                                       FontWeight="Bold"/>
+                        </Border>
+                    </Grid>
+
+                    <!-- Error / aviso (con la lista no se ve el catálogo) -->
+                    <StackPanel Grid.Row="1" Margin="14,0,14,8" Spacing="6">
+                        <Border Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1"
+                                CornerRadius="12" Padding="12,8"
+                                IsVisible="{Binding MensajeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <TextBlock Text="{Binding MensajeError}" Foreground="#9F1239"
+                                       FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        </Border>
+                    </StackPanel>
+
+                    <Border Grid.Row="2"
+                            Background="#0B1220"
+                            Padding="0,9">
+                        <Grid ColumnDefinitions="*,170,150" Margin="22,0,26,0">
+                            <TextBlock Grid.Column="0" Classes="columnaRapida" Text="PRODUCTO"/>
+                            <TextBlock Grid.Column="1" Classes="columnaRapida" Text="PRECIO" HorizontalAlignment="Right"/>
+                            <TextBlock Grid.Column="2" Classes="columnaRapida" Text="EXISTENCIA" HorizontalAlignment="Right"/>
+                        </Grid>
+                    </Border>
+
+                    <ListBox Grid.Row="3"
+                             x:Name="ResultadosCajaRapidaListBox"
+                             ItemsSource="{Binding Productos}"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             Focusable="False"
+                             SelectionMode="Single"
+                             Tapped="ResultadosCajaRapidaListBox_Tapped">
+
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="productos:ProductoCatalogo">
+                                <Grid ColumnDefinitions="6,*,170,150"
+                                      Classes="filaRapida"
+                                      MinHeight="58">
+
+                                    <Border Grid.Column="0" Classes="barraRapida"/>
+
+                                    <StackPanel Grid.Column="1"
+                                                Margin="16,8,12,8"
+                                                VerticalAlignment="Center"
+                                                Spacing="2">
+                                        <TextBlock Classes="nombreRapida"
+                                                   Text="{Binding NombreComercial}"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Classes="detalleRapida"
+                                                       Text="{Binding Codigo}"
+                                                       IsVisible="{Binding Codigo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                            <TextBlock Classes="detalleRapida"
+                                                       Text="{Binding TextoPresentacionTarjeta}"
+                                                       IsVisible="{Binding TienePresentacionTarjeta}"/>
+                                            <TextBlock Classes="detalleRapida"
+                                                       Text="{Binding Presentaciones.Count, StringFormat='· {0} presentación(es)'}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <ItemsControl Grid.Column="2"
+                                                  ItemsSource="{Binding PreciosTarjeta}"
+                                                  VerticalAlignment="Center"
+                                                  Margin="0,6">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="productos:PrecioTarjeta">
+                                                <Grid ColumnDefinitions="*,Auto"
+                                                      ColumnSpacing="8"
+                                                      Classes.principal="{Binding EsPrincipal}">
+                                                    <TextBlock Classes="tipoPrecioRapida"
+                                                               Text="{Binding Nombre}"
+                                                               HorizontalAlignment="Right"
+                                                               TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Grid.Column="1"
+                                                               Classes="precioRapida"
+                                                               Text="{Binding TextoPrecio}"/>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <Border Grid.Column="3"
+                                            Classes="existenciaTarjeta"
+                                            Classes.agotado="{Binding SinExistenciaTarjeta}"
+                                            IsVisible="{Binding MuestraExistenciaTarjeta}"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Center"
+                                            Margin="0,0,14,0">
+                                        <TextBlock Text="{Binding TextoExistenciaTarjeta}"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                    </Border>
+
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+
+                        <ListBox.Styles>
+                            <Style Selector="ListBoxItem">
+                                <Setter Property="Padding" Value="0"/>
+                                <Setter Property="Margin" Value="0"/>
+                                <Setter Property="BorderBrush" Value="#E2E8F0"/>
+                                <Setter Property="BorderThickness" Value="0,0,0,1"/>
+                                <Setter Property="Cursor" Value="Hand"/>
+                            </Style>
+                            <Style Selector="ListBoxItem:nth-child(2n) /template/ ContentPresenter">
+                                <Setter Property="Background" Value="#F6F8FA"/>
+                            </Style>
+                            <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter">
+                                <Setter Property="Background" Value="#EEF6F1"/>
+                            </Style>
+                            <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
+                                <Setter Property="Background" Value="#0F3D26"/>
+                            </Style>
+                            <Style Selector="ListBoxItem:selected Border.barraRapida">
+                                <Setter Property="Background" Value="#4ADE80"/>
+                            </Style>
+                            <Style Selector="ListBoxItem:selected TextBlock.nombreRapida, ListBoxItem:selected TextBlock.precioRapida">
+                                <Setter Property="Foreground" Value="White"/>
+                            </Style>
+                            <Style Selector="ListBoxItem:selected TextBlock.detalleRapida, ListBoxItem:selected TextBlock.tipoPrecioRapida">
+                                <Setter Property="Foreground" Value="#BBF7D0"/>
+                            </Style>
+                            <Style Selector="TextBlock.nombreRapida">
+                                <Setter Property="Foreground" Value="#0B1220"/>
+                                <Setter Property="FontSize" Value="18"/>
+                                <Setter Property="FontWeight" Value="Bold"/>
+                            </Style>
+                            <Style Selector="TextBlock.detalleRapida">
+                                <Setter Property="Foreground" Value="#64748B"/>
+                                <Setter Property="FontSize" Value="12"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </Style>
+                            <Style Selector="TextBlock.tipoPrecioRapida">
+                                <Setter Property="Foreground" Value="#94A3B8"/>
+                                <Setter Property="FontSize" Value="11"/>
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                            </Style>
+                            <Style Selector="TextBlock.precioRapida">
+                                <Setter Property="Foreground" Value="#334155"/>
+                                <Setter Property="FontSize" Value="13"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                <Setter Property="HorizontalAlignment" Value="Right"/>
+                            </Style>
+                            <Style Selector="Grid.principal TextBlock.precioRapida">
+                                <Setter Property="FontSize" Value="17"/>
+                                <Setter Property="FontWeight" Value="Black"/>
+                                <Setter Property="Foreground" Value="#0B1220"/>
+                            </Style>
+                            <Style Selector="ListBoxItem:selected Grid.principal TextBlock.precioRapida">
+                                <Setter Property="Foreground" Value="White"/>
+                            </Style>
+                            <Style Selector="Border.barraRapida">
+                                <Setter Property="Background" Value="Transparent"/>
+                            </Style>
+                            <Style Selector="TextBlock.columnaRapida">
+                                <Setter Property="Foreground" Value="#E2E8F0"/>
+                                <Setter Property="FontSize" Value="12"/>
+                                <Setter Property="FontWeight" Value="Black"/>
+                                <Setter Property="LetterSpacing" Value="1.6"/>
+                            </Style>
+                        </ListBox.Styles>
+
+                    </ListBox>
+
+                    <!-- Sin resultados -->
+                    <StackPanel Grid.Row="3"
+                                IsVisible="{Binding SinResultadosCajaRapida}"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Spacing="6">
+                        <TextBlock Text="No se encontró ningún producto"
+                                   Foreground="#0B1220" FontSize="20" FontWeight="Bold"
+                                   HorizontalAlignment="Center"/>
+                        <TextBlock Text="Revisa lo que escribiste o presiona Esc para borrar"
+                                   Foreground="#64748B" FontSize="14"
+                                   HorizontalAlignment="Center"/>
+                    </StackPanel>
+
+                </Grid>
+
+            </Border>
 
             <Border Grid.Row="2"
                     Classes="tarjeta"
@@ -646,6 +860,7 @@
 
                         <!-- Mis notas enviadas: regresar una para editarla (Shift+F6) -->
                         <Button Classes="misNotas"
+                                IsVisible="{Binding !ModoCajaRapida}"
                                 Focusable="False"
                                 Command="{Binding AbrirMisNotasCommand}"
                                 ToolTip.Tip="Mis notas enviadas (Shift+F6): editar una nota que ya se mandó a cobrar">
@@ -1258,7 +1473,8 @@
 
                             <!-- Enviar a otra caja y pedido por anticipado lado a lado -->
                             <!-- UniformGrid: si una caja solo vende (sin «Enviar»), el pedido ocupa todo -->
-                            <UniformGrid Rows="1" Margin="-4,4,-4,0">
+                            <UniformGrid Rows="1" Margin="-4,4,-4,0"
+                                         IsVisible="{Binding !ModoCajaRapida}">
 
                             <!-- ENVIAR A OTRA CAJA (F6): cualquier caja puede mandar el ticket a cobrar a otra -->
                             <Button Classes="enviarOtraCaja"
@@ -1439,7 +1655,7 @@
                 <WrapPanel Grid.Column="1"
                            Orientation="Horizontal"
                            VerticalAlignment="Center"
-                           IsVisible="{Binding EsTecladoNovaCore}">
+                           IsVisible="{Binding MostrarAtajosNovaCore}">
 
                     <StackPanel Classes="atajo">
                         <Border Classes="tecla"><TextBlock Text="F5"/></Border>
@@ -1479,11 +1695,54 @@
 
                 </WrapPanel>
 
+                <!-- Caja rápida (menú, cajas activadas en Configuración) -->
+                <WrapPanel Grid.Column="1"
+                           Orientation="Horizontal"
+                           VerticalAlignment="Center"
+                           IsVisible="{Binding ModoCajaRapida}">
+
+                    <StackPanel Classes="atajo">
+                        <Border Classes="tecla"><TextBlock Text="↑ ↓"/></Border>
+                        <TextBlock Text="Recorrer carrito"/>
+                    </StackPanel>
+
+                    <StackPanel Classes="atajo">
+                        <Border Classes="tecla"><TextBlock Text="← →"/></Border>
+                        <TextBlock Text="Quitar / agregar pieza (0.1 kg)"/>
+                    </StackPanel>
+
+                    <StackPanel Classes="atajo">
+                        <Border Classes="tecla"><TextBlock Text="F2"/></Border>
+                        <TextBlock Text="Cantidad"/>
+                    </StackPanel>
+
+                    <StackPanel Classes="atajo">
+                        <Border Classes="tecla teclaRoja"><TextBlock Text="Supr / ⌫"/></Border>
+                        <TextBlock Text="Quitar renglón"/>
+                    </StackPanel>
+
+                    <StackPanel Classes="atajo">
+                        <Border Classes="tecla teclaVerde"><TextBlock Text="Enter"/></Border>
+                        <TextBlock Text="Cobrar (buscador vacío)"/>
+                    </StackPanel>
+
+                    <StackPanel Classes="atajo">
+                        <Border Classes="tecla"><TextBlock Text="F9"/></Border>
+                        <TextBlock Text="Cliente"/>
+                    </StackPanel>
+
+                    <StackPanel Classes="atajo">
+                        <Border Classes="tecla"><TextBlock Text="Esc"/></Border>
+                        <TextBlock Text="Borrar búsqueda / cancelar venta"/>
+                    </StackPanel>
+
+                </WrapPanel>
+
                 <!-- Teclado estilo SAN (Configuración → por equipo) -->
                 <WrapPanel Grid.Column="1"
                            Orientation="Horizontal"
                            VerticalAlignment="Center"
-                           IsVisible="{Binding EsTecladoSan}">
+                           IsVisible="{Binding MostrarAtajosSan}">
 
                     <StackPanel Classes="atajo">
                         <Border Classes="tecla"><TextBlock Text="F1"/></Border>

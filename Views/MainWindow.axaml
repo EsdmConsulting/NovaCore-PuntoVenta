@@ -173,6 +173,25 @@
                         <Border Classes="divisor"/>
 
 
+                        <!-- CAJA RÁPIDA (solo cajas activadas en Configuración) -->
+                        <Button Classes="menuItem"
+                                Classes.active="{Binding EsCajaRapida}"
+                                IsVisible="{Binding CajaRapidaHabilitada}"
+                                Command="{Binding NavegarCommand}"
+                                CommandParameter="CajaRapida"
+                                Click="NuevaVenta_Click"
+                                ToolTip.Tip="Caja rápida: escanear, precio, cantidad y cobrar">
+                            <Grid ColumnDefinitions="Auto,*">
+                                <Border Classes="iconoMenu">
+                                    <PathIcon Data="M7 2v11h3v9l7-12h-4l4-8z"/>
+                                </Border>
+                                <TextBlock Grid.Column="1"
+                                           Classes="etiqueta textoMenu"
+                                           Text="Caja rápida"/>
+                            </Grid>
+                        </Button>
+
+
                         <!-- RESUMEN -->
                         <Button Classes="menuItem"
                                 Classes.active="{Binding EsInicio}"

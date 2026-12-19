@@ -370,6 +370,8 @@ public partial class VentasViewModel : ViewModelBase
 
         IniciarVistaMostrador();
 
+        IniciarCajaRapida();
+
         _productosService =
             new ProductosService();
 
@@ -1028,6 +1030,8 @@ public async Task AgregarPresentacionAlCarritoAsync(
             AgregarLineaLocal(
                 nuevoDetalle);
 
+            DespuesDeAgregarNuevo(nuevoDetalle, false, presentacion.CantidadPeso > 0m);
+
             return;
         }
 
@@ -1102,6 +1106,8 @@ public async Task AgregarPresentacionAlCarritoAsync(
 
             AgregarLineaLocal(
                 nuevoDetalle);
+
+            DespuesDeAgregarNuevo(nuevoDetalle, false, presentacion.CantidadPeso > 0m);
 
             return;
         }
@@ -1221,13 +1227,13 @@ public async Task AgregarPresentacionAlCarritoAsync(
 
         // Varios precios en la lista: el cajero elige con cuál entra.
         // (ESPECIAL no cuenta: al agregar no se ofrece porque pide administrador.)
-        if (nuevoDetalle.TiposDisponibles is { } tiposAlAgregar &&
+        // Caja rápida: después del precio se piden las piezas o kg.
+        DespuesDeAgregarNuevo(
+            nuevoDetalle,
+            nuevoDetalle.TiposDisponibles is { } tiposAlAgregar &&
             tiposAlAgregar.Count(t => !string.Equals(t.TipoPrecio, "ESPECIAL", StringComparison.OrdinalIgnoreCase)) > 1 &&
-            !nuevoDetalle.EsPromocion)
-        {
-            SolicitarPrecioAlAgregar?.Invoke(
-                nuevoDetalle);
-        }
+            !nuevoDetalle.EsPromocion,
+            presentacion.CantidadPeso > 0m);
     }
     catch (Exception ex)
     {
@@ -6583,6 +6589,35 @@ private async Task SeleccionarClienteAsync(
 // VOLVER A CLIENTE MOSTRADOR
 // =========================================================
 
+/// <summary>
+/// Venta ya finalizada: la siguiente empieza en cliente mostrador. Solo se
+/// limpia en la caja; la venta cerrada no se toca (el servidor la rechaza
+/// y antes regresaba el cliente anterior a la pantalla).
+/// </summary>
+public void ReiniciarClienteTrasVenta()
+{
+    ClientePosSeleccionado =
+        null;
+
+    ClienteSeleccionado =
+        "Cliente mostrador";
+
+    _ignorandoCambioBusquedaCliente =
+        true;
+
+    TextoBusquedaCliente =
+        string.Empty;
+
+    _ignorandoCambioBusquedaCliente =
+        false;
+
+    ClientesEncontrados.Clear();
+
+    MostrarSugerenciasClientes =
+        false;
+}
+
+
 [RelayCommand]
 private async Task QuitarClienteAsync()
 {
@@ -6629,10 +6664,10 @@ private async Task QuitarClienteAsync()
 
 
     // =====================================================
-    // TODAVÍA NO EXISTE VENTA
+    // TODAVÍA NO EXISTE VENTA, O YA ERA MOSTRADOR
     // =====================================================
 
-    if (IdVentaActual <= 0)
+    if (IdVentaActual <= 0 || clienteAnterior is null)
         return;
 
 

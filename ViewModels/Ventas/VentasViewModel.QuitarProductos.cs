@@ -142,6 +142,11 @@ public partial class VentasViewModel
     {
         IniciarSeguimientoCarrito();
 
+        // Caja rápida: se quita sin motivo ni contraseña (el servidor lo
+        // registra igual en el historial de cancelaciones, sin autorizador).
+        if (ModoCajaRapida)
+            return PermisoQuitarProducto.Libre;
+
         if (cantidadNueva >= detalle.Cantidad || EsDeshacerUltimoAgregado(detalle, cantidadNueva))
             return PermisoQuitarProducto.Libre;
 
