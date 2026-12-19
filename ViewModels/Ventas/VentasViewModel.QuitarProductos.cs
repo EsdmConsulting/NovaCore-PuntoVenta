@@ -79,6 +79,9 @@ public partial class VentasViewModel
     /// </summary>
     public Func<string, Task<MotivoQuitarProducto?>>? SolicitarMotivoQuitarProducto { get; set; }
 
+    /// <summary>La ventana del motivo al quitar un producto anterior solo sale en la versión de producción.</summary>
+    private static bool PedirMotivoAlQuitar => NovaCoreESDM.Services.Api.AmbienteServidor.EsProduccion;
+
 
     private DetalleVenta? _ultimoAgregado;
     private decimal _cantidadAntesUltimoAgregado;
@@ -160,9 +163,10 @@ public partial class VentasViewModel
             : $"Bajar «{nombre}» de {FormatoCantidad(detalle.Cantidad)} a {FormatoCantidad(cantidadNueva)}";
 
         // SQL 233 (como en SAN): primero el motivo, luego la autorización.
+        // Solo en la versión de producción; la de pruebas no pregunta el motivo (el servidor lo acepta vacío).
         MotivoQuitarProducto? motivo = null;
 
-        if (SolicitarMotivoQuitarProducto is not null)
+        if (SolicitarMotivoQuitarProducto is not null && PedirMotivoAlQuitar)
         {
             motivo = await SolicitarMotivoQuitarProducto(accion);
 
