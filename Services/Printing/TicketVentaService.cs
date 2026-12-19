@@ -74,8 +74,9 @@ public class TicketVentaService
 
     /// <summary>
     /// Copias según cómo se pagó (pedido de la empresa):
-    /// efectivo 2, tarjeta 3, transferencia o crédito 5.
+    /// efectivo o tarjeta 3, transferencia o crédito 5.
     /// Pago mixto: las de la forma que pida más.
+    /// Lo demás (p. ej. solo saldo del cliente), 2.
     /// </summary>
     public static int CopiasSegunFormaPago(TicketVenta ticket)
     {
@@ -86,7 +87,7 @@ public class TicketVentaService
         if (esCredito || ticket.Transferencia > 0)
             return 5;
 
-        if (ticket.Tarjeta > 0)
+        if (ticket.Tarjeta > 0 || ticket.Efectivo > 0)
             return 3;
 
         return 2;
