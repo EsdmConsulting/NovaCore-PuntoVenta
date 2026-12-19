@@ -1,0 +1,10 @@
+POS 1.3.2 - versión de PRUEBAS (servidor Pre nubeesdm8.ddns.net:4433). NO es para producción.
+Compilada desde el commit 2fc9433 de Elian-Dev:
+  dotnet publish NovaCoreESDM.Desktop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+
+POS_1.3.2_pruebas.zip
+  sha256 9ee456b6e2897e19fe77630e9fc156643f245f25810e7ffeb82aae89343803a1
+  contiene PuntoDeVenta.exe: 111,304,288 bytes
+  sha256 0661f1e18e0280dcd913153f392d9ac8aaed24b83c37a183aa326ec36a57dbbd
+
+Rama temporal solo para pasar el archivo; se borra cuando esté registrado en Pre.
