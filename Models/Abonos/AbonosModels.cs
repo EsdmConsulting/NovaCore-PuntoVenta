@@ -211,6 +211,9 @@ public class RegistrarAbonoRequest
     [JsonPropertyName("correo")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Correo { get; set; }
+
+    /// <summary>El cliente pidió factura: alguien se comunicará con él para entregarla (el servidor lo ignora si no lo guarda).</summary>
+    [JsonPropertyName("requiere_factura")] public bool RequiereFactura { get; set; }
 }
 
 
@@ -252,6 +255,9 @@ public class ClienteRecibo
 /// <summary>Respuesta de registrar / consultar un abono (lo que lleva el comprobante).</summary>
 public class AbonoRegistrado
 {
+    /// <summary>Se marcó en la caja que el cliente requiere factura (se imprime en el comprobante).</summary>
+    [JsonPropertyName("requiere_factura")] public bool RequiereFactura { get; set; }
+
     [JsonPropertyName("id_abono")] public int IdAbono { get; set; }
     [JsonPropertyName("folio")] public string? Folio { get; set; }
     [JsonPropertyName("estado")] public string Estado { get; set; } = EstadoAbono.Aplicado;

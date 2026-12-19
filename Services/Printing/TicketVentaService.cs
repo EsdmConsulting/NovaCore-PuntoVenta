@@ -596,6 +596,13 @@ public class TicketVentaService
             AgregarTexto(bytes, $"Obs: {a.Observaciones}\n");
         }
 
+        if (a.RequiereFactura)
+        {
+            Separador(bytes, ancho);
+            AgregarTexto(bytes, "REQUIERE FACTURA: SI\n");
+            AgregarTexto(bytes, $"{NovaCoreESDM.ViewModels.Abonos.AbonoMensajes.EntregaFactura}\n");
+        }
+
         // Complemento de pago timbrado: UUID y QR del SAT.
         if (a.Rep is { Timbrado: true } rep)
         {

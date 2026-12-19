@@ -339,6 +339,8 @@ public partial class AbonoCreditoViewModel : ViewModelBase
 
     private void CargarEstado(EstadoCuentaCliente estado)
     {
+        RequiereFactura = false;
+
         foreach (var d in Documentos)
             d.PropertyChanged -= Documento_PropertyChanged;
 
@@ -606,7 +608,8 @@ public partial class AbonoCreditoViewModel : ViewModelBase
                 FormaPagoSat = FormaPago.Clave,
                 Referencia = string.IsNullOrWhiteSpace(Referencia) ? null : Referencia.Trim(),
                 Observaciones = string.IsNullOrWhiteSpace(Observaciones) ? null : Observaciones.Trim(),
-                Correo = string.IsNullOrWhiteSpace(Correo) ? null : Correo.Trim()
+                Correo = string.IsNullOrWhiteSpace(Correo) ? null : Correo.Trim(),
+                RequiereFactura = RequiereFactura
             });
 
             if (!respuesta.Ok || respuesta.Data is null)
@@ -622,12 +625,16 @@ public partial class AbonoCreditoViewModel : ViewModelBase
             if (string.IsNullOrWhiteSpace(abono.FormaPagoSat))
                 abono.FormaPagoSat = FormaPago.Clave;
             abono.Cliente ??= new ClienteRecibo { Nombre = EstadoCuenta.Cliente.Nombre, Rfc = EstadoCuenta.Cliente.Rfc };
+            abono.RequiereFactura |= RequiereFactura;
             Resultado = abono;
 
             TextoResultado = abono.EsPendienteValidacion
                 ? $"Abono {abono.TextoFolio} por ${abono.Monto:N2} RECIBIDO: queda pendiente de validación bancaria. El saldo baja cuando Crédito confirme el depósito."
                 : $"Abono {abono.TextoFolio} por ${abono.Monto:N2} aplicado. Nuevo saldo ${abono.SaldoNuevo:N2}" +
                   (abono.CreditoLiberado ? " · crédito liberado ✓" : string.Empty);
+
+            if (abono.RequiereFactura)
+                TextoResultado += " " + AbonoMensajes.EntregaFactura;
 
             TextoRep = abono.Rep switch
             {
@@ -689,6 +696,7 @@ public partial class AbonoCreditoViewModel : ViewModelBase
         TextoResultado = string.Empty;
         Referencia = string.Empty;
         Observaciones = string.Empty;
+        RequiereFactura = false;
 
         if (id > 0)
             await AbrirClienteAsync(new ClienteConAdeudo { Id = id });

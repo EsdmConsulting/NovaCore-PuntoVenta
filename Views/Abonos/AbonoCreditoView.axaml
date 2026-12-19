@@ -77,6 +77,26 @@
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Focusable" Value="False"/>
         </Style>
+        <Style Selector="Button.sino">
+            <Setter Property="Height" Value="42"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="Foreground" Value="#475569"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+        </Style>
+        <Style Selector="Button.sino.activo /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#0B6B3A"/>
+            <Setter Property="BorderBrush" Value="#0B6B3A"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
         <Style Selector="Button.confirmar">
             <Setter Property="Height" Value="54"/>
             <Setter Property="CornerRadius" Value="14"/>
@@ -495,6 +515,19 @@
 
                             <TextBlock Classes="etiqueta" Text="OBSERVACIONES (QUIÉN ENTREGA EL PAGO)"/>
                             <TextBox Classes="campo" Text="{Binding Observaciones}" MaxLength="200"/>
+
+                            <TextBlock Classes="etiqueta" Text="¿REQUIERE FACTURA?"/>
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                <Button Classes="sino" Classes.activo="{Binding RequiereFactura}" Content="Sí"
+                                        Command="{Binding ElegirRequiereFacturaCommand}" CommandParameter="SI"/>
+                                <Button Grid.Column="1" Classes="sino" Classes.activo="{Binding NoRequiereFactura}" Content="No"
+                                        Command="{Binding ElegirRequiereFacturaCommand}" CommandParameter="NO"/>
+                            </Grid>
+                            <Border Classes="dato" Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1"
+                                    IsVisible="{Binding RequiereFactura}">
+                                <TextBlock Text="Se comunicarán con el cliente para la entrega de su factura."
+                                           FontSize="13" FontWeight="SemiBold" Foreground="#1E40AF" TextWrapping="Wrap"/>
+                            </Border>
 
                             <TextBlock Classes="etiqueta" Text="CORREO PARA EL COMPROBANTE (OPCIONAL)"/>
                             <TextBox Classes="campo" Text="{Binding Correo}" MaxLength="120"/>
