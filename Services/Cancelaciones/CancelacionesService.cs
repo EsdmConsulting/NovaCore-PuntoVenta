@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using NovaCoreESDM.Models.Cancelaciones;
+using NovaCoreESDM.Models.Session;
 using NovaCoreESDM.Services.Api;
 using NovaCoreESDM.Services.Offline;
 
@@ -331,6 +332,11 @@ public class CancelacionesService
                     )
                 );
             }
+
+
+            // El servidor solo regresa los tickets de la bodega de esta caja.
+            if (PosSession.IdCaja > 0)
+                parametros.Add("id_caja=" + PosSession.IdCaja);
 
 
             // =================================================
@@ -698,12 +704,7 @@ public class CancelacionesService
 
         try
         {
-            var request =
-                new CancelarVentaRequest
-                {
-                    Motivo =
-                        motivo
-                };
+            var request = SolicitudCancelar(motivo);
 
 
             var endpoint =
@@ -833,6 +834,54 @@ public class CancelacionesService
     }
     
     
+    private static CancelarVentaRequest SolicitudCancelar(string motivo) =>
+        new()
+        {
+            Motivo = motivo,
+            IdCaja = PosSession.IdCaja,
+            IdTurno = PosSession.IdTurno
+        };
+
+
+    // POST /api/pos/cancelaciones/{id}/validar
+    // Pregunta si el servidor aceptaría la cancelación, sin hacerla. Va antes
+    // de regresar el cargo de una tarjeta.
+    public async Task<CancelarVentaResponse> ValidarCancelacionAsync(int idVenta, string motivo)
+    {
+        var continuar = new CancelarVentaResponse { Res = 1 };
+
+        // Las ventas sin conexión se cancelan en la caja.
+        if (CancelacionesLocal.EsLocal(idVenta))
+            return continuar;
+
+        try
+        {
+            var response = await ApiClient.Http.PostAsJsonAsync(
+                $"api/pos/cancelaciones/{idVenta}/validar",
+                SolicitudCancelar(motivo.Trim()));
+
+            // Servidor sin esta ruta todavía: se cancela como antes.
+            if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+                return continuar;
+
+            var contenido = LimpiarRespuestaPhp(await response.Content.ReadAsStringAsync());
+
+            return JsonSerializer.Deserialize<CancelarVentaResponse>(contenido, JsonOptions)
+                   ?? new CancelarVentaResponse { Res = 0, Msg = "El servidor no confirmó que la venta se pueda cancelar." };
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"ERROR AL VALIDAR CANCELACIÓN: {ex}");
+
+            return new CancelarVentaResponse
+            {
+                Res = 0,
+                Msg = $"No fue posible validar la cancelación: {ex.Message}"
+            };
+        }
+    }
+
+
     public async Task<bool> CerrarAutorizacionAsync()
     {
         AutorizacionLocal.OlvidarAutorizacion();

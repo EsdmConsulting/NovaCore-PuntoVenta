@@ -569,6 +569,13 @@ public class CancelarVentaRequest
 {
     [JsonPropertyName("motivo")]
     public string Motivo { get; set; } = string.Empty;
+
+    // Caja que regresa el dinero: ahí se registra la salida de efectivo.
+    [JsonPropertyName("id_caja")]
+    public int IdCaja { get; set; }
+
+    [JsonPropertyName("id_turno")]
+    public int IdTurno { get; set; }
 }
 
 

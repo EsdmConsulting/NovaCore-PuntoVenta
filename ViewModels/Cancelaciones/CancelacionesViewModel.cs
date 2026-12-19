@@ -571,6 +571,22 @@ public partial class CancelacionesViewModel : ViewModelBase
                 VentaDetalle.Id;
 
 
+            // Antes de tocar la tarjeta: que el servidor vaya a aceptar la
+            // cancelación (bodega, turno y efectivo de esta caja).
+            var validacion =
+                await _cancelacionesService
+                    .ValidarCancelacionAsync(idVenta, motivo);
+
+            if (validacion.Res != 1)
+            {
+                MensajeError =
+                    validacion.Msg ??
+                    "No fue posible cancelar la venta.";
+
+                return;
+            }
+
+
             // =================================================
             // COBROS CON EL LECTOR DEL BANCO
             // =================================================
