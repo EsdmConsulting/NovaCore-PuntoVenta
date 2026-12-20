@@ -126,6 +126,34 @@
 
                 </Border>
 
+                <!-- Cambio a devolver (solo si pagó en efectivo) -->
+                <Border x:Name="CambioBorder"
+                        IsVisible="False"
+                        Padding="18,12"
+                        CornerRadius="16"
+                        Background="#FFF7ED"
+                        BorderBrush="#FDBA74"
+                        BorderThickness="2">
+                    <StackPanel Spacing="2"
+                                HorizontalAlignment="Center">
+                        <TextBlock Text="CAMBIO A ENTREGAR"
+                                   Foreground="#9A3412"
+                                   FontSize="12"
+                                   FontWeight="Bold"
+                                   LetterSpacing="1.4"
+                                   HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="CambioTextBlock"
+                                   Foreground="#C2410C"
+                                   FontSize="44"
+                                   FontWeight="Bold"
+                                   HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="RecibidoTextBlock"
+                                   Foreground="#9A3412"
+                                   FontSize="13"
+                                   HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+
             </StackPanel>
 
         </Border>

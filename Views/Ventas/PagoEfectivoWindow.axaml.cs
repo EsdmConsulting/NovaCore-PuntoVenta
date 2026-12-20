@@ -97,7 +97,9 @@ public partial class PagoEfectivoWindow : Window
             !decimal.TryParse(
                 CantidadRecibidaTextBox.Text,
                 NumberStyles.Number,
-                CultureInfo.CurrentCulture,
+                // El campo solo deja números y punto: con la cultura del
+                // equipo (p. ej. coma decimal) «1000.50» se leía mal.
+                CultureInfo.InvariantCulture,
                 out var recibido)
         )
         {

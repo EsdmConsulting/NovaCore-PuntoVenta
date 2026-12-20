@@ -10,6 +10,8 @@ using NovaCoreESDM.Models.Tickets;
 using NovaCoreESDM.Services.Cancelaciones;
 using NovaCoreESDM.Services.Configuration;
 using NovaCoreESDM.Services.Printing;
+using NovaCoreESDM.Services.Ventas;
+using NovaCoreESDM.Models.Ventas;
 
 namespace NovaCoreESDM.Services.Reimpresion;
 
@@ -29,6 +31,7 @@ public class ReimpresionService
     private readonly TerminalConfigurationService _terminalConfiguracion = new();
     private readonly PrinterConfigurationService _impresoraConfiguracion = new();
     private readonly BitacoraReimpresionService _bitacoraCentral = new();
+    private readonly VentasService _ventas = new();
 
 
     // =========================================================
@@ -369,7 +372,7 @@ public class ReimpresionService
                 });
         }
 
-        return new TicketVenta
+        var ticket = new TicketVenta
         {
             UnidadOperativa = unidad,
 
@@ -392,8 +395,7 @@ public class ReimpresionService
             Ieps = venta.TotalIeps,
             Total = venta.Total,
 
-            // El detalle del servidor no desglosa efectivo/tarjeta/
-            // transferencia, por eso se imprime solo el monto pagado.
+            // Si no se pueden leer los pagos, se imprime solo el monto pagado.
             Pagado = venta.MontoPagado,
 
             ContenidoQr = TicketVenta.UrlPlataforma,
@@ -409,6 +411,92 @@ public class ReimpresionService
             TotalNeto = venta.TieneDevoluciones
                 ? venta.TotalNeto ?? Math.Max(0m, venta.Total - venta.TotalDevuelto)
                 : null
+        };
+
+        await AgregarFormasDePagoAsync(ticket, venta.Id);
+
+        return ticket;
+    }
+
+
+    // =========================================================
+    // FORMAS DE PAGO DE LA VENTA (GET api/pos/ventas/{id}/pagos)
+    // =========================================================
+    //
+    // Desglose como en el ticket original: efectivo, tarjeta (con
+    // autorización y terminación), transferencia y saldo. Solo pagos
+    // vigentes (APLICADO). Si falla la consulta, queda «Pagado:».
+    // =========================================================
+
+    private const int FormaPagoSaldo = 5;
+
+    private static readonly System.Text.RegularExpressions.Regex Terminacion =
+        new(@"(?<!\*)\*{4}(\d{4})", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    private async Task AgregarFormasDePagoAsync(TicketVenta ticket, int idVenta)
+    {
+        if (idVenta <= 0)
+            return;
+
+        try
+        {
+            var respuesta = await _ventas.ObtenerPagosVentaAsync(idVenta);
+
+            if (respuesta.Res != 1 || respuesta.Data is null)
+                return;
+
+            foreach (var pago in respuesta.Data.Pagos.Where(p => p.EsVigente && p.Importe > 0m))
+            {
+                switch (pago.IdFormaPago)
+                {
+                    case FormasPagoPos.Efectivo:
+                        ticket.Efectivo += pago.Importe;
+                        break;
+
+                    case FormasPagoPos.TarjetaCredito:
+                    case FormasPagoPos.TarjetaDebito:
+                        ticket.Tarjeta += pago.Importe;
+                        ticket.PagosTarjeta.Add(PagoTarjeta(pago));
+                        break;
+
+                    case FormasPagoPos.Transferencia:
+                        ticket.Transferencia += pago.Importe;
+                        break;
+
+                    case FormaPagoSaldo:
+                        ticket.PagadoConSaldo += pago.Importe;
+                        break;
+
+                    default:
+                        ticket.OtrosPagos.Add((pago.FormaPago, pago.Importe));
+                        break;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Reimpresión: no se pudieron leer los pagos de la venta {idVenta}: {ex.Message}");
+        }
+    }
+
+
+    // Referencia guardada al cobrar: «BBVA AFIL ***8793 · TARJETA ****4821
+    // (TERMINAL EXTERNA)» o «NOMBRE REF 123 TARJ ****4821».
+    private static TicketPagoTarjeta PagoTarjeta(PagoVenta pago)
+    {
+        var referencia = (pago.Referencia ?? string.Empty).Trim();
+        var separador = referencia.IndexOf(" · ", StringComparison.Ordinal);
+
+        var coincidencias = Terminacion.Matches(referencia);
+
+        return new TicketPagoTarjeta
+        {
+            Terminal = separador > 0 ? referencia[..separador].Trim() : string.Empty,
+            Autorizacion = (pago.Autorizacion ?? string.Empty).Trim(),
+            // La última terminación es la de la tarjeta (la primera puede ser la afiliación).
+            UltimosDigitos = coincidencias.Count > 0 ? coincidencias[^1].Groups[1].Value : string.Empty,
+            EsDebito = pago.IdFormaPago == FormasPagoPos.TarjetaDebito,
+            Importe = pago.Importe
         };
     }
 

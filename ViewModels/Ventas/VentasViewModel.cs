@@ -252,6 +252,10 @@ public partial class VentasViewModel : ViewModelBase
     [ObservableProperty]
     private decimal _ultimoCambio;
 
+    /// <summary>Efectivo recibido y cambio de la venta que se acaba de terminar.</summary>
+    public decimal RecibidoVentaFinalizada { get; private set; }
+    public decimal CambioVentaFinalizada { get; private set; }
+
     // Efectivo que entregó el cliente y su cambio en la venta en curso (se
     // suman si pagó en efectivo más de una vez); salen en el ticket.
     private int _idVentaEfectivoTicket;
@@ -3413,7 +3417,8 @@ private async Task<bool> RegistrarPagoTarjetaAsync(
                             Referencia = referencia,
                             Autorizacion = (autorizacion ?? string.Empty).Trim(),
                             ConfirmarAutorizacionDuplicada = true,
-                            DetalleTarjeta = detalle
+                            DetalleTarjeta = detalle,
+                            NombreCliente = nombreCliente
                         });
         }
 
@@ -4132,13 +4137,7 @@ public async Task<bool> FinalizarVentaAsync()
 
         // «Cliente:» en el ticket: el de mostrador que dejó sus datos en el
         // envío (alias); si no, el cliente elegido que no sea el genérico.
-        ticket.ClienteTicket =
-            EnvioActual is { } envioCliente && _idVentaEnvio == IdVentaActual &&
-            !string.IsNullOrWhiteSpace(envioCliente.Alias)
-                ? envioCliente.Alias!.Trim()
-                : ClientePosSeleccionado is { TieneRfcGenerico: false } elegido
-                    ? elegido.Nombre
-                    : string.Empty;
+        ticket.ClienteTicket = NombreClienteVenta();
 
         if (ticket.EsCredito)
         {
@@ -4246,6 +4245,11 @@ public bool EsVentaPagadaSinTerminar =>
 private async Task EntregarTicketYLimpiarAsync(
     TicketVenta ticket)
 {
+    // Efectivo que entregó el cliente y su cambio: la ventana de «Venta
+    // finalizada» los muestra en grande para que el cajero dé el cambio.
+    RecibidoVentaFinalizada = ticket.Recibido > 0m ? ticket.Recibido : 0m;
+    CambioVentaFinalizada = ticket.Cambio > 0m ? ticket.Cambio : 0m;
+
     try
     {
         // =====================================================

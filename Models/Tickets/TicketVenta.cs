@@ -78,6 +78,9 @@ public class TicketVenta
 
     public decimal Transferencia { get; set; }
 
+    /// <summary>Reimpresión: pagos con otra forma (ni efectivo, tarjeta, transferencia ni saldo).</summary>
+    public List<(string Forma, decimal Importe)> OtrosPagos { get; set; } = new();
+
     /// <summary>Pagado con el saldo (monedero) del cliente.</summary>
     public decimal PagadoConSaldo { get; set; }
 

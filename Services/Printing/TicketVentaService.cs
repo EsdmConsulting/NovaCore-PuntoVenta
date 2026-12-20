@@ -1571,7 +1571,8 @@ public class TicketVentaService
             ticket.Efectivo > 0 ||
             ticket.Tarjeta > 0 ||
             ticket.Transferencia > 0 ||
-            ticket.PagadoConSaldo > 0;
+            ticket.PagadoConSaldo > 0 ||
+            ticket.OtrosPagos.Count > 0;
 
         if (ticket.Efectivo > 0)
         {
@@ -1628,6 +1629,12 @@ public class TicketVentaService
 
             if (ticket.SaldoClienteRestante is { } restante)
                 AgregarTexto(bytes, AlinearDosColumnas(" Le queda de saldo:", $"${restante:N2}", ancho));
+        }
+
+        foreach (var (forma, importe) in ticket.OtrosPagos)
+        {
+            var etiqueta = (string.IsNullOrWhiteSpace(forma) ? "Otro" : forma.Trim()) + ":";
+            AgregarTexto(bytes, AlinearDosColumnas(etiqueta, $"${importe:N2}", ancho));
         }
 
         // Reimpresiones: si el servidor no entrega el desglose,

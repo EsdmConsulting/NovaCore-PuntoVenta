@@ -44,9 +44,14 @@ public partial class PagoTarjetaExternaWindow : Window
         decimal saldo,
         bool sinConexion,
         IReadOnlyList<TerminalBancariaCaja>? terminales = null,
-        IReadOnlyCollection<string>? terminacionesCobradas = null)
+        IReadOnlyCollection<string>? terminacionesCobradas = null,
+        string? nombreCliente = null)
     {
         InitializeComponent();
+
+        // Ya viene el cliente de la venta (alias de mostrador o el elegido).
+        if (!string.IsNullOrWhiteSpace(nombreCliente))
+            NombreClienteTextBox.Text = nombreCliente.Trim();
 
         _terminacionesCobradas = terminacionesCobradas ?? Array.Empty<string>();
 

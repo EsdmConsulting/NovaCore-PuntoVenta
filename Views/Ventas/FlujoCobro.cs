@@ -285,7 +285,8 @@ public sealed class FlujoCobro
                             _viewModel.TarjetasCobradasVenta
                                 .Select(t => t.UltimosDigitos)
                                 .Where(d => d.Length == 4)
-                                .ToList());
+                                .ToList(),
+                            _viewModel.NombreClienteVenta());
 
                     var tarjetaCapturada =
                         await pagoTarjeta.ShowDialog<bool>(owner);
@@ -938,7 +939,8 @@ public sealed class FlujoCobro
                     _viewModel.IdVentaActual,
                     _viewModel.UuidVentaActual),
                 _viewModel.FolioVentaActual,
-                terminales
+                terminales,
+                _viewModel.NombreClienteVenta()
             );
 
 
@@ -1096,7 +1098,9 @@ public sealed class FlujoCobro
 
         var ventana =
             new VentaFinalizadaWindow(
-                folioTicket
+                folioTicket,
+                _viewModel?.RecibidoVentaFinalizada ?? 0m,
+                _viewModel?.CambioVentaFinalizada ?? 0m
             );
 
         await ventana

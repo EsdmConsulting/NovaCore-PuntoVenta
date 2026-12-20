@@ -61,9 +61,14 @@ public partial class PagoTarjetaTerminalWindow : Window
         decimal importe,
         string claveVenta,
         string folio,
-        IEnumerable<TerminalPagoConfiguration> terminales)
+        IEnumerable<TerminalPagoConfiguration> terminales,
+        string? nombreCliente = null)
         : this()
     {
+        // Ya viene el cliente de la venta (alias de mostrador o el elegido).
+        if (!string.IsNullOrWhiteSpace(nombreCliente))
+            CajaNombreCliente.Text = nombreCliente.Trim();
+
         _importe = importe;
         _claveVenta = claveVenta;
         _folio = folio;

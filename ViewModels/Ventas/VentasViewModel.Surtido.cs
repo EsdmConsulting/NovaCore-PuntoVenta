@@ -41,6 +41,24 @@ public partial class VentasViewModel
     }
 
 
+    /// <summary>
+    /// Nombre del cliente de la venta en curso: el alias que dejó mostrador
+    /// en el envío (F6) o el cliente elegido que no sea el genérico. Vacío si
+    /// no hay ninguno.
+    /// </summary>
+    public string NombreClienteVenta()
+    {
+        if (EnvioActual is { } envio && _idVentaEnvio == IdVentaActual && IdVentaActual > 0 &&
+            !string.IsNullOrWhiteSpace(envio.Alias))
+            return envio.Alias.Trim();
+
+        return ClientePosSeleccionado is { TieneRfcGenerico: false } elegido &&
+               !string.IsNullOrWhiteSpace(elegido.Nombre)
+            ? elegido.Nombre.Trim()
+            : string.Empty;
+    }
+
+
     // Ubicación por producto de la venta cargada del servidor (para el surtido).
     private readonly System.Collections.Generic.Dictionary<int, string> _ubicaciones = new();
 
