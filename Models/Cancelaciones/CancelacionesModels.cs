@@ -136,13 +136,11 @@ public class VentaCancelacionItem
             ? FolioTicket!
             : Folio ?? string.Empty;
 
+    /// <summary>Cobrada, o facturada después (portal, factura global o crédito).</summary>
     [JsonIgnore]
     public bool PuedeReimprimir =>
-        string.Equals(
-            Estado,
-            "FINALIZADA",
-            StringComparison.OrdinalIgnoreCase
-        );
+        string.Equals(Estado, "FINALIZADA", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(Estado, "FACTURADA", StringComparison.OrdinalIgnoreCase);
 
     [JsonPropertyName("id_empresa")]
     public int IdEmpresa { get; set; }
