@@ -97,31 +97,6 @@
                         Spacing="16">
 
 
-                <!-- PARTE EN EFECTIVO (pago mixto: el resto con tarjeta u otro) -->
-
-                <Grid ColumnDefinitions="*,180" ColumnSpacing="12">
-                    <StackPanel VerticalAlignment="Center" Spacing="2">
-                        <TextBlock Text="¿Cuánto paga en efectivo?"
-                                   Foreground="#334155"
-                                   FontSize="14"
-                                   FontWeight="SemiBold"/>
-                        <TextBlock Text="Si el resto lo paga con tarjeta u otro método, escribe solo la parte en efectivo."
-                                   Foreground="#94A3B8"
-                                   FontSize="12"
-                                   TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <TextBox x:Name="ParteEfectivoTextBox"
-                             Grid.Column="1"
-                             Height="46"
-                             FontSize="20"
-                             FontWeight="Bold"
-                             CornerRadius="12"
-                             HorizontalContentAlignment="Right"
-                             VerticalContentAlignment="Center"
-                             TextChanged="ParteEfectivo_TextChanged"/>
-                </Grid>
-
-
                 <!-- EFECTIVO RECIBIDO -->
 
                 <StackPanel Spacing="10">

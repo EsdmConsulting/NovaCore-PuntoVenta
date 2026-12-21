@@ -385,7 +385,8 @@ public sealed class FlujoCobro
                 {
                     var pagoEfectivo =
                         new PagoEfectivoWindow(
-                            saldoACobrar
+                            saldoACobrar,
+                            _viewModel.SaldoPendiente
                         );
 
 
