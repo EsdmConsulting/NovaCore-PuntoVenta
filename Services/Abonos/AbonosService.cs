@@ -28,7 +28,7 @@ public class AbonosService
 
     public Task<RespuestaCobroTickets<List<ClienteConAdeudo>>> BuscarClientesAsync(string texto) =>
         EnviarAsync<List<ClienteConAdeudo>>(HttpMethod.Get,
-            string.IsNullOrWhiteSpace(texto) ? "api/pos/abonos/clientes" : $"api/pos/abonos/clientes?q={Uri.EscapeDataString(texto.Trim())}",
+            string.IsNullOrWhiteSpace(texto) ? "api/pos/abonos/clientes" : $"api/pos/abonos/clientes?q={Uri.EscapeDataString(texto.Trim())}&todos=1",
             null, 20, "buscar clientes");
 
     public Task<RespuestaCobroTickets<EstadoCuentaCliente>> EstadoCuentaAsync(int idCliente) =>
@@ -75,7 +75,7 @@ public class AbonosService
         {
             if (ConexionService.EsErrorDeRed(ex)) ConexionService.ReportarFalloDeRed();
             return Fallo<T>(ex is OperationCanceledException && metodo == HttpMethod.Post
-                ? "El servidor tardó en responder. NO repitas el abono: revisa en «Abonos del turno» si quedó registrado."
+                ? "El servidor tardó en responder. Revisa en «Abonos del turno» si quedó registrado; si vuelves a confirmar sin cambiar nada, el servidor no lo cobra dos veces."
                 : SinConexion);
         }
     }

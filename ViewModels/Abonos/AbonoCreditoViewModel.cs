@@ -71,7 +71,7 @@ public partial class AbonoCreditoViewModel : ViewModelBase
     // ---------------- Estado de cuenta ----------------
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HayCliente), nameof(SinCliente))]
+    [NotifyPropertyChangedFor(nameof(HayCliente), nameof(SinCliente), nameof(SinDocumentos))]
     private EstadoCuentaCliente? estadoCuenta;
 
     public ObservableCollection<DocumentoCredito> Documentos { get; } = new();
@@ -107,6 +107,43 @@ public partial class AbonoCreditoViewModel : ViewModelBase
             ? $"Tiene {p.Cantidad} abono(s) por ${p.Total:N2} esperando validación bancaria de Crédito (todavía no bajan el saldo)."
             : string.Empty;
 
+    // ---------------- Saldo a favor ----------------
+
+    public decimal SaldoFavor => EstadoCuenta?.Credito.SaldoFavor ?? 0m;
+    public decimal SaldoFavorPendiente => EstadoCuenta?.Credito.SaldoFavorPendiente ?? 0m;
+
+    public bool HaySaldoFavor => SaldoFavor > 0 || SaldoFavorPendiente > 0;
+
+    public string TextoSaldoFavor =>
+        $"Saldo a favor: ${SaldoFavor:N2}" +
+        (SaldoFavorPendiente > 0 ? $" · ${SaldoFavorPendiente:N2} por validar" : string.Empty);
+
+    public string? AvisoCredito => string.IsNullOrWhiteSpace(EstadoCuenta?.Credito.Aviso) ? null : EstadoCuenta!.Credito.Aviso;
+    public bool HayAvisoCredito => AvisoCredito is not null;
+
+    public ObservableCollection<MovimientoSaldoFavor> MovimientosSaldoFavor { get; } = new();
+    public bool HayMovimientosSaldoFavor => MovimientosSaldoFavor.Count > 0;
+
+    /// <summary>Cliente sin documentos pendientes: el abono queda todo a favor.</summary>
+    public bool SinDocumentos => HayCliente && Documentos.Count == 0;
+
+    /// <summary>Automático: lo que pasa de lo abonable queda como saldo a favor.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HayExcedente), nameof(TextoExcedente))]
+    private decimal excedenteFavor;
+
+    public bool HayExcedente => ExcedenteFavor > 0;
+
+    public string TextoExcedente =>
+        ExcedenteFavor <= 0 ? string.Empty
+        : TextoRepartoExcedente(MontoCalculado - ExcedenteFavor, ExcedenteFavor) +
+          (QuedaPendiente ? " cuando Crédito valide el depósito." : ".");
+
+    private static string TextoRepartoExcedente(decimal aDeuda, decimal aFavor) =>
+        aDeuda > 0
+            ? $"Se aplican ${aDeuda:N2} a la deuda y ${aFavor:N2} quedan como saldo a favor"
+            : $"El cliente no tiene deuda abonable: los ${aFavor:N2} quedan como saldo a favor";
+
     public bool HayBloqueo => EstadoCuenta?.Credito.MotivosBloqueo.Count > 0;
 
     public string TextoBloqueo => string.Join(" · ", EstadoCuenta?.Credito.MotivosBloqueo ?? new());
@@ -129,7 +166,7 @@ public partial class AbonoCreditoViewModel : ViewModelBase
     public IReadOnlyList<FormaPagoAbono> FormasPago => FormaPagoAbono.Todas;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PideReferencia), nameof(QuedaPendiente))]
+    [NotifyPropertyChangedFor(nameof(PideReferencia), nameof(QuedaPendiente), nameof(TextoExcedente))]
     private FormaPagoAbono formaPago = FormaPagoAbono.Todas[0];
 
     public bool PideReferencia => FormaPago.RequiereReferencia;
@@ -149,7 +186,7 @@ public partial class AbonoCreditoViewModel : ViewModelBase
 
     public string TextoSaldoAnterior => $"${(EstadoCuenta?.Credito.SaldoDeudor ?? 0m):N2}";
     public string TextoAbono => $"${MontoCalculado:N2}";
-    public string TextoNuevoSaldo => $"${Math.Max(0m, (EstadoCuenta?.Credito.SaldoDeudor ?? 0m) - MontoCalculado):N2}";
+    public string TextoNuevoSaldo => $"${Math.Max(0m, (EstadoCuenta?.Credito.SaldoDeudor ?? 0m) - (MontoCalculado - ExcedenteFavor)):N2}";
 
 
     // ---------------- Estado ----------------
@@ -173,7 +210,7 @@ public partial class AbonoCreditoViewModel : ViewModelBase
 
     public bool HayResultado => Resultado is not null;
 
-    /// <summary>El monto escrito pasa lo que se puede abonar.</summary>
+    /// <summary>Notas marcadas: el monto pasa lo abonable de esas notas (en automático, lo que pase va a saldo a favor).</summary>
     private bool _excedeSaldo;
 
     public bool PuedeConfirmar => HayCliente && !EstaCargando && Resultado is null && MontoCalculado > 0 && !_excedeSaldo;
@@ -298,7 +335,7 @@ public partial class AbonoCreditoViewModel : ViewModelBase
 
             ResultadoSeleccionado = Resultados.FirstOrDefault();
             TextoEstadoBusqueda = Resultados.Count == 0
-                ? "Sin clientes con adeudo para esa búsqueda."
+                ? "Sin clientes para esa búsqueda."
                 : "↑ ↓ para elegir · Enter para abrir su estado de cuenta";
         }
         catch (TaskCanceledException)
@@ -352,6 +389,10 @@ public partial class AbonoCreditoViewModel : ViewModelBase
             Documentos.Add(d);
         }
 
+        MovimientosSaldoFavor.Clear();
+        foreach (var m in estado.MovimientosSaldoFavor)
+            MovimientosSaldoFavor.Add(m);
+
         EstadoCuenta = estado;
         Correo = estado.Cliente?.Correo ?? string.Empty;
         TextoMonto = string.Empty;
@@ -367,6 +408,14 @@ public partial class AbonoCreditoViewModel : ViewModelBase
         OnPropertyChanged(nameof(HayBloqueo));
         OnPropertyChanged(nameof(TextoBloqueo));
         OnPropertyChanged(nameof(SaldoAbonable));
+        OnPropertyChanged(nameof(SaldoFavor));
+        OnPropertyChanged(nameof(SaldoFavorPendiente));
+        OnPropertyChanged(nameof(HaySaldoFavor));
+        OnPropertyChanged(nameof(TextoSaldoFavor));
+        OnPropertyChanged(nameof(AvisoCredito));
+        OnPropertyChanged(nameof(HayAvisoCredito));
+        OnPropertyChanged(nameof(HayMovimientosSaldoFavor));
+        OnPropertyChanged(nameof(SinDocumentos));
         Recalcular();
     }
 
@@ -494,12 +543,18 @@ public partial class AbonoCreditoViewModel : ViewModelBase
             }
 
             MontoCalculado = monto ?? 0m;
-            _excedeSaldo = monto > candidatos.Sum(d => d.SaldoAbonable);
+
+            // Notas marcadas: no se puede pasar de lo que deben esas notas.
+            // Automático (FIFO): lo que pase de lo abonable queda a favor.
+            var abonable = ModoManual ? candidatos.Sum(d => d.SaldoAbonable) : SaldoAbonableFifo(candidatos);
+            _excedeSaldo = ModoManual && monto > abonable;
+            ExcedenteFavor = !ModoManual && monto > abonable ? monto.Value - abonable : 0m;
             MensajeError = _excedeSaldo && candidatos.Count > 0
-                ? $"El abono no puede ser mayor que lo abonable{(ModoManual ? " de las notas marcadas" : "")} (${candidatos.Sum(d => d.SaldoAbonable):N2})."
+                ? $"El abono no puede ser mayor que lo abonable de las notas marcadas (${abonable:N2}). Para dejar el resto a favor, usa el modo automático."
                 : string.Empty;
 
             NuevoUuid();
+            OnPropertyChanged(nameof(TextoExcedente));
             OnPropertyChanged(nameof(TextoAbono));
             OnPropertyChanged(nameof(TextoNuevoSaldo));
             OnPropertyChanged(nameof(TextoSaldoAnterior));
@@ -510,6 +565,11 @@ public partial class AbonoCreditoViewModel : ViewModelBase
             _recalculando = false;
         }
     }
+
+
+    /// <summary>Lo máximo que se aplica hoy a documentos en automático (abonable_total del servidor).</summary>
+    private decimal SaldoAbonableFifo(List<DocumentoCredito> candidatos) =>
+        EstadoCuenta?.AbonableTotal ?? candidatos.Sum(d => d.SaldoAbonable);
 
 
     /// <summary>«1,500.50», «1500.5» o «$1,500».</summary>
@@ -543,17 +603,28 @@ public partial class AbonoCreditoViewModel : ViewModelBase
 
         var candidatos = Documentos.Where(d => d.MontoAplicar > 0).ToList();
 
-        if (candidatos.Count == 0)
+        // Automático sin documentos (cliente sin deuda) es válido: todo
+        // queda a favor. Notas marcadas sí necesita al menos una.
+        if (ModoManual && candidatos.Count == 0)
         {
-            MensajeError = ModoManual ? "Marca al menos una nota con Espacio." : "Escribe el monto a abonar.";
+            MensajeError = "Marca al menos una nota con Espacio.";
             return;
         }
 
-        if (MontoCalculado > Documentos.Where(d => d.Abonable && (!ModoManual || d.Seleccionado)).Sum(d => d.SaldoAbonable) + 0.005m)
+        if (MontoCalculado <= 0)
         {
-            MensajeError = "El abono es mayor que el saldo.";
+            MensajeError = "Escribe el monto a abonar.";
             return;
         }
+
+        if (ModoManual &&
+            MontoCalculado > Documentos.Where(d => d.Abonable && d.Seleccionado).Sum(d => d.SaldoAbonable) + 0.005m)
+        {
+            MensajeError = "El abono es mayor que el saldo de las notas marcadas.";
+            return;
+        }
+
+        var aFavor = ModoManual ? 0m : ExcedenteFavor;
 
         if (PideReferencia && string.IsNullOrWhiteSpace(Referencia))
         {
@@ -572,17 +643,24 @@ public partial class AbonoCreditoViewModel : ViewModelBase
         {
             var notas = string.Join(Environment.NewLine, candidatos.Select(d =>
                 $"• {d.Folio}: ${d.MontoAplicar:N2}" + (d.SeLiquida ? " (liquida)" : $" (queda ${d.SaldoAbonable - d.MontoAplicar:N2})")));
+            if (aFavor > 0)
+                notas += (notas.Length > 0 ? Environment.NewLine : string.Empty) + $"• Saldo a favor: ${aFavor:N2}";
             var anterior = EstadoCuenta.Credito.SaldoDeudor;
-            var aviso = FormaPago.QuedaPendiente
-                ? "Transferencia o cheque: se entrega recibo PROVISIONAL y el saldo baja cuando Crédito valide el depósito."
-                : null;
+            var avisos = new List<string>();
+            if (aFavor > 0)
+                avisos.Add(TextoRepartoExcedente(MontoCalculado - aFavor, aFavor) + ".");
+            if (FormaPago.QuedaPendiente)
+                avisos.Add(aFavor > 0
+                    ? "Transferencia o cheque: se entrega recibo PROVISIONAL; la deuda no baja ni se acredita el saldo a favor hasta que Crédito valide el depósito."
+                    : "Transferencia o cheque: se entrega recibo PROVISIONAL y el saldo baja cuando Crédito valide el depósito.");
+            var aviso = avisos.Count > 0 ? string.Join(Environment.NewLine, avisos) : null;
 
             var seguro = await SolicitarConfirmacion(
                 NombreCliente,
                 FormaPago.Texto + (string.IsNullOrWhiteSpace(Referencia) ? string.Empty : $" · Ref. {Referencia.Trim()}"),
                 MontoCalculado,
                 anterior,
-                Math.Max(0m, anterior - (FormaPago.QuedaPendiente ? 0m : MontoCalculado)),
+                Math.Max(0m, anterior - (FormaPago.QuedaPendiente ? 0m : MontoCalculado - aFavor)),
                 notas,
                 aviso);
 
@@ -629,9 +707,21 @@ public partial class AbonoCreditoViewModel : ViewModelBase
             Resultado = abono;
 
             TextoResultado = abono.EsPendienteValidacion
-                ? $"Abono {abono.TextoFolio} por ${abono.Monto:N2} RECIBIDO: queda pendiente de validación bancaria. El saldo baja cuando Crédito confirme el depósito."
+                ? $"Abono {abono.TextoFolio} por ${abono.Monto:N2} RECIBIDO: queda pendiente de validación bancaria. " +
+                  (abono.GeneraSaldoFavor
+                      ? $"Cuando Crédito confirme el depósito se aplican ${abono.AplicadoDeuda:N2} a la deuda y ${abono.MontoSaldoFavor:N2} quedan a favor (todavía no se acreditan)."
+                      : "El saldo baja cuando Crédito confirme el depósito.")
                 : $"Abono {abono.TextoFolio} por ${abono.Monto:N2} aplicado. Nuevo saldo ${abono.SaldoNuevo:N2}" +
+                  (abono.GeneraSaldoFavor
+                      ? $" · ${abono.MontoSaldoFavor:N2} a saldo a favor (total a favor ${abono.SaldoFavorNuevo ?? abono.MontoSaldoFavor:N2})"
+                      : string.Empty) +
                   (abono.CreditoLiberado ? " · crédito liberado ✓" : string.Empty);
+
+            if (abono.Idempotente)
+                TextoResultado = "Este abono ya estaba registrado (no se cobró dos veces). " + TextoResultado;
+
+            if (!string.IsNullOrWhiteSpace(abono.Mensaje) && abono.EsPendienteValidacion)
+                TextoResultado += " " + abono.Mensaje!.Trim();
 
             if (abono.RequiereFactura)
                 TextoResultado += " " + AbonoMensajes.EntregaFactura;

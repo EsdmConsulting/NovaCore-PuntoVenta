@@ -574,6 +574,27 @@ public class TicketVentaService
         if (a.CreditoLiberado)
             AgregarTexto(bytes, "Linea de credito liberada.\n");
 
+        // Abono mayor a la deuda: lo que fue a la deuda y lo que queda a favor.
+        if (a.GeneraSaldoFavor)
+        {
+            Separador(bytes, ancho);
+            if (a.AplicadoDeuda > 0)
+                AgregarTexto(bytes, AlinearDosColumnas("Aplicado a la deuda:", $"${a.AplicadoDeuda:N2}", ancho));
+            Negrita(bytes, true);
+            AgregarTexto(bytes, AlinearDosColumnas("A SALDO A FAVOR:", $"${a.MontoSaldoFavor:N2}", ancho));
+            Negrita(bytes, false);
+            if (a.EsPendienteValidacion)
+            {
+                AgregarTexto(bytes, "El saldo a favor AUN NO SE ACREDITA:\nse acredita cuando Credito valide\nel deposito.\n");
+                if (a.SaldoFavorAnterior is { } favorActual)
+                    AgregarTexto(bytes, AlinearDosColumnas("Saldo a favor actual:", $"${favorActual:N2}", ancho));
+            }
+            else if (a.SaldoFavorNuevo is { } favorNuevo)
+            {
+                AgregarTexto(bytes, AlinearDosColumnas("Saldo a favor total:", $"${favorNuevo:N2}", ancho));
+            }
+        }
+
         if (a.Documentos.Count > 0)
         {
             SeparadorDoble(bytes, ancho);

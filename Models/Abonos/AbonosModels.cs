@@ -89,6 +89,36 @@ public class CreditoCliente
     [JsonPropertyName("semaforo")] public string? Semaforo { get; set; }
     [JsonPropertyName("puede_vender_credito")] public bool PuedeVenderCredito { get; set; }
     [JsonPropertyName("motivos_bloqueo")] public List<string> MotivosBloqueo { get; set; } = new();
+
+    // Saldo a favor (solo si el servidor ya lo maneja; si no, quedan en 0/null).
+    [JsonPropertyName("tiene_linea")] public bool? TieneLinea { get; set; }
+    [JsonPropertyName("saldo_favor")] public decimal SaldoFavor { get; set; }
+    [JsonPropertyName("saldo_favor_pendiente")] public decimal SaldoFavorPendiente { get; set; }
+    [JsonPropertyName("aviso")] public string? Aviso { get; set; }
+}
+
+
+/// <summary>Movimiento del saldo a favor del cliente (últimos 10).</summary>
+public class MovimientoSaldoFavor
+{
+    [JsonPropertyName("fecha")] public string? Fecha { get; set; }
+    [JsonPropertyName("tipo")] public string? Tipo { get; set; }
+    [JsonPropertyName("folio")] public string? Folio { get; set; }
+    [JsonPropertyName("monto")] public decimal Monto { get; set; }
+    [JsonPropertyName("descripcion")] public string? Descripcion { get; set; }
+
+    /// <summary>ENTRADA y REVERSA suman; USO y DEVOLUCION restan.</summary>
+    public bool Suma => Tipo is "ENTRADA" or "REVERSA";
+
+    public string TextoMonto => (Suma ? "+" : "−") + $"${Monto:N2}";
+
+    public string TextoFecha =>
+        DateTime.TryParse(Fecha, CultureInfo.InvariantCulture, DateTimeStyles.None, out var f)
+            ? f.ToString("dd/MM/yy HH:mm", CultureInfo.InvariantCulture)
+            : Fecha ?? string.Empty;
+
+    public string TextoDetalle =>
+        string.Join(" · ", new[] { Descripcion, Folio }.Where(t => !string.IsNullOrWhiteSpace(t)));
 }
 
 
@@ -174,6 +204,7 @@ public class EstadoCuentaCliente
     [JsonPropertyName("pendientes_validacion")] public PendientesValidacion? PendientesValidacion { get; set; }
     [JsonPropertyName("abonable_total")] public decimal? AbonableTotal { get; set; }
     [JsonPropertyName("documentos")] public List<DocumentoCredito> Documentos { get; set; } = new();
+    [JsonPropertyName("movimientos_saldo_favor")] public List<MovimientoSaldoFavor> MovimientosSaldoFavor { get; set; } = new();
 }
 
 
@@ -279,6 +310,18 @@ public class AbonoRegistrado
     [JsonPropertyName("cajero")] public string? Cajero { get; set; }
     [JsonPropertyName("idempotente")] public bool Idempotente { get; set; }
     [JsonPropertyName("motivo_rechazo")] public string? MotivoRechazo { get; set; }
+
+    // Abono mayor a la deuda: lo que va a documentos y lo que queda a favor.
+    [JsonPropertyName("monto_aplicado_documentos")] public decimal? MontoAplicadoDocumentos { get; set; }
+    [JsonPropertyName("monto_saldo_favor")] public decimal MontoSaldoFavor { get; set; }
+    [JsonPropertyName("saldo_favor_anterior")] public decimal? SaldoFavorAnterior { get; set; }
+    [JsonPropertyName("saldo_favor_nuevo")] public decimal? SaldoFavorNuevo { get; set; }
+    [JsonPropertyName("mensaje")] public string? Mensaje { get; set; }
+
+    public bool GeneraSaldoFavor => MontoSaldoFavor > 0;
+
+    /// <summary>Lo que se aplicó a la deuda (si el servidor no lo manda: monto − saldo a favor).</summary>
+    public decimal AplicadoDeuda => MontoAplicadoDocumentos ?? Math.Max(0m, Monto - MontoSaldoFavor);
 
     public bool EsPendienteValidacion => string.Equals(Estado, EstadoAbono.PendienteValidacion, StringComparison.OrdinalIgnoreCase);
 
