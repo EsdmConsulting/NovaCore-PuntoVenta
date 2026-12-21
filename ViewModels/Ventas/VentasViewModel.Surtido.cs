@@ -93,7 +93,10 @@ public partial class VentasViewModel
                     FolioTicket = ticket.FolioTicket,
                     NumeroPase = envio.NumeroPase,
                     RequiereFactura = envio.RequiereFactura,
-                    Cliente = envio.Cliente ?? ClientePosSeleccionado?.Nombre ?? string.Empty,
+                    // El del envío; si no, el del ticket (cliente elegido o quien transfirió).
+                    Cliente = !string.IsNullOrWhiteSpace(envio.Cliente) ? envio.Cliente
+                        : !string.IsNullOrWhiteSpace(ticket.NombreClienteImpreso) ? ticket.NombreClienteImpreso
+                        : ClientePosSeleccionado?.Nombre ?? string.Empty,
                     Alias = envio.Alias ?? string.Empty,
                     LugarEntrega = envio.LugarEntrega ?? string.Empty,
                     Observaciones = envio.Observaciones ?? string.Empty,

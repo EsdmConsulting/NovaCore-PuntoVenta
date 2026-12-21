@@ -1430,8 +1430,8 @@ public class TicketVentaService
             !string.Equals(ticket.Capturista.Trim(), ticket.Cajero?.Trim(), StringComparison.OrdinalIgnoreCase))
             AgregarTexto(bytes, $"Capturo: {ticket.Capturista}\n");
 
-        if (!string.IsNullOrWhiteSpace(ticket.ClienteTicket) && !ticket.EsCredito)
-            AgregarTexto(bytes, $"Cliente: {ticket.ClienteTicket.Trim()}\n");
+        if (!string.IsNullOrWhiteSpace(ticket.NombreClienteImpreso) && !ticket.EsCredito)
+            AgregarTexto(bytes, $"Cliente: {ticket.NombreClienteImpreso}\n");
 
         Separador(bytes, ancho);
 
@@ -1617,8 +1617,11 @@ public class TicketVentaService
             foreach (var cuenta in ticket.CuentasTransferencia)
                 AgregarTexto(bytes, $" A: {cuenta}\n");
 
+            // Quien transfirió (si ya salió arriba como «Cliente:», no se repite).
             foreach (var cliente in ticket.ClientesTransferencia)
-                AgregarTexto(bytes, $" Cliente: {cliente}\n");
+                if (ticket.EsCredito ||
+                    !string.Equals(cliente.Trim(), ticket.NombreClienteImpreso, StringComparison.OrdinalIgnoreCase))
+                    AgregarTexto(bytes, $" Cliente: {cliente}\n");
         }
 
         if (ticket.PagadoConSaldo > 0)

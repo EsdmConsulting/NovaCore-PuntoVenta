@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace NovaCoreESDM.Models.Tickets;
 
@@ -101,6 +102,15 @@ public class TicketVenta
 
     /// <summary>Nombre de quien hizo la transferencia (obligatorio al cobrar).</summary>
     public List<string> ClientesTransferencia { get; set; } = new();
+
+    /// <summary>
+    /// «Cliente:» del encabezado: el de la venta y, si no hay, quien hizo
+    /// la transferencia.
+    /// </summary>
+    public string NombreClienteImpreso =>
+        !string.IsNullOrWhiteSpace(ClienteTicket)
+            ? ClienteTicket.Trim()
+            : ClientesTransferencia.FirstOrDefault(c => !string.IsNullOrWhiteSpace(c))?.Trim() ?? string.Empty;
 
     public decimal Recibido { get; set; }
 

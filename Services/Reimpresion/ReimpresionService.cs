@@ -260,7 +260,7 @@ public class ReimpresionService
                     FolioTicket = ticket.FolioTicket,
                     NumeroPase = envio?.NumeroPase ?? string.Empty,
                     RequiereFactura = envio?.RequiereFactura ?? respuesta.Data.Venta.RequiereFactura,
-                    Cliente = envio?.Cliente ?? string.Empty,
+                    Cliente = string.IsNullOrWhiteSpace(envio?.Cliente) ? ticket.NombreClienteImpreso : envio!.Cliente!,
                     Alias = envio?.Alias ?? string.Empty,
                     LugarEntrega = envio?.LugarEntrega ?? string.Empty,
                     Observaciones = envio?.Observaciones ?? string.Empty,
