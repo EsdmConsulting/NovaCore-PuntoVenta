@@ -99,6 +99,9 @@ public class TicketVenta
     /// <summary>Cuenta(s) a la(s) que transfirió el cliente: «BANORTE ****7823».</summary>
     public List<string> CuentasTransferencia { get; set; } = new();
 
+    /// <summary>Nombre de quien hizo la transferencia (obligatorio al cobrar).</summary>
+    public List<string> ClientesTransferencia { get; set; } = new();
+
     public decimal Recibido { get; set; }
 
     public decimal Cambio { get; set; }

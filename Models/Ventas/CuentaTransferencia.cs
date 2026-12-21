@@ -54,3 +54,43 @@ public class CuentaTransferencia
         }
     }
 }
+
+
+/// <summary>
+/// Referencia del pago por transferencia: «BBVA ****1234 · Cliente: JUAN PÉREZ».
+/// El servidor la guarda tal cual (varchar 100); la reimpresión la separa.
+/// </summary>
+public static class TransferenciaReferencia
+{
+    private const string Marca = "Cliente: ";
+    private const int Largo = 100;
+
+    public static string Armar(string? cuenta, string? cliente)
+    {
+        cuenta = (cuenta ?? string.Empty).Trim();
+        cliente = (cliente ?? string.Empty).Trim();
+
+        if (cliente.Length == 0)
+            return cuenta.Length > Largo ? cuenta[..Largo] : cuenta;
+
+        var prefijo = cuenta.Length > 0 ? $"{cuenta} · {Marca}" : Marca;
+
+        if (prefijo.Length + cliente.Length > Largo)
+            cliente = cliente[..System.Math.Max(0, Largo - prefijo.Length)].Trim();
+
+        return prefijo + cliente;
+    }
+
+    public static (string Cuenta, string Cliente) Separar(string? referencia)
+    {
+        referencia = (referencia ?? string.Empty).Trim();
+
+        var i = referencia.IndexOf(Marca, System.StringComparison.Ordinal);
+
+        if (i < 0)
+            return (referencia, string.Empty);
+
+        var cuenta = referencia[..i].Trim().TrimEnd('·').Trim();
+        return (cuenta, referencia[(i + Marca.Length)..].Trim());
+    }
+}

@@ -464,7 +464,8 @@ public sealed class FlujoCobro
 
                     var pagoTransferencia =
                         new PagoTransferenciaWindow(
-                            saldoACobrar
+                            saldoACobrar,
+                            _viewModel.NombreClienteVenta()
                         );
 
 
@@ -494,7 +495,8 @@ public sealed class FlujoCobro
                         await _viewModel
                             .RegistrarPagoTransferenciaAsync(
                                 saldoACobrar,
-                                pagoTransferencia.CuentaElegida
+                                pagoTransferencia.CuentaElegida,
+                                pagoTransferencia.NombreCliente
                             );
 
 

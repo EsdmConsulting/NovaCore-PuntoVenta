@@ -17,13 +17,19 @@ public partial class PagoTransferenciaWindow : Window
     /// <summary>Cuenta a la que transfirió el cliente (null = no hay catálogo).</summary>
     public CuentaTransferencia? CuentaElegida { get; private set; }
 
+    /// <summary>Nombre del cliente que transfirió (obligatorio: sale en el ticket).</summary>
+    public string NombreCliente { get; private set; } = string.Empty;
+
     private List<CuentaTransferencia> _cuentas = new();
 
 
     public PagoTransferenciaWindow(
-        decimal totalVenta)
+        decimal totalVenta,
+        string? nombreCliente = null)
     {
         InitializeComponent();
+
+        CajaNombreCliente.Text = nombreCliente?.Trim() ?? string.Empty;
 
 
         TotalVenta =
@@ -33,7 +39,12 @@ public partial class PagoTransferenciaWindow : Window
         TextoTotal.Text =
             $"${totalVenta:N2}";
 
-        Opened += async (_, _) => await CargarCuentasAsync();
+        Opened += async (_, _) =>
+        {
+            CajaNombreCliente.Focus();
+            CajaNombreCliente.CaretIndex = CajaNombreCliente.Text?.Length ?? 0;
+            await CargarCuentasAsync();
+        };
     }
 
 
@@ -114,6 +125,19 @@ public partial class PagoTransferenciaWindow : Window
         // Evitar doble clic.
         if (!ConfirmarButton.IsEnabled)
             return;
+
+        // El nombre del cliente es obligatorio: sale en el ticket.
+        var nombre = System.Text.RegularExpressions.Regex.Replace(
+            CajaNombreCliente.Text ?? string.Empty, @"\s+", " ").Trim().ToUpperInvariant();
+
+        if (nombre.Length < 3)
+        {
+            TextoMensaje.Text = "Escribe el nombre del cliente que hizo la transferencia.";
+            CajaNombreCliente.Focus();
+            return;
+        }
+
+        NombreCliente = nombre.Length > 60 ? nombre[..60].Trim() : nombre;
 
         // Con cuentas en el catálogo, hay que decir a cuál transfirió.
         CuentaElegida = ListaCuentas.SelectedItem as CuentaTransferencia;

@@ -98,6 +98,32 @@
                         Spacing="16">
 
 
+                <!-- NOMBRE DEL CLIENTE (obligatorio, sale en el ticket) -->
+
+                <Border Classes="tarjeta">
+                    <StackPanel Spacing="8" Margin="20,16,20,16">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="Nombre del cliente"
+                                       Foreground="#0B1220"
+                                       FontSize="16"
+                                       FontWeight="Bold"
+                                       VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1"
+                                       Text="Obligatorio · sale en el ticket"
+                                       Foreground="#94A3B8"
+                                       FontSize="12"
+                                       VerticalAlignment="Center"/>
+                        </Grid>
+                        <TextBox x:Name="CajaNombreCliente"
+                                 MaxLength="60"
+                                 FontSize="16"
+                                 Height="44"
+                                 VerticalContentAlignment="Center"
+                                 Watermark="Quien hizo la transferencia"/>
+                    </StackPanel>
+                </Border>
+
+
                 <!-- CUENTA A LA QUE TRANSFIERE EL CLIENTE -->
 
                 <Border Classes="tarjeta">

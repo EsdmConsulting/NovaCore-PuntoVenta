@@ -1616,6 +1616,9 @@ public class TicketVentaService
 
             foreach (var cuenta in ticket.CuentasTransferencia)
                 AgregarTexto(bytes, $" A: {cuenta}\n");
+
+            foreach (var cliente in ticket.ClientesTransferencia)
+                AgregarTexto(bytes, $" Cliente: {cliente}\n");
         }
 
         if (ticket.PagadoConSaldo > 0)
