@@ -1,13 +1,14 @@
-POS 1.3.8 - compilada desde el commit 592db43 de Elian-Dev:
+POS 1.3.9 - compilada desde el commit ebeb111 de Elian-Dev:
   dotnet publish NovaCoreESDM.Desktop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true [-p:Ambiente=Produccion]
 
-POS_1.3.8_pruebas.zip   -> SOLO servidor Pre (nubeesdm8.ddns.net:4433)
-  zip sha256 7ba01ade9d6509809a24ab50a4d5697969c887d1d82e71efc43683a66fae6082
-  PuntoDeVenta.exe 111,398,496 bytes, sha256 24eff65cb8bd6d1ed95132801f92e4e6713e445f4f25e24d272aff87101ff6b4
+POS_1.3.9_pruebas.zip   -> SOLO servidor Pre (nubeesdm8.ddns.net:4433)
+  zip sha256 9a306c8872698e0fa73ea213a6d3e98092c3c9293e78d1708d95b5ce90284a66
+  PuntoDeVenta.exe 111,398,496 bytes, sha256 1a4dd6e124fa18168f1fdf310a3a6690f5d6e2dc775b357e5168bf1071a95ee1
 
-POS_1.3.8_produccion.zip -> SOLO servidor de producción (plataformaluisfer.com)
-  zip sha256 953e2c9a5191114cf6f21d11aff836262a23d89e5183c5d5fc7fe0ca14da9c8f
-  PuntoDeVenta.exe 111,398,496 bytes, sha256 cc2ddb9898c448272ceb064789b1bc7e1b0dd72003cc5b9a31011cf9a6bcbeb2
+POS_1.3.9_produccion.zip -> SOLO servidor de producción (plataformaluisfer.com)
+  zip sha256 89bec721da73f2225ed35dc63f60fe81f63c0488346708bcfa58a0bc0f02262f
+  PuntoDeVenta.exe 111,398,496 bytes, sha256 34a538b840b64f22ca8bb7a968aab8c3c39bc725a267fdd01acf14463ac11b01
   (Producción solo con autorización de Edgar.)
 
+Requiere en el servidor la rama fix/pos-reimpresion-facturadas-20261221 (commit 2361adf57).
 Rama temporal solo para pasar los archivos (el nombre dice 1.3.2). Borrarla cuando estén registrados.
