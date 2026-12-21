@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using NovaCoreESDM.Services.Configuration;
 
@@ -135,18 +136,70 @@ public class WindowsRawPrinterService
         byte[] contenido,
         string nombreDocumento = "Punto de Venta - Ticket")
     {
-        return Task.Run(
+        string nombreImpresora;
+
+        try
+        {
+            nombreImpresora = ObtenerNombreImpresoraConfigurada();
+        }
+        catch (Exception ex)
+        {
+            // Igual que antes: el error (sin impresora) llega al hacer await.
+            return Task.FromException<bool>(ex);
+        }
+
+        var trabajo = Task.Run(
             () =>
             {
                 // Un trabajo a la vez: la impresión automática de pases en
-                // caja puede coincidir con el ticket de una venta.
-                lock (CandadoImpresion)
-                    return ImprimirRaw( ObtenerNombreImpresoraConfigurada(),
+                // caja puede coincidir con el ticket de una venta. Si otro
+                // trabajo se quedó atorado (impresora apagada, cola de Windows
+                // detenida…), no se espera para siempre detrás de él.
+                if (!Monitor.TryEnter(CandadoImpresion, EsperaTurnoImpresion))
+                {
+                    Console.WriteLine($"IMPRESIÓN DESCARTADA: la impresora sigue ocupada con un trabajo anterior ({nombreDocumento}).");
+                    return false;
+                }
+
+                try
+                {
+                    return ImprimirRaw(nombreImpresora,
                         contenido,
                         nombreDocumento
                     );
+                }
+                finally
+                {
+                    Monitor.Exit(CandadoImpresion);
+                }
             }
         );
+
+        return EsperarConLimiteAsync(trabajo, nombreDocumento);
+    }
+
+
+    /// <summary>
+    /// Windows a veces no regresa de OpenPrinter/WritePrinter (impresora USB
+    /// desconectada, compartida en otra PC dormida…). El punto de venta no
+    /// espera más de este tiempo: lo da por no impreso y sigue.
+    /// </summary>
+    private static readonly TimeSpan LimiteImpresion = TimeSpan.FromSeconds(20);
+
+    private static readonly TimeSpan EsperaTurnoImpresion = TimeSpan.FromSeconds(15);
+
+    private static async Task<bool> EsperarConLimiteAsync(Task<bool> trabajo, string nombreDocumento)
+    {
+        try
+        {
+            return await trabajo.WaitAsync(LimiteImpresion);
+        }
+        catch (TimeoutException)
+        {
+            Console.WriteLine($"LA IMPRESORA NO RESPONDIÓ EN {LimiteImpresion.TotalSeconds:N0} s ({nombreDocumento}).");
+            NovaCoreESDM.Services.Diagnostico.MonitorBloqueos.Marcar($"la impresora no respondió ({nombreDocumento})");
+            return false;
+        }
     }
 
     private static readonly object CandadoImpresion = new();
@@ -160,7 +213,7 @@ public class WindowsRawPrinterService
 
     public Task<bool> ImprimirPruebaAsync()
     {
-        return Task.Run(
+        return EsperarConLimiteAsync(Task.Run(
             () =>
             {
                 var contenido = ConstruirPrueba( ObtenerNombreImpresoraConfigurada());
@@ -169,7 +222,7 @@ public class WindowsRawPrinterService
                     contenido,
                     "Punto de Venta - Prueba ESC/POS"
                 );
-            });
+            }), "prueba");
     }
     
     
@@ -180,7 +233,7 @@ public class WindowsRawPrinterService
 
     public Task<bool> AbrirCajonAsync()
     {
-        return Task.Run(
+        return EsperarConLimiteAsync(Task.Run(
             () =>
             {
                 /*
@@ -219,7 +272,7 @@ public class WindowsRawPrinterService
                     comandoAbrirCajon,
                     "Grupo Luis Fer - Abrir cajon"
                 );
-            });
+            }), "abrir cajón");
     }
 
 

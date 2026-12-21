@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -411,9 +412,22 @@ public partial class VentasViewModel : ViewModelBase
     // CARGAR CATÁLOGO
     // =========================================================
 
+/// <summary>Cuándo se cargó el catálogo del servidor (no de la copia local).</summary>
+private DateTime _catalogoServidorEn = DateTime.MinValue;
+
+/// <summary>
+/// 1.3.6: al regresar a «Nueva venta» no se vuelve a descargar el catálogo
+/// (2,000+ productos) si se trajo del servidor hace menos de 10 minutos.
+/// «Actualizar» lo recarga siempre.
+/// </summary>
+public bool CatalogoReciente =>
+    _productosCatalogoCompleto.Count > 0 &&
+    DateTime.Now - _catalogoServidorEn < TimeSpan.FromMinutes(10);
+
 [RelayCommand]
 public async Task CargarProductosAsync()
 {
+    NovaCoreESDM.Services.Diagnostico.MonitorBloqueos.Marcar("cargar catálogo");
     EstaCargandoProductos = true;
     MensajeError = string.Empty;
 
@@ -473,6 +487,8 @@ public async Task CargarProductosAsync()
 
         if (!resultado.DesdeCopiaLocal)
         {
+            _catalogoServidorEn = DateTime.Now;
+
             _ = AprenderConsecutivoDelServidorAsync();
 
             // Clientes con crédito para vender a crédito y recibir abonos sin internet.
@@ -820,6 +836,8 @@ public async Task AgregarPresentacionAlCarritoAsync(
     ProductoCatalogo productoCatalogo,
     PresentacionVentaItem presentacion)
 {
+    NovaCoreESDM.Services.Diagnostico.MonitorBloqueos.Marcar($"agregar {productoCatalogo.NombreComercial} ({presentacion.NombrePresentacion})");
+
     if (EstaProcesandoVenta)
         return;
 
@@ -1267,32 +1285,58 @@ public async Task AgregarPresentacionAlCarritoAsync(
 // CARGAR IMÁGENES DE PRODUCTOS
 // =========================================================
 
+/// <summary>Ciclo de fotos en curso (solo uno a la vez: al recargar el catálogo se cancela el anterior).</summary>
+private CancellationTokenSource? _cancelacionImagenes;
+
 private async Task CargarImagenesProductosAsync()
 {
+    _cancelacionImagenes?.Cancel();
+    var cancelacion = new CancellationTokenSource();
+    _cancelacionImagenes = cancelacion;
+    var token = cancelacion.Token;
+
+    var faltantes = 0;
+    var vueltas = 0;
+
     foreach (var producto in _productosCatalogoCompleto.ToList())
     {
+        if (token.IsCancellationRequested)
+            return;
+
+        // Las que ya están en memoria regresan al instante: cada tanto se
+        // suelta la pantalla para que no se sienta pesada.
+        if (++vueltas % 40 == 0)
+            await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => { }, Avalonia.Threading.DispatcherPriority.Background);
+
         // =====================================================
-        // PRODUCTO SIN IMAGEN
+        // PRODUCTO SIN IMAGEN O YA CARGADA
         // =====================================================
 
-        if (producto.ImagenUrl is null)
+        if (producto.ImagenUrl is null || producto.ImagenBitmap is not null)
             continue;
 
+        // Sin internet no se intenta (cada intento esperaría el tiempo límite).
+        if (!ConexionService.EstaEnLinea && !ProductoImagenService.EstaEnCache(producto.ImagenUrl))
+        {
+            faltantes++;
+            continue;
+        }
 
         try
         {
             // =================================================
-            // DESCARGAR IMAGEN
+            // DESCARGAR Y DECODIFICAR (fuera de la pantalla)
             // =================================================
 
             var bitmap =
                 await _productoImagenService
                     .CargarImagenAsync(
-                        producto.ImagenUrl
+                        producto.ImagenUrl,
+                        token
                     );
 
 
-            if (bitmap is null)
+            if (bitmap is null || token.IsCancellationRequested)
                 continue;
 
 
@@ -1313,30 +1357,14 @@ private async Task CargarImagenesProductosAsync()
         }
         catch (Exception ex)
         {
-            /*
-             * Una imagen dañada o inexistente
-             * NO debe impedir que el POS funcione.
-             */
-
+            // Una imagen dañada o inexistente NO debe impedir que el POS funcione.
             Console.WriteLine(
-                "====================================");
-
-            Console.WriteLine(
-                "ERROR CARGANDO IMAGEN DE PRODUCTO:");
-
-            Console.WriteLine(
-                producto.NombreComercial);
-
-            Console.WriteLine(
-                producto.ImagenUrl);
-
-            Console.WriteLine(
-                ex.Message);
-
-            Console.WriteLine(
-                "====================================");
+                $"ERROR CARGANDO IMAGEN DE PRODUCTO: {producto.NombreComercial} {producto.ImagenUrl}: {ex.Message}");
         }
     }
+
+    if (faltantes > 0)
+        Console.WriteLine($"{faltantes} fotos quedan para cuando regrese el internet.");
 }
 
 // =========================================================
@@ -2227,6 +2255,7 @@ private async Task IncrementarCantidadSinRegistroAsync(
 [RelayCommand]
 public async Task CargarVentaActualAsync()
 {
+    NovaCoreESDM.Services.Diagnostico.MonitorBloqueos.Marcar("cargar venta actual");
     MensajeError = string.Empty;
 
     if (!PosSession.TieneTurnoActivo)
@@ -6311,6 +6340,7 @@ private System.Threading.CancellationTokenSource? _esperaBusqueda;
 partial void OnTextoBusquedaChanged(
     string value)
 {
+    NovaCoreESDM.Services.Diagnostico.MonitorBloqueos.Marcar($"buscar «{value}»");
     _esperaBusqueda?.Cancel();
 
     if (string.IsNullOrWhiteSpace(value))

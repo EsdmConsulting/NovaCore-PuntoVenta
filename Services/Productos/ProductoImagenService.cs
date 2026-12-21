@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Concurrent;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 
 using Avalonia.Media.Imaging;
@@ -10,22 +12,54 @@ using NovaCoreESDM.Services.Api;
 namespace NovaCoreESDM.Services.Productos;
 
 
+/// <summary>
+/// Fotos de los productos del catálogo.
+///
+/// 1.3.6: la foto se decodifica fuera de la pantalla (Task.Run) y reducida al
+/// tamaño de la tarjeta (las tarjetas miden ~200×112), en lugar de la foto
+/// completa en la pantalla. Además se guarda en memoria por dirección: al
+/// volver a «Nueva venta» o al recargar el catálogo no se descarga ni se
+/// decodifica otra vez.
+/// </summary>
 public class ProductoImagenService
 {
+    /// <summary>Ancho al que se reduce la foto (con margen para pantallas con zoom).</summary>
+    private const int AnchoMaximo = 320;
+
+    private static readonly TimeSpan LimiteDescarga = TimeSpan.FromSeconds(15);
+
+    private static readonly ConcurrentDictionary<string, Bitmap> Cache = new();
+
+
+    public static bool EstaEnCache(Uri? imagenUrl) =>
+        imagenUrl is not null && Cache.ContainsKey(imagenUrl.AbsoluteUri);
+
+
     public async Task<Bitmap?> CargarImagenAsync(
-        Uri? imagenUrl)
+        Uri? imagenUrl,
+        CancellationToken cancelacion = default)
     {
         if (imagenUrl is null)
             return null;
 
+        var clave = imagenUrl.AbsoluteUri;
+
+        if (Cache.TryGetValue(clave, out var guardada))
+            return guardada;
+
 
         try
         {
+            using var limite = CancellationTokenSource.CreateLinkedTokenSource(cancelacion);
+            limite.CancelAfter(LimiteDescarga);
+
             using var response =
                 await ApiClient.Http
                     .GetAsync(
-                        imagenUrl
-                    );
+                        imagenUrl,
+                        limite.Token
+                    )
+                    .ConfigureAwait(false);
 
 
             if (!response.IsSuccessStatusCode)
@@ -39,22 +73,26 @@ public class ProductoImagenService
 
             var bytes =
                 await response.Content
-                    .ReadAsByteArrayAsync();
+                    .ReadAsByteArrayAsync(limite.Token)
+                    .ConfigureAwait(false);
 
 
             if (bytes.Length == 0)
                 return null;
 
 
-            using var stream =
-                new MemoryStream(
-                    bytes
-                );
+            // Decodificar (lo pesado) fuera de la pantalla y ya reducida.
+            var bitmap = await Task.Run(() =>
+            {
+                using var stream = new MemoryStream(bytes);
+                return Bitmap.DecodeToWidth(stream, AnchoMaximo, BitmapInterpolationMode.MediumQuality);
+            }, limite.Token).ConfigureAwait(false);
 
-
-            return new Bitmap(
-                stream
-            );
+            return Cache.GetOrAdd(clave, bitmap);
+        }
+        catch (OperationCanceledException) when (cancelacion.IsCancellationRequested)
+        {
+            return null;
         }
         catch (Exception ex)
         {

@@ -545,6 +545,8 @@ public partial class MainViewModel : ViewModelBase
     private async Task NavegarAsync(
         string? seccion)
     {
+        NovaCoreESDM.Services.Diagnostico.MonitorBloqueos.Marcar($"ir a {seccion}");
+
         if (
             string.IsNullOrWhiteSpace(
                 seccion

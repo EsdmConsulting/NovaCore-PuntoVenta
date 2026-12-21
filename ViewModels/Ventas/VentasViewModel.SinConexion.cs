@@ -149,19 +149,51 @@ public partial class VentasViewModel
     }
 
 
-    private void ActualizarEstadoConexion()
+    private bool _contandoCola;
+    private bool _recontarCola;
+
+    private async void ActualizarEstadoConexion()
     {
+        NovaCoreESDM.Services.Diagnostico.MonitorBloqueos.Marcar(
+            ConexionService.EstaEnLinea ? "conexión: en línea" : "conexión: sin internet");
+
         SinConexion = !ConexionService.EstaEnLinea;
         EnviandoVentas = VentasPendientesService.EstaEnviando;
 
+        // 1.3.6: contar lo pendiente lee y abre cada archivo de la cola; se
+        // hace fuera de la pantalla y sin encimar conteos (con internet
+        // intermitente este aviso llega muy seguido).
+        if (_contandoCola)
+        {
+            _recontarCola = true;
+            return;
+        }
+
+        _contandoCola = true;
+
         try
         {
-            VentasPorEnviar = VentasPendientesService.ContarPorEnviar() + AbonosPendientesService.ContarPorEnviar() + CorteDiferidoService.ContarPorEnviar();
-            VentasRechazadas = VentasPendientesService.ContarRechazadas() + AbonosPendientesService.ContarRechazados() + CorteDiferidoService.ContarRechazados();
+            do
+            {
+                _recontarCola = false;
+
+                var (porEnviar, rechazadas) = await Task.Run(() => (
+                    VentasPendientesService.ContarPorEnviar() + AbonosPendientesService.ContarPorEnviar() + CorteDiferidoService.ContarPorEnviar(),
+                    VentasPendientesService.ContarRechazadas() + AbonosPendientesService.ContarRechazados() + CorteDiferidoService.ContarRechazados()));
+
+                VentasPorEnviar = porEnviar;
+                VentasRechazadas = rechazadas;
+                EnviandoVentas = VentasPendientesService.EstaEnviando;
+            }
+            while (_recontarCola);
         }
         catch
         {
             // Lectura de disco fallida: se reintenta en el siguiente aviso.
+        }
+        finally
+        {
+            _contandoCola = false;
         }
 
         IntentarPasarVentaAlServidor();
@@ -447,17 +479,48 @@ public partial class VentasViewModel
             local.Uuid == _uuidNoPasable)
             return;
 
+        _ = RevisarColaYPasarAsync(local);
+    }
+
+
+    private bool _revisandoColaParaPasar;
+
+    /// <summary>Revisa la cola fuera de la pantalla (1.3.6) y, si no hay ventas por enviar, pasa la venta.</summary>
+    private async Task RevisarColaYPasarAsync(VentaOffline local)
+    {
+        if (_revisandoColaParaPasar)
+            return;
+
+        _revisandoColaParaPasar = true;
+
         try
         {
-            if (VentasPendientesService.ContarPorEnviar(idCaja: PosSession.IdCaja) > 0)
+            var idCaja = PosSession.IdCaja;
+
+            if (await Task.Run(() => VentasPendientesService.ContarPorEnviar(idCaja: idCaja)) > 0)
                 return;
         }
         catch
         {
             return;
         }
+        finally
+        {
+            _revisandoColaParaPasar = false;
+        }
 
-        _ = PasarVentaAlServidorAsync(local);
+        // Mientras se contaba pudo cambiar algo: se revisa otra vez.
+        if (!ReferenceEquals(_ventaLocal, local) ||
+            _pasandoVentaAlServidor ||
+            CobroEnCurso ||
+            EstaProcesandoVenta ||
+            !ConexionService.EstaEnLinea ||
+            local.Estado != VentaOffline.EstadoBorrador ||
+            local.Lineas.Count == 0 ||
+            local.Pagos.Count > 0)
+            return;
+
+        await PasarVentaAlServidorAsync(local);
     }
 
 

@@ -59,6 +59,10 @@ public partial class App
             splashWindow.Show();
 
 
+            // Registro de bloqueos de pantalla (diagnostico\bloqueos-*.log).
+            NovaCoreESDM.Services.Diagnostico.MonitorBloqueos.Iniciar();
+
+
             // Vigila el internet y envía solas las ventas hechas sin conexión.
             NovaCoreESDM.Services.Offline.VentasPendientesService.Iniciar();
 

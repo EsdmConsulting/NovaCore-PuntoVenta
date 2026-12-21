@@ -131,51 +131,7 @@ public partial class VentasView : UserControl
             // =================================================
 
             if (_viewModel is not null)
-            {
-                _viewModel.SolicitarSeleccionPresentacion -=
-                    OnSolicitarSeleccionPresentacion;
-
-                _viewModel.SolicitarCambioPresentacion -=
-                    OnSolicitarCambioPresentacion;
-
-                _viewModel.SolicitarCambioContenido -=
-                    OnSolicitarCambioContenido;
-
-                _viewModel.CapturarPrecioSinCatalogo = null;
-
-                _viewModel.SolicitarCajaDestino = null;
-                _viewModel.SolicitarDatosPedido = null;
-
-                _viewModel.SolicitarEditarCantidad -=
-                    OnSolicitarEditarCantidad;
-
-                _viewModel.SolicitarCobro -=
-                    OnSolicitarCobro;
-
-                _viewModel.SolicitarEntregaTicket -=
-                    OnSolicitarEntregaTicket;
-
-                _viewModel.SolicitarFactura -=
-                    OnSolicitarFactura;
-
-                _viewModel.SolicitarTelefonoWhatsApp -=
-                    OnSolicitarTelefonoWhatsApp;
-
-                _viewModel.SolicitarConfirmacionVentaFinalizada -=
-                    OnSolicitarConfirmacionVentaFinalizada;
-
-                _viewModel.SolicitarCambioPrecio -=
-                    OnSolicitarCambioPrecio;
-
-                _viewModel.SolicitarProductoGratis -=
-                    OnSolicitarProductoGratis;
-
-                _viewModel.SolicitarAplicarPromocion -=
-                    OnSolicitarAplicarPromocion;
-
-                _viewModel.PropertyChanged -=
-                    ViewModel_PropertyChanged;
-            }
+                DesvincularViewModel(_viewModel);
 
 
             // =================================================
@@ -273,8 +229,12 @@ public partial class VentasView : UserControl
             true;
 
 
-        await viewModel
-            .CargarProductosAsync();
+        // 1.3.6: la pantalla se vuelve a crear cada vez que se regresa a
+        // «Nueva venta». El catálogo vive en el ViewModel: solo se vuelve a
+        // descargar si tiene más de unos minutos (o con «Actualizar»).
+        if (!viewModel.CatalogoReciente)
+            await viewModel
+                .CargarProductosAsync();
 
 
         await viewModel
@@ -1425,47 +1385,44 @@ public partial class VentasView : UserControl
         }
         
         if (_viewModel is not null)
-        {
-            
-            _viewModel.SolicitarSeleccionPresentacion -=
-                OnSolicitarSeleccionPresentacion;
-
-
-            _viewModel.SolicitarEditarCantidad -=
-                OnSolicitarEditarCantidad; 
-
-
-            _viewModel.SolicitarCobro -=
-                OnSolicitarCobro;
-
-
-            _viewModel.SolicitarEntregaTicket -=
-                OnSolicitarEntregaTicket;
-
-            _viewModel.SolicitarFactura -=
-                OnSolicitarFactura;
-
-
-            _viewModel.SolicitarTelefonoWhatsApp -=
-                OnSolicitarTelefonoWhatsApp;
-
-
-            _viewModel.SolicitarConfirmacionVentaFinalizada -=
-                OnSolicitarConfirmacionVentaFinalizada;
-            
-            _viewModel.SolicitarCambioPrecio -=
-                OnSolicitarCambioPrecio;
-
-            _viewModel.SolicitarProductoGratis -=
-                OnSolicitarProductoGratis;
-
-            _viewModel.PropertyChanged -=
-                ViewModel_PropertyChanged;
-        }
+            DesvincularViewModel(_viewModel);
 
 
         _viewModel =
             null;
+    }
+
+
+    /// <summary>
+    /// Suelta TODOS los avisos del ViewModel. Antes faltaban algunos y cada
+    /// pantalla vieja de «Nueva venta» se quedaba en memoria (y seguía
+    /// recibiendo avisos) mientras el punto de venta estuviera abierto.
+    /// </summary>
+    private void DesvincularViewModel(VentasViewModel vm)
+    {
+        vm.SolicitarSeleccionPresentacion -= OnSolicitarSeleccionPresentacion;
+        vm.SolicitarCambioPresentacion -= OnSolicitarCambioPresentacion;
+        vm.SolicitarCambioContenido -= OnSolicitarCambioContenido;
+        vm.SolicitarEditarCantidad -= OnSolicitarEditarCantidad;
+        vm.SolicitarCobro -= OnSolicitarCobro;
+        vm.SolicitarEntregaTicket -= OnSolicitarEntregaTicket;
+        vm.SolicitarFactura -= OnSolicitarFactura;
+        vm.SolicitarTelefonoWhatsApp -= OnSolicitarTelefonoWhatsApp;
+        vm.SolicitarConfirmacionVentaFinalizada -= OnSolicitarConfirmacionVentaFinalizada;
+        vm.SolicitarCambioPrecio -= OnSolicitarCambioPrecio;
+        vm.SolicitarPrecioAlAgregar -= OnSolicitarPrecioAlAgregar;
+        vm.SolicitarMisNotas -= OnSolicitarMisNotas;
+        vm.SolicitarProductoGratis -= OnSolicitarProductoGratis;
+        vm.SolicitarAplicarPromocion -= OnSolicitarAplicarPromocion;
+        vm.PropertyChanged -= ViewModel_PropertyChanged;
+
+        // Las funciones solo se sueltan si todavía son de esta pantalla.
+        if (vm.CapturarPrecioSinCatalogo == CapturarPrecioSinCatalogoAsync) vm.CapturarPrecioSinCatalogo = null;
+        if (vm.SolicitarCajaDestino == ElegirCajaDestinoAsync) vm.SolicitarCajaDestino = null;
+        if (vm.SolicitarDatosPedido == PedirDatosPedidoAsync) vm.SolicitarDatosPedido = null;
+        if (vm.SolicitarAutorizacionQuitarProducto == MostrarAutorizacionQuitarProductoAsync) vm.SolicitarAutorizacionQuitarProducto = null;
+        if (vm.SolicitarMotivoQuitarProducto == MostrarMotivoQuitarProductoAsync) vm.SolicitarMotivoQuitarProducto = null;
+        if (vm.ConfirmarAutorizacionDuplicadaAsync == ConfirmarAutorizacionDuplicadaAsync) vm.ConfirmarAutorizacionDuplicadaAsync = null;
     }
 
 

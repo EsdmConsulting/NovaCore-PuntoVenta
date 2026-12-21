@@ -157,7 +157,7 @@ public partial class CapturarPesoWindow : Window
     // BÁSCULA: CONECTAR / DESCONECTAR
     // =========================================================
 
-    private void IniciarBascula()
+    private async void IniciarBascula()
     {
         var configuracion = new ScaleConfigurationService().ObtenerActiva();
 
@@ -170,15 +170,31 @@ public partial class CapturarPesoWindow : Window
 
         MostrarEstado("Conectando báscula…", string.Empty);
 
-        _bascula = new BasculaLector(configuracion);
+        var bascula = new BasculaLector(configuracion);
+        _bascula = bascula;
 
-        _bascula.PesoLeido += lectura =>
+        bascula.PesoLeido += lectura =>
             Dispatcher.UIThread.Post(() => AlLeerPeso(lectura));
 
-        _bascula.Fallo += mensaje =>
+        bascula.Fallo += mensaje =>
             Dispatcher.UIThread.Post(() => AlFallarBascula(mensaje));
 
-        if (!_bascula.Iniciar(out var error))
+        // 1.3.6: abrir el puerto fuera de la ventana (con un adaptador USB
+        // malo Windows puede tardar segundos en abrirlo).
+        var (ok, error) = await Task.Run(() =>
+        {
+            var abierto = bascula.Iniciar(out var mensaje);
+            return (abierto, mensaje);
+        });
+
+        // Se cerró la ventana mientras abría: soltar el puerto.
+        if (!ReferenceEquals(_bascula, bascula))
+        {
+            _ = Task.Run(bascula.Dispose);
+            return;
+        }
+
+        if (!ok)
         {
             AlFallarBascula(error);
             return;
@@ -244,8 +260,12 @@ public partial class CapturarPesoWindow : Window
         if (_unidadTextBlock != null)
             _unidadTextBlock.Text = "La báscula no responde: escribe el peso.";
 
-        _bascula?.Dispose();
+        // Cerrar el puerto sin trabar la ventana (1.3.6).
+        var bascula = _bascula;
         _bascula = null;
+
+        if (bascula is not null)
+            _ = Task.Run(bascula.Dispose);
     }
 
 

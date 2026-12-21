@@ -109,7 +109,8 @@ public static class CreditoLocal
             if (!response.IsSuccessStatusCode || inicio < 0)
                 return;
 
-            var respuesta = JsonSerializer.Deserialize<Respuesta>(contenido[inicio..], OpcionesJson);
+            // Fuera de la pantalla: la lista de clientes puede ser grande (1.3.6).
+            var respuesta = await Task.Run(() => JsonSerializer.Deserialize<Respuesta>(contenido[inicio..], OpcionesJson));
 
             if (respuesta?.Res != 1 || respuesta.Data is null)
                 return;
@@ -120,7 +121,7 @@ public static class CreditoLocal
                 Clientes = respuesta.Data.Clientes
             };
 
-            AlmacenLocal.Guardar(Ruta, copia);
+            await Task.Run(() => AlmacenLocal.Guardar(Ruta, copia));
 
             lock (_candado)
             {

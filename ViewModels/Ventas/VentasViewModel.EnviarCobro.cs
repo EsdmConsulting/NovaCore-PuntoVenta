@@ -134,6 +134,7 @@ public partial class VentasViewModel
     [RelayCommand]
     private async Task EnviarACobroAsync()
     {
+        NovaCoreESDM.Services.Diagnostico.MonitorBloqueos.Marcar("enviar a cobro");
         MensajeError = string.Empty;
 
         // Caja rápida: aquí se vende y se cobra, no se envía a otra caja.
@@ -246,14 +247,10 @@ public partial class VentasViewModel
             var datos = enviada.Data;
             var cajaDestino = datos.CajaDestino?.Codigo ?? destino.Codigo;
 
-            // El ticket YA está en la otra caja: si la impresión falla (sin
-            // impresora configurada, apagada…) la venta igual se limpia aquí.
-            var impreso = false;
-            var motivoSinImprimir = string.Empty;
-
-            try
-            {
-            impreso = await _ticketVentaService.ImprimirPaseAsync(new TicketVentaService.DatosPase
+            // El ticket YA está en la otra caja: esta queda lista para el
+            // siguiente cliente ANTES de imprimir. El pase se imprime aparte
+            // (1.3.6): si la impresora tarda o no responde, la captura sigue.
+            var pase = new TicketVentaService.DatosPase
             {
                 NumeroPase = string.IsNullOrWhiteSpace(datos.NumeroPase) ? datos.IdVenta.ToString() : datos.NumeroPase,
                 CodigoPase = string.IsNullOrWhiteSpace(datos.CodigoPase) ? $"PASE-{datos.IdVenta}" : datos.CodigoPase,
@@ -266,24 +263,15 @@ public partial class VentasViewModel
                 LugarEntrega = pedido.LugarEntrega,
                 Total = datos.Total > 0m ? datos.Total : total,
                 Productos = productos
-            });
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"PASE ENVIADO PERO NO IMPRESO: {ex.Message}");
-                motivoSinImprimir = ex is ImpresoraNoConfiguradaException
-                    ? " (no hay impresora configurada en este equipo: Configuración > Impresora)"
-                    : string.Empty;
-            }
+            };
 
-            // La venta ya es de la otra caja: esta queda lista para el siguiente cliente.
+            var textoEnvio =
+                $"Pase {datos.NumeroPase} enviado a {cajaDestino} · ${(datos.Total > 0m ? datos.Total : total):N2}";
+
             LimpiarVentaEnviada();
+            MostrarAviso(textoEnvio);
 
-            MostrarAviso(
-                $"Pase {datos.NumeroPase} enviado a {cajaDestino} · ${(datos.Total > 0m ? datos.Total : total):N2}" +
-                (impreso
-                    ? string.Empty
-                    : $". No se pudo imprimir el pase{motivoSinImprimir}: el cliente da el número {datos.NumeroPase} en la caja."));
+            _ = ImprimirPaseEnviadoAsync(pase, textoEnvio);
         }
         catch (Exception ex)
         {
@@ -294,6 +282,47 @@ public partial class VentasViewModel
             EstaProcesandoVenta = false;
             _enviandoACobro = false;
         }
+    }
+
+
+    /// <summary>En cajas sin impresora el aviso completo sale una sola vez por sesión.</summary>
+    private static bool _avisoSinImpresoraMostrado;
+
+    /// <summary>
+    /// Imprime el pase sin detener la captura. Si no se pudo, actualiza el
+    /// aviso (sin impresora configurada: solo la primera vez).
+    /// </summary>
+    private async Task ImprimirPaseEnviadoAsync(TicketVentaService.DatosPase pase, string textoEnvio)
+    {
+        var impreso = false;
+        var motivo = string.Empty;
+        var sinImpresora = false;
+
+        try
+        {
+            impreso = await _ticketVentaService.ImprimirPaseAsync(pase);
+        }
+        catch (ImpresoraNoConfiguradaException)
+        {
+            sinImpresora = true;
+            motivo = " (no hay impresora configurada en este equipo: Configuración > Impresora)";
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"PASE ENVIADO PERO NO IMPRESO: {ex.Message}");
+        }
+
+        if (impreso)
+            return;
+
+        if (sinImpresora && _avisoSinImpresoraMostrado)
+            return;
+
+        if (sinImpresora)
+            _avisoSinImpresoraMostrado = true;
+
+        MostrarAviso(
+            $"{textoEnvio}. No se pudo imprimir el pase{motivo}: el cliente da el número {pase.NumeroPase} en la caja.");
     }
 
 
