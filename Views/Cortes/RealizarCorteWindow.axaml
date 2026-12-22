@@ -233,10 +233,25 @@
                         <StackPanel Spacing="10">
                             <StackPanel Spacing="2">
                                 <TextBlock Classes="tituloTarjeta" Text="Efectivo contado"/>
-                                <TextBlock Classes="subtituloTarjeta" Text="Ingresa cuánto dinero hay físicamente en la caja"/>
+                                <TextBlock Classes="subtituloTarjeta" Text="Escribe cuántos billetes y monedas hay de cada uno (Enter o ↓ pasa al siguiente)"/>
                             </StackPanel>
+
+                            <!-- Billetes y monedas: lo llena el código. -->
+                            <Grid x:Name="GridDenominaciones"
+                                  ColumnDefinitions="*,*"
+                                  ColumnSpacing="16"/>
+
+                            <TextBlock Text="TOTAL CONTADO"
+                                       Foreground="#64748B"
+                                       FontSize="11"
+                                       FontWeight="Bold"
+                                       LetterSpacing="1.2"/>
                             <TextBox x:Name="TxtEfectivoContado"
                                      Classes="monto"
+                                     IsReadOnly="True"
+                                     Focusable="False"
+                                     Height="56"
+                                     FontSize="28"
                                      PlaceholderText="0.00"
                                      TextChanged="EfectivoContado_TextChanged">
                                 <TextBox.InnerLeftContent>

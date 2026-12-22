@@ -36,6 +36,51 @@ public partial class AperturaTurnoViewModel
         string.Empty;
 
 
+    // Fondo que dejó la cajera anterior al cerrar (se puede cambiar).
+    [ObservableProperty]
+    private string _textoFondoSugerido = string.Empty;
+
+    public bool HayFondoSugerido => !string.IsNullOrWhiteSpace(TextoFondoSugerido);
+
+    partial void OnTextoFondoSugeridoChanged(string value) =>
+        OnPropertyChanged(nameof(HayFondoSugerido));
+
+    private FondoSugerido? _fondoSugerido;
+
+
+    /// <summary>Propone el fondo que dejó el turno anterior de esta caja.</summary>
+    public async Task CargarFondoSugeridoAsync()
+    {
+        try
+        {
+            var servicio = new FondoSiguienteService();
+            await servicio.ReenviarPendienteAsync();
+
+            var configuracion = await _terminalConfigurationService.ObtenerConfiguracionAsync();
+            if (configuracion is null)
+                return;
+
+            var sugerido = await servicio.ObtenerSugeridoAsync(configuracion.IdCaja);
+            if (sugerido is null)
+                return;
+
+            _fondoSugerido = sugerido;
+
+            if (!FondoInicial.HasValue)
+                FondoInicial = sugerido.Monto;
+
+            var quien = string.IsNullOrWhiteSpace(sugerido.UsuarioNombre) ? "la cajera anterior" : sugerido.UsuarioNombre;
+            var cuando = string.IsNullOrWhiteSpace(sugerido.Fecha) ? string.Empty : $" el {sugerido.Fecha}";
+            TextoFondoSugerido =
+                $"{quien} dejó {sugerido.Monto:C2} de fondo al cerrar{cuando}. Si no es lo que hay en la caja, corrígelo.";
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"FONDO SUGERIDO: {ex.Message}");
+        }
+    }
+
+
     [ObservableProperty]
     private bool _estaCargando;
 
@@ -199,7 +244,10 @@ public partial class AperturaTurnoViewModel
                         fondoInicial,
 
                     Observaciones =
-                        string.Empty
+                        string.Empty,
+
+                    IdFondoSugerido =
+                        _fondoSugerido is { IdFondo: > 0 } f ? f.IdFondo : null
                 };
 
 
@@ -265,6 +313,9 @@ public partial class AperturaTurnoViewModel
                 await EstablecerTurnoActivoAsync(
                     turno.IdTurno,
                     configuracion);
+
+                // El fondo propuesto ya se usó en este turno.
+                new FondoSiguienteService().MarcarUsado();
 
 
                 TurnoAbiertoCorrectamente?.Invoke();

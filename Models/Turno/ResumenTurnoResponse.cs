@@ -132,6 +132,19 @@ public class ResumenTurnoVentas
     /// <summary>Parte de «transferencias» que fue por depósito (ya incluida ahí).</summary>
     [JsonPropertyName("depositos")]
     public decimal Depositos { get; set; }
+
+    // Tickets por forma de pago (un ticket con 2 formas cuenta en las 2).
+    [JsonPropertyName("tickets_efectivo")] public int TicketsEfectivo { get; set; }
+    [JsonPropertyName("tickets_tarjetas")] public int TicketsTarjetas { get; set; }
+    [JsonPropertyName("tickets_transferencias")] public int TicketsTransferencias { get; set; }
+    [JsonPropertyName("tickets_depositos")] public int TicketsDepositos { get; set; }
+    [JsonPropertyName("tickets_credito")] public int TicketsCredito { get; set; }
+
+    // Tarjetas separadas (SAT 04 crédito, 28 débito); ya incluidas en «tarjetas».
+    [JsonPropertyName("tarjetas_credito")] public decimal? TarjetasCredito { get; set; }
+    [JsonPropertyName("tarjetas_debito")] public decimal? TarjetasDebito { get; set; }
+    [JsonPropertyName("tickets_tarjetas_credito")] public int TicketsTarjetasCredito { get; set; }
+    [JsonPropertyName("tickets_tarjetas_debito")] public int TicketsTarjetasDebito { get; set; }
 }
 
 

@@ -798,7 +798,10 @@
                         <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
                             <StackPanel Spacing="2">
                                 <TextBlock Classes="tituloSeccion" Text="Historial de cortes"/>
-                                <TextBlock Classes="subtituloSeccion" Text="Últimos cierres registrados en caja"/>
+                                <TextBlock Classes="subtituloSeccion" Text="Últimos cierres registrados en caja · «Imprimir» saca el ticket con todo el desglose"/>
+                                <TextBlock Text="{Binding MensajeHistorial}"
+                                           IsVisible="{Binding HayMensajeHistorial}"
+                                           Foreground="#0F766E" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
                             </StackPanel>
                             <Button Grid.Column="1"
                                     Classes="actualizar"
@@ -834,7 +837,7 @@
 
                                     <Border Classes="corteHistorial">
 
-                                        <Grid ColumnDefinitions="Auto,*,Auto"
+                                        <Grid ColumnDefinitions="Auto,*,Auto,Auto"
                                               ColumnSpacing="14">
 
                                             <Border Width="50" Height="50"
@@ -884,6 +887,19 @@
                                                     <TextBlock Text="{Binding EstadoDiferencia}"/>
                                                 </Border>
                                             </StackPanel>
+
+                                            <Button Grid.Column="3"
+                                                    Classes="actualizar"
+                                                    VerticalAlignment="Center"
+                                                    ToolTip.Tip="Imprime el ticket de este corte: ventas por forma de pago, abonos, retiros y diferencia"
+                                                    Command="{Binding $parent[ItemsControl].((vm:CortesViewModel)DataContext).ImprimirCorteCommand}"
+                                                    CommandParameter="{Binding}">
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <PathIcon Width="14" Height="14"
+                                                              Data="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/>
+                                                    <TextBlock Text="Imprimir" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Button>
 
                                         </Grid>
 

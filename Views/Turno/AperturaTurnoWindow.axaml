@@ -358,6 +358,21 @@
                        TextWrapping="Wrap"
                        Margin="0,8,0,28"/>
 
+            <!-- Fondo que dejó la cajera anterior (editable) -->
+            <Border Background="#ECFDF3"
+                    BorderBrush="#BBE7CB"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    Padding="14,10"
+                    Margin="0,-14,0,16"
+                    IsVisible="{Binding HayFondoSugerido}">
+                <TextBlock Text="{Binding TextoFondoSugerido}"
+                           Foreground="#166534"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           TextWrapping="Wrap"/>
+            </Border>
+
             <TextBlock Text="Fondo inicial"
                        Foreground="#334155"
                        FontSize="13"

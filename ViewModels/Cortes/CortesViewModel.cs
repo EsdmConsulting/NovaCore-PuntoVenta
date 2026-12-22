@@ -1041,6 +1041,82 @@ public partial class CortesViewModel
     
     
     // ============================================================
+    // IMPRIMIR EL TICKET DE UN CORTE DEL HISTORIAL (con todo el desglose)
+    // ============================================================
+
+    private string _mensajeHistorial = string.Empty;
+
+    public string MensajeHistorial
+    {
+        get => _mensajeHistorial;
+        set
+        {
+            if (SetField(ref _mensajeHistorial, value))
+                OnPropertyChanged(nameof(HayMensajeHistorial));
+        }
+    }
+
+    public bool HayMensajeHistorial => !string.IsNullOrWhiteSpace(MensajeHistorial);
+
+    private bool _imprimiendoCorte;
+
+
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private async Task ImprimirCorteAsync(CorteHistorialItemViewModel? corte)
+    {
+        if (corte is null || _imprimiendoCorte)
+            return;
+
+        _imprimiendoCorte = true;
+        MensajeHistorial = $"Imprimiendo el corte {corte.IdCorte}…";
+
+        try
+        {
+            var r = await _turnosService.ObtenerResumenTurnoAsync(corte.IdTurno);
+
+            if (r.Res != 1 || r.Data is null)
+            {
+                MensajeHistorial = r.Msg ?? $"No se pudo consultar el turno {corte.IdTurno}.";
+                return;
+            }
+
+            var turno = r.Data.Turno;
+
+            var impreso = await new NovaCoreESDM.Services.Printing.TicketVentaService().ImprimirCorteAsync(
+                new NovaCoreESDM.Services.Printing.TicketVentaService.DatosCorte
+                {
+                    IdCorte = corte.IdCorte,
+                    IdTurno = corte.IdTurno,
+                    Caja = string.IsNullOrWhiteSpace(turno?.CajaCodigo) ? corte.Caja : turno!.CajaCodigo!,
+                    Cajero = turno?.UsuarioAperturaNombre ?? turno?.UsuarioApertura ?? string.Empty,
+                    Apertura = NovaCoreESDM.Views.Cortes.RealizarCorteWindow.FechaCorta(turno?.FechaApertura),
+                    Cierre = string.IsNullOrWhiteSpace(turno?.FechaCierre)
+                        ? $"{corte.Fecha} {corte.Hora}"
+                        : NovaCoreESDM.Views.Cortes.RealizarCorteWindow.FechaCorta(turno?.FechaCierre),
+                    EfectivoEsperado = corte.EfectivoEsperado,
+                    EfectivoContado = corte.EfectivoDeclarado,
+                    Desglose = corte.Desglose,
+                    Observaciones = turno?.Observaciones,
+                    EsReimpresion = true,
+                    Resumen = r.Data
+                });
+
+            MensajeHistorial = impreso
+                ? $"Corte {corte.IdCorte} enviado a la impresora."
+                : "La impresora no confirmó la impresión. Revisa que esté conectada en Configuración.";
+        }
+        catch (Exception ex)
+        {
+            MensajeHistorial = $"No se pudo imprimir el corte: {ex.Message}";
+        }
+        finally
+        {
+            _imprimiendoCorte = false;
+        }
+    }
+
+
+    // ============================================================
     // CARGAR HISTORIAL DE CORTES
     // ============================================================
 
@@ -1120,6 +1196,13 @@ public partial class CortesViewModel
 
                         EfectivoDeclarado =
                             corte.EfectivoDeclarado,
+
+                        Desglose =
+                            System.Linq.Enumerable.ToDictionary(
+                                System.Linq.Enumerable.Where(
+                                    corte.DesgloseEfectivo ?? new System.Collections.Generic.Dictionary<string, decimal>(),
+                                    p => p.Value > 0m),
+                                p => p.Key, p => (int)p.Value),
 
                         Diferencia =
                             corte.Diferencia,
@@ -1601,6 +1684,9 @@ public partial class CortesViewModel
 
 public class CorteHistorialItemViewModel
 {
+    /// <summary>Conteo de billetes y monedas del corte (null si no se capturó).</summary>
+    public System.Collections.Generic.Dictionary<string, int>? Desglose { get; set; }
+
     public int IdCorte
     {
         get;

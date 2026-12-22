@@ -12,4 +12,9 @@ public class AbrirTurnoRequest
 
     [JsonPropertyName("observaciones")]
     public string Observaciones { get; set; } = string.Empty;
+
+    /// <summary>Fondo que dejó la cajera anterior (historial de fondos). Solo si hay.</summary>
+    [JsonPropertyName("id_fondo_sugerido")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? IdFondoSugerido { get; set; }
 }

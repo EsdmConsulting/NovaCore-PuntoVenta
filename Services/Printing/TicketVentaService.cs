@@ -844,6 +844,248 @@ public class TicketVentaService
 
 
     // =========================================================
+    // TICKET DE CORTE DE CAJA (al cerrar el turno y desde el historial)
+    // =========================================================
+
+    public sealed class DatosCorte
+    {
+        public int IdCorte { get; set; }
+        public int IdTurno { get; set; }
+        public string Caja { get; set; } = string.Empty;
+        public string Cajero { get; set; } = string.Empty;
+        public string Apertura { get; set; } = string.Empty;
+        public string Cierre { get; set; } = string.Empty;
+        public decimal EfectivoEsperado { get; set; }
+        public decimal EfectivoContado { get; set; }
+        public string? Observaciones { get; set; }
+        public bool EsReimpresion { get; set; }
+        public NovaCoreESDM.Models.Turno.ResumenTurnoData? Resumen { get; set; }
+
+        /// <summary>Conteo de la cajera: denominación ("1000" … "0.50") → piezas.</summary>
+        public Dictionary<string, int>? Desglose { get; set; }
+    }
+
+
+    public async Task<bool> ImprimirCorteAsync(DatosCorte d)
+    {
+        string tienda;
+        try { tienda = await new NovaCoreESDM.Services.Configuration.TerminalConfigurationService().ObtenerOrigenTicketAsync(); }
+        catch { tienda = string.Empty; }
+
+        var folio = d.IdCorte > 0 ? $"CORTE-{d.IdCorte:00000}" : $"TURNO-{d.IdTurno}";
+        return await _printerService.ImprimirAsync(ConstruirCorte(d, tienda), $"Corte {folio}");
+    }
+
+
+    public byte[] ConstruirCorte(DatosCorte d, string? tienda = null)
+    {
+        var formato = _formatoService.Obtener();
+        var ancho = formato.AnchoCaracteres;
+        var bytes = new List<byte>();
+        var r = d.Resumen;
+        string M(decimal v) => $"${v:N2}";
+        void Linea(string etiqueta, string valor) => AgregarTexto(bytes, AlinearDosColumnas(etiqueta, valor, ancho));
+        void Titulo(string t)
+        {
+            Separador(bytes, ancho);
+            Negrita(bytes, true);
+            AgregarTexto(bytes, t + "\n");
+            Negrita(bytes, false);
+        }
+
+        bytes.AddRange(new byte[] { 0x1B, 0x40 });
+
+        if (formato.MostrarLogo)
+        {
+            Centrar(bytes);
+            AgregarLogo(bytes);
+        }
+
+        Centrar(bytes);
+        Negrita(bytes, true);
+        foreach (var linea in formato.Encabezado)
+            AgregarTexto(bytes, linea + "\n");
+        Negrita(bytes, false);
+        if (formato.MostrarUnidadOperativa && !string.IsNullOrWhiteSpace(tienda))
+            AgregarTexto(bytes, tienda + "\n");
+
+        if (d.EsReimpresion)
+            LeyendaCopia(bytes);
+
+        AgregarTexto(bytes, "\n");
+        Negrita(bytes, true);
+        bytes.AddRange(new byte[] { 0x1D, 0x21, 0x11 });
+        AgregarTexto(bytes, "CORTE DE CAJA\n");
+        bytes.AddRange(new byte[] { 0x1D, 0x21, 0x00 });
+        AgregarTexto(bytes, (d.IdCorte > 0 ? $"CORTE-{d.IdCorte:00000}" : $"TURNO {d.IdTurno}") + "\n");
+        Negrita(bytes, false);
+
+        Izquierda(bytes);
+        SeparadorDoble(bytes, ancho);
+        Linea("Caja:", d.Caja);
+        Linea("Cajero:", d.Cajero);
+        Linea("Turno:", d.IdTurno.ToString());
+        if (!string.IsNullOrWhiteSpace(d.Apertura)) Linea("Apertura:", d.Apertura);
+        if (!string.IsNullOrWhiteSpace(d.Cierre)) Linea("Cierre:", d.Cierre);
+        if (d.EsReimpresion) Linea("Impreso:", DateTime.Now.ToString("dd/MM/yyyy HH:mm"));
+
+        // ---------------- VENTAS ----------------
+        if (r?.Ventas is { } v)
+        {
+            var deposito = Math.Min(Math.Max(v.Depositos, 0m), v.Transferencias);
+            Titulo("VENTAS");
+            // «(n)» = tickets con esa forma de pago (uno con 2 formas cuenta en las 2).
+            string N(int n) => n > 0 ? $" ({n})" : string.Empty;
+            Linea("Tickets:", (v.Tickets > 0 ? v.Tickets : v.Cantidad).ToString());
+            Linea($"Efectivo{N(v.TicketsEfectivo)}:", M(v.Efectivo));
+            if (v.TarjetasCredito is not null || v.TarjetasDebito is not null)
+            {
+                Linea($"T. credito{N(v.TicketsTarjetasCredito)}:", M(v.TarjetasCredito ?? 0m));
+                Linea($"T. debito{N(v.TicketsTarjetasDebito)}:", M(v.TarjetasDebito ?? 0m));
+                var otras = v.Tarjetas - (v.TarjetasCredito ?? 0m) - (v.TarjetasDebito ?? 0m);
+                if (otras > 0m)
+                    Linea("Otras tarjetas:", M(otras));
+            }
+            else
+            {
+                Linea($"Tarjeta{N(v.TicketsTarjetas)}:", M(v.Tarjetas));
+            }
+            Linea($"Transferencia{N(Math.Max(0, v.TicketsTransferencias - v.TicketsDepositos))}:", M(v.Transferencias - deposito));
+            Linea($"Deposito{N(v.TicketsDepositos)}:", M(deposito));
+            Linea($"Credito{N(v.TicketsCredito)}:", M(v.Credito));
+            Negrita(bytes, true);
+            Linea("TOTAL VENTAS:", M(v.Total));
+            Negrita(bytes, false);
+        }
+
+        // ---------------- ABONOS ----------------
+        if (r?.AbonosCredito is { } a && (a.Total != 0m || a.Cantidad > 0))
+        {
+            var deposito = Math.Min(Math.Max(a.Depositos, 0m), a.Transferencias);
+            Titulo($"ABONOS DE CREDITO ({a.Cantidad})");
+            Linea("Efectivo:", M(a.Efectivo));
+            Linea("Tarjeta:", M(a.Tarjetas));
+            Linea("Transferencia:", M(a.Transferencias - deposito));
+            if (deposito > 0m) Linea("Deposito:", M(deposito));
+            Negrita(bytes, true);
+            Linea("TOTAL ABONOS:", M(a.Total));
+            Negrita(bytes, false);
+            if (a.PendientesValidacion is { Cantidad: > 0 } p)
+                AgregarTexto(bytes, $"Por validar: {p.Cantidad} por {M(p.Total)}\n");
+        }
+
+        // ---------------- SALDOS ----------------
+        if (r?.SaldosClientes?.Depositos is { Total: > 0m } ds)
+        {
+            Titulo($"SALDOS DE CLIENTES ({ds.Cantidad})");
+            Linea("Efectivo:", M(ds.Efectivo));
+            Linea("Tarjeta:", M(ds.Tarjetas));
+            Linea("Transferencia:", M(ds.Transferencias));
+            Linea("Total depositado:", M(ds.Total));
+        }
+
+        // ---------------- EFECTIVO ----------------
+        if (r?.Caja is { } c)
+        {
+            Titulo("EFECTIVO EN CAJA");
+            Linea("Fondo inicial:", M(c.FondoInicial));
+            Linea("+ Ventas en efectivo:", M(c.VentasEfectivo));
+            if (c.Ingresos != 0m) Linea("+ Ingresos:", M(c.Ingresos));
+            // caja.egresos ya incluye el saldo devuelto a clientes: va aparte.
+            var saldoDevuelto = r.SaldosClientes?.Devoluciones?.Total ?? 0m;
+            var egresos = Math.Max(0m, c.Egresos - saldoDevuelto);
+            if (egresos != 0m) Linea("- Egresos / gastos:", M(egresos));
+            if (saldoDevuelto != 0m) Linea("- Saldo devuelto:", M(saldoDevuelto));
+            if (c.Retiros != 0m) Linea("- Retiros:", M(c.Retiros));
+            if (c.Devoluciones != 0m) Linea("- Devoluciones:", M(c.Devoluciones));
+
+            if (c.RetirosDetalle is { Count: > 0 })
+                foreach (var ret in c.RetirosDetalle)
+                    Linea($"  {ret.Folio} {ret.TextoHora}", M(ret.Monto));
+        }
+
+        // ---------------- DEVOLUCIONES (solo montos) ----------------
+        if (r is not null)
+        {
+            var devCaja = r.Caja?.Devoluciones ?? 0m;
+            var devSaldo = r.SaldosClientes?.Devoluciones?.Total ?? 0m;
+            Titulo("DEVOLUCIONES");
+            Linea("Devoluciones de venta:", M(devCaja));
+            Linea("Saldo devuelto a clientes:", M(devSaldo));
+            Negrita(bytes, true);
+            Linea("TOTAL DEVOLUCIONES:", M(devCaja + devSaldo));
+            Negrita(bytes, false);
+        }
+
+        // ---------------- CONTEO DE BILLETES Y MONEDAS ----------------
+        if (d.Desglose is { Count: > 0 })
+        {
+            Titulo("CONTEO DE EFECTIVO");
+            var lista = d.Desglose
+                .Select(p => (Valor: decimal.TryParse(p.Key, System.Globalization.NumberStyles.Number, CultureInfo.InvariantCulture, out var x) ? x : 0m, Piezas: p.Value))
+                .Where(p => p.Valor > 0m && p.Piezas > 0)
+                .OrderByDescending(p => p.Valor)
+                .ToList();
+
+            var billetes = lista.Where(p => p.Valor >= 20m).ToList();
+            var monedas = lista.Where(p => p.Valor < 20m).ToList();
+
+            if (billetes.Count > 0)
+            {
+                AgregarTexto(bytes, "Billetes:\n");
+                foreach (var b in billetes)
+                    Linea($"  {b.Piezas} x ${b.Valor:N0}", M(b.Valor * b.Piezas));
+            }
+
+            if (monedas.Count > 0)
+            {
+                AgregarTexto(bytes, "Monedas:\n");
+                foreach (var m in monedas)
+                    Linea($"  {m.Piezas} x ${(m.Valor < 1m ? m.Valor.ToString("0.00", CultureInfo.InvariantCulture) : m.Valor.ToString("0", CultureInfo.InvariantCulture))}", M(m.Valor * m.Piezas));
+            }
+
+            Negrita(bytes, true);
+            Linea("TOTAL CONTADO:", M(lista.Sum(p => p.Valor * p.Piezas)));
+            Negrita(bytes, false);
+        }
+
+        // Lo que marca el sistema contra lo que se contó y se retiró al
+        // cerrar. Si se saca todo, la diferencia queda en $0.00.
+        var diferencia = d.EfectivoEsperado - d.EfectivoContado;
+        SeparadorDoble(bytes, ancho);
+        Linea("Efectivo en caja:", M(d.EfectivoEsperado));
+        Linea("Monto retirado:", $"-{M(d.EfectivoContado)}");
+        Separador(bytes, ancho);
+        Negrita(bytes, true);
+        Linea("DIFERENCIA:", M(diferencia));
+        Negrita(bytes, false);
+        Centrar(bytes);
+        Negrita(bytes, true);
+        AgregarTexto(bytes, diferencia == 0m
+            ? "CAJA EN CERO\n"
+            : diferencia > 0m ? $"FALTANTE {M(diferencia)}\n" : $"SOBRANTE {M(-diferencia)}\n");
+        Negrita(bytes, false);
+        Izquierda(bytes);
+        SeparadorDoble(bytes, ancho);
+
+        if (!string.IsNullOrWhiteSpace(d.Observaciones))
+            AgregarTexto(bytes, $"Obs: {d.Observaciones}\n");
+
+        Centrar(bytes);
+        AgregarTexto(bytes, "\n\n\n_____________________________\n");
+        AgregarTexto(bytes, "Entrega: " + (string.IsNullOrWhiteSpace(d.Cajero) ? "Cajero" : d.Cajero) + "\n");
+        AgregarTexto(bytes, "\n\n_____________________________\n");
+        AgregarTexto(bytes, "Recibe: Supervisor\n");
+
+        AgregarTexto(bytes, new string('\n', Math.Max(0, formato.LineasEnBlancoAlFinal)));
+        if (formato.CortarPapel)
+            bytes.AddRange(new byte[] { 0x1D, 0x56, 0x01 });
+
+        return bytes.ToArray();
+    }
+
+
+    // =========================================================
     // VALES DE RETIRO PARCIAL DE EFECTIVO (2 tantos)
     // =========================================================
 

@@ -155,6 +155,14 @@ public partial class CortesView
         if (!await ventana.ShowDialog<bool>(owner) || ventana.Corte is null)
             return;
 
+        // También sin internet: el fondo del siguiente turno queda en el
+        // equipo y se manda al servidor cuando haya conexión.
+        var idTurnoDiferido = PosSession.IdTurno;
+        var idCajaDiferido = (await _terminalConfigurationService.ObtenerConfiguracionAsync())?.IdCaja ?? 0;
+        await new NovaCoreESDM.Views.Turno.FondoSiguienteWindow(
+                idCajaDiferido, idTurnoDiferido, PosSession.NombreUsuario)
+            .ShowDialog<decimal>(owner);
+
         // El turno ya no se usa en esta caja: el servidor lo cierra al
         // regresar el internet. Para vender se necesita abrir otro turno.
         PosSession.LimpiarTurno();

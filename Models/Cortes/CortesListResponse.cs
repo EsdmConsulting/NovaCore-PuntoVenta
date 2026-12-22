@@ -68,6 +68,10 @@ public class CorteListItem
     [JsonPropertyName("efectivo_declarado")]
     public decimal EfectivoDeclarado { get; set; }
 
+    /// <summary>Conteo de billetes y monedas (null en cortes sin conteo).</summary>
+    [JsonPropertyName("desglose_efectivo")]
+    public System.Collections.Generic.Dictionary<string, decimal>? DesgloseEfectivo { get; set; }
+
     [JsonPropertyName("diferencia")]
     public decimal Diferencia { get; set; }
 

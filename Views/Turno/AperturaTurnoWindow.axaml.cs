@@ -55,8 +55,13 @@ public partial class AperturaTurnoWindow : Window
 
         // El cursor arranca en el fondo inicial.
         Opened +=
-            (_, _) =>
-                this.FindControl<NumericUpDown>("FondoInicialInput")?.Focus();
+            async (_, _) =>
+            {
+                await _viewModel.CargarFondoSugeridoAsync();
+
+                var campo = this.FindControl<NumericUpDown>("FondoInicialInput");
+                campo?.Focus();
+            };
     }
 
 
