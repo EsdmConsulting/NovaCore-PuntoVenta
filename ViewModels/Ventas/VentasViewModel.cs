@@ -4346,7 +4346,7 @@ private async Task EntregarTicketYLimpiarAsync(
                 // COPIAS SEGÚN LA FORMA DE PAGO
                 // =================================================
                 //
-                // Efectivo 2, tarjeta 3, transferencia o crédito 5
+                // Efectivo o tarjeta 3, transferencia o crédito 5
                 // (pago mixto: la que pida más). Van en un solo
                 // trabajo de impresión, cada una con su corte.
                 // =================================================
