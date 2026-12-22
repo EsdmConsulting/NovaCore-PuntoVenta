@@ -895,6 +895,28 @@ public class TicketVentaService
             AgregarTexto(bytes, $"({r.MontoLetra})\n");
         Izquierda(bytes);
 
+        // Lo que marca el sistema contra lo retirado. En el retiro de fin de
+        // turno (todo el efectivo) la diferencia queda en $0.00.
+        if (r.DisponibleAntes is { } enCaja)
+        {
+            var queda = r.DisponibleNuevo ?? (enCaja - r.Monto);
+
+            SeparadorDoble(bytes, ancho);
+            AgregarTexto(bytes, AlinearDosColumnas("Efectivo en caja:", $"${enCaja:N2}", ancho));
+            AgregarTexto(bytes, AlinearDosColumnas("Monto retirado:", $"-${r.Monto:N2}", ancho));
+            Separador(bytes, ancho);
+            Negrita(bytes, true);
+            AgregarTexto(bytes, AlinearDosColumnas("DIFERENCIA:", $"${queda:N2}", ancho));
+            Negrita(bytes, false);
+            if (queda == 0m)
+            {
+                Centrar(bytes);
+                AgregarTexto(bytes, "CAJA EN CERO\n");
+                Izquierda(bytes);
+            }
+            SeparadorDoble(bytes, ancho);
+        }
+
         if (r.Desglose is { Count: > 0 })
         {
             Separador(bytes, ancho);

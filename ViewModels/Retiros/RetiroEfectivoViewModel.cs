@@ -303,6 +303,14 @@ public partial class RetiroEfectivoViewModel : ViewModelBase
 
             var retiro = respuesta.Data;
             retiro.Cajero ??= PosSession.NombreUsuario;
+
+            // Para el vale (efectivo en caja vs. retirado): si el servidor no
+            // lo manda, se usa lo que se consultó al abrir el retiro.
+            if (retiro.DisponibleAntes is null && Disponible is { } antes && !retiro.Idempotente)
+            {
+                retiro.DisponibleAntes = antes;
+                retiro.DisponibleNuevo ??= antes - retiro.Monto;
+            }
             Resultado = retiro;
             SupervisorPassword = string.Empty;
 
