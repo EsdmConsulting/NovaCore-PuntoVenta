@@ -849,24 +849,41 @@ public class TicketVentaService
 
     public async Task<bool> ImprimirRetiroAsync(NovaCoreESDM.Models.Retiros.RetiroRegistrado r)
     {
+        // Nombre de la tienda, como en el ticket de venta.
+        string tienda;
+        try { tienda = await new NovaCoreESDM.Services.Configuration.TerminalConfigurationService().ObtenerOrigenTicketAsync(); }
+        catch { tienda = string.Empty; }
+
         var bytes = new List<byte>();
-        bytes.AddRange(ConstruirRetiro(r, "RESGUARDO GAVETA CAJERO", "Firma del SUPERVISOR que retira"));
-        bytes.AddRange(ConstruirRetiro(r, "ENTREGA BOVEDA / SUPERVISOR", "Firma del CAJERO que entrega"));
+        bytes.AddRange(ConstruirRetiro(r, "RESGUARDO GAVETA CAJERO", "Firma del SUPERVISOR que retira", tienda));
+        bytes.AddRange(ConstruirRetiro(r, "ENTREGA BOVEDA / SUPERVISOR", "Firma del CAJERO que entrega", tienda));
         return await _printerService.ImprimirAsync(bytes.ToArray(), $"Retiro {r.TextoFolio}");
     }
 
 
-    public byte[] ConstruirRetiro(NovaCoreESDM.Models.Retiros.RetiroRegistrado r, string tanto, string firmaPrincipal)
+    public byte[] ConstruirRetiro(NovaCoreESDM.Models.Retiros.RetiroRegistrado r, string tanto, string firmaPrincipal, string? tienda = null)
     {
         var formato = _formatoService.Obtener();
         var ancho = formato.AnchoCaracteres;
         var bytes = new List<byte>();
 
         bytes.AddRange(new byte[] { 0x1B, 0x40 });
+
+        // Diseño de Grupo Luisfer: logo y nombre de la tienda, como el ticket de venta.
+        if (formato.MostrarLogo)
+        {
+            Centrar(bytes);
+            AgregarLogo(bytes);
+        }
+
         Centrar(bytes);
         Negrita(bytes, true);
         foreach (var linea in formato.Encabezado)
             AgregarTexto(bytes, linea + "\n");
+        Negrita(bytes, false);
+        if (formato.MostrarUnidadOperativa && !string.IsNullOrWhiteSpace(tienda))
+            AgregarTexto(bytes, tienda + "\n");
+        Negrita(bytes, true);
         AgregarTexto(bytes, "\n");
         bytes.AddRange(new byte[] { 0x1D, 0x21, 0x11 });
         AgregarTexto(bytes, "RETIRO DE EFECTIVO\n");
