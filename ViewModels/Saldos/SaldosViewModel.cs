@@ -81,7 +81,7 @@ public partial class SaldosViewModel : ViewModelBase
 
     public bool HayPendiente => Estado?.SaldoPendiente > 0;
     public string TextoPendiente => HayPendiente
-        ? $"${Estado!.SaldoPendiente:N2} en depósitos por transferencia o cheque esperando validación. Se podrán usar cuando se validen."
+        ? $"${Estado!.SaldoPendiente:N2} por transferencia, cheque o depósito esperando validación. Se podrán usar cuando se validen."
         : string.Empty;
 
     public bool HayMovimientos => Movimientos.Count > 0;
@@ -416,7 +416,7 @@ public partial class SaldosViewModel : ViewModelBase
             });
 
             var aviso = QuedaPendiente
-                ? "Transferencia o cheque: el saldo se podrá usar cuando se valide el depósito."
+                ? "Transferencia, cheque o depósito: el saldo se podrá usar cuando se valide el pago."
                 : null;
 
             if (!await SolicitarConfirmacion("¿Registrar el depósito?", renglones, aviso))
@@ -435,6 +435,7 @@ public partial class SaldosViewModel : ViewModelBase
                 IdTurno = PosSession.IdTurno,
                 Monto = Monto,
                 FormaPagoSat = FormaPago.Clave,
+                TipoTransferencia = FormaPago.TipoTransferencia,
                 Referencia = string.IsNullOrWhiteSpace(Referencia) ? null : Referencia.Trim(),
                 Observaciones = string.IsNullOrWhiteSpace(Observaciones) ? null : Observaciones.Trim()
             });
@@ -450,6 +451,8 @@ public partial class SaldosViewModel : ViewModelBase
             deposito.Cajero ??= PosSession.NombreUsuario;
             deposito.Cliente ??= new ClienteComprobanteSaldo { Id = Estado.Cliente.Id, Nombre = Estado.Cliente.Nombre, Rfc = Estado.Cliente.Rfc };
             deposito.FormaPagoSat ??= FormaPago.Clave;
+            if (FormaPago.EsDeposito)
+                deposito.TipoTransferencia ??= FormaPago.TipoTransferencia;
 
             MensajeExito = deposito.EsPendienteValidacion
                 ? $"Depósito {deposito.TextoFolio} por ${deposito.Monto:N2} recibido. Se podrá usar cuando se valide la {FormaPago.Texto.ToLowerInvariant()}."

@@ -461,6 +461,8 @@ public class ReimpresionService
 
                     case FormasPagoPos.Transferencia:
                         ticket.Transferencia += pago.Importe;
+                        if (pago.EsDeposito)
+                            ticket.Deposito += pago.Importe;
                         var (cuenta, cliente) = NovaCoreESDM.Models.Ventas.TransferenciaReferencia.Separar(pago.Referencia);
                         if (cuenta.Length > 0 && !ticket.CuentasTransferencia.Contains(cuenta))
                             ticket.CuentasTransferencia.Add(cuenta);

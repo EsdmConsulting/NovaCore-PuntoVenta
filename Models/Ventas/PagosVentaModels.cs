@@ -60,6 +60,13 @@ public sealed class PagoVenta
     [JsonPropertyName("autorizacion")]
     public string? Autorizacion { get; set; }
 
+    /// <summary>Con id_forma_pago 3: "DEPOSITO" o "TRANSFERENCIA" (o vacío en pagos viejos).</summary>
+    [JsonPropertyName("tipo_transferencia")]
+    public string? TipoTransferencia { get; set; }
+
+    public bool EsDeposito =>
+        string.Equals(TipoTransferencia, FormasPagoPos.TipoDeposito, System.StringComparison.OrdinalIgnoreCase);
+
     [JsonPropertyName("estado")]
     public string Estado { get; set; } = string.Empty;
 

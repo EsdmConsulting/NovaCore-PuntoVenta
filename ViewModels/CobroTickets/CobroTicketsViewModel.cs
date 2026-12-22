@@ -357,6 +357,18 @@ public partial class CobroTicketsViewModel : ViewModelBase
     }
 
 
+    /// <summary>
+    /// «Editar» en la vista del ticket: se toma como la venta actual de esta
+    /// caja y se abre en Nueva venta, donde se cambia como cualquier venta
+    /// (mismas reglas: quitar productos pide lo de siempre) y se cobra ahí.
+    /// </summary>
+    public async Task EditarAsync(TicketEnviado ticket)
+    {
+        MensajeInfo = string.Empty;
+        await AbrirAsync(ticket.IdVenta, ticket.CodigoPase);
+    }
+
+
     private async Task AbrirAsync(int idVenta, string? codigoPase)
     {
         MensajeError = string.Empty;

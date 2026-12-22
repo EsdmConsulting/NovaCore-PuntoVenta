@@ -171,7 +171,7 @@
                                 <Button Classes="chipMonto" Content="$100" Tag="100" Click="MontoFijo_Click"/>
                                 <Button Classes="chipMonto" Content="$200" Tag="200" Click="MontoFijo_Click"/>
                                 <Button Classes="chipMonto" Content="$500" Tag="500" Click="MontoFijo_Click"/>
-                                <Button Classes="chipMonto" x:Name="BotonDosTarjetas" Content="2 tarjetas (6)"
+                                <Button Classes="chipMonto" x:Name="BotonDosTarjetas" Content="2 tarjetas (7)"
                                         Foreground="#1D4ED8" FontWeight="Bold"
                                         ToolTip.Tip="El cliente paga con 2 tarjetas: primero se cobra una parte y luego el resto"
                                         Click="DosTarjetas_Click"/>
@@ -202,7 +202,7 @@
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled">
 
-                <Grid RowDefinitions="*,*,Auto"
+                <Grid RowDefinitions="*,*,*"
                       ColumnDefinitions="*,*"
                       RowSpacing="10"
                       ColumnSpacing="14"
@@ -310,22 +310,45 @@
                     <Button x:Name="BotonSaldo"
                             Grid.Row="2"
                             Grid.Column="0"
-                            Grid.ColumnSpan="2"
-                            MinHeight="0"
-                            Padding="20,8"
                             Classes="metodo saldo"
                             Click="Saldo_Click">
-                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-                            <Border Classes="iconoMetodo" VerticalAlignment="Center">
-                                <PathIcon Data="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>
-                            </Border>
-                            <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                        <Grid RowDefinitions="Auto,*,Auto">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Border Classes="iconoMetodo">
+                                    <PathIcon Data="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>
+                                </Border>
+                                <Border Grid.Column="1" Classes="numero">
+                                    <TextBlock Text="5"/>
+                                </Border>
+                            </Grid>
+                            <StackPanel Grid.Row="2" Spacing="3" Margin="0,8,0,0">
                                 <TextBlock Classes="tituloMetodo" Text="Saldo del cliente"/>
-                                <TextBlock Classes="detalleMetodo" Text="Usar el dinero que el cliente depositó; lo que falte se cobra con otro método"/>
+                                <TextBlock Classes="detalleMetodo" Text="Usar el dinero a favor del cliente"/>
                             </StackPanel>
-                            <Border Grid.Column="2" Classes="numero" VerticalAlignment="Center">
-                                <TextBlock Text="5"/>
-                            </Border>
+                        </Grid>
+                    </Button>
+
+
+                    <!-- ============ DEPÓSITO BANCARIO (tecla 6) ============ -->
+
+                    <Button x:Name="BotonDeposito"
+                            Grid.Row="2"
+                            Grid.Column="1"
+                            Classes="metodo transferencia"
+                            Click="Deposito_Click">
+                        <Grid RowDefinitions="Auto,*,Auto">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Border Classes="iconoMetodo">
+                                    <PathIcon Data="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/>
+                                </Border>
+                                <Border Grid.Column="1" Classes="numero">
+                                    <TextBlock Text="6"/>
+                                </Border>
+                            </Grid>
+                            <StackPanel Grid.Row="2" Spacing="3" Margin="0,8,0,0">
+                                <TextBlock Classes="tituloMetodo" Text="Depósito"/>
+                                <TextBlock Classes="detalleMetodo" Text="El cliente depositó en la cuenta del banco"/>
+                            </StackPanel>
                         </Grid>
                     </Button>
 
@@ -383,7 +406,7 @@
                            HorizontalAlignment="Right"
                            VerticalAlignment="Center">
                     <StackPanel Classes="atajo">
-                        <Border Classes="tecla"><TextBlock Text="1 – 5"/></Border>
+                        <Border Classes="tecla"><TextBlock Text="1 – 7"/></Border>
                         <TextBlock Text="Elegir método"/>
                     </StackPanel>
                     <StackPanel Classes="atajo">

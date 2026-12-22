@@ -143,6 +143,11 @@ public class DepositarSaldoRequest
     /// <summary>01, 02, 03, 04, 28 (las mismas de los abonos).</summary>
     [JsonPropertyName("forma_pago_sat")] public string FormaPagoSat { get; set; } = "01";
 
+    /// <summary>Con 03: "DEPOSITO" o "TRANSFERENCIA". Solo se envía si hay.</summary>
+    [JsonPropertyName("tipo_transferencia")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? TipoTransferencia { get; set; }
+
     [JsonPropertyName("referencia")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Referencia { get; set; }
@@ -178,6 +183,7 @@ public class DepositoSaldo
     [JsonPropertyName("monto")] public decimal Monto { get; set; }
     [JsonPropertyName("forma_pago_sat")] public string? FormaPagoSat { get; set; }
     [JsonPropertyName("forma_pago_texto")] public string? FormaPagoTexto { get; set; }
+    [JsonPropertyName("tipo_transferencia")] public string? TipoTransferencia { get; set; }
     [JsonPropertyName("referencia")] public string? Referencia { get; set; }
     [JsonPropertyName("observaciones")] public string? Observaciones { get; set; }
     [JsonPropertyName("estado")] public string? Estado { get; set; }
@@ -196,7 +202,10 @@ public class DepositoSaldo
 
     public string TextoCaja => Caja?.Codigo ?? Caja?.Nombre ?? string.Empty;
 
-    public string TextoFormaPago => FormaPagoTexto ?? FormaPagoSaldo.Nombre(FormaPagoSat);
+    public string TextoFormaPago =>
+        TipoTransferencia == NovaCoreESDM.Models.Ventas.FormasPagoPos.TipoDeposito
+            ? "Depósito bancario"
+            : FormaPagoTexto ?? FormaPagoSaldo.Nombre(FormaPagoSat);
 
     public string TextoHora =>
         DateTime.TryParse(Fecha, CultureInfo.InvariantCulture, DateTimeStyles.None, out var f) ? f.ToString("HH:mm") : string.Empty;
@@ -247,9 +256,11 @@ public class DevolucionSaldo
 
 
 /// <summary>Formas de pago para depositar saldo (las mismas que en abonos).</summary>
-public sealed record FormaPagoSaldo(string Clave, string Texto, bool RequiereReferencia, bool QuedaPendiente)
+public sealed record FormaPagoSaldo(string Clave, string Texto, bool RequiereReferencia, bool QuedaPendiente, string? TipoTransferencia = null)
 {
-    public string Icono => Clave switch
+    public bool EsDeposito => TipoTransferencia == NovaCoreESDM.Models.Ventas.FormasPagoPos.TipoDeposito;
+
+    public string Icono => EsDeposito ? NovaCoreESDM.Models.Abonos.FormaPagoAbono.IconoDeposito : Clave switch
     {
         "01" => "M19 14V6c0-1.1-.9-2-2-2H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zm-9-1c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm13-6v11c0 1.1-.9 2-2 2H4v-2h17V7h2z",
         "04" or "28" => "M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z",
@@ -261,15 +272,18 @@ public sealed record FormaPagoSaldo(string Clave, string Texto, bool RequiereRef
 
     public override string ToString() => Texto;
 
-    public static string Nombre(string? clave) =>
-        Todas.FirstOrDefault(f => f.Clave == clave)?.Texto ?? clave ?? string.Empty;
+    public static string Nombre(string? clave, string? tipoTransferencia = null) =>
+        (tipoTransferencia == NovaCoreESDM.Models.Ventas.FormasPagoPos.TipoDeposito && clave == "03"
+            ? "Depósito bancario"
+            : Todas.FirstOrDefault(f => f.Clave == clave)?.Texto) ?? clave ?? string.Empty;
 
     public static readonly IReadOnlyList<FormaPagoSaldo> Todas = new[]
     {
         new FormaPagoSaldo("01", "Efectivo", false, false),
         new FormaPagoSaldo("04", "Tarjeta de crédito", true, false),
         new FormaPagoSaldo("28", "Tarjeta de débito", true, false),
-        new FormaPagoSaldo("03", "Transferencia", true, true),
-        new FormaPagoSaldo("02", "Cheque", true, true)
+        new FormaPagoSaldo("03", "Transferencia", true, true, NovaCoreESDM.Models.Ventas.FormasPagoPos.TipoTransferencia),
+        new FormaPagoSaldo("02", "Cheque", true, true),
+        new FormaPagoSaldo("03", "Depósito bancario", true, true, NovaCoreESDM.Models.Ventas.FormasPagoPos.TipoDeposito)
     };
 }

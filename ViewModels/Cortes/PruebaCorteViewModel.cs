@@ -488,7 +488,12 @@ public partial class PruebaCorteViewModel : ViewModelBase
         FormasPago.Clear();
         AgregarFormaPago("Efectivo", ventas.VentasEfectivo, cobrado, "#16A34A", "#EAF7EF", ventas.TicketsEfectivo);
         AgregarFormaPago("Tarjeta", ventas.VentasTarjetas, cobrado, "#2563EB", "#EAF1FE", ventas.TicketsTarjetas);
-        AgregarFormaPago("Transferencia", ventas.VentasTransferencias, cobrado, "#0F766E", "#E6F4F2", ventas.TicketsTransferencias);
+        // Los depósitos vienen dentro de las transferencias: se muestran aparte.
+        var depositos = Math.Min(Math.Max(ventas.VentasDepositos, 0m), ventas.VentasTransferencias);
+        AgregarFormaPago("Transferencia", ventas.VentasTransferencias - depositos, cobrado, "#0F766E", "#E6F4F2",
+            Math.Max(0, ventas.TicketsTransferencias - ventas.TicketsDepositos));
+        if (depositos > 0m)
+            AgregarFormaPago("Depósito", depositos, cobrado, "#0E7490", "#E0F2F7", ventas.TicketsDepositos);
         AgregarFormaPago("Crédito", ventas.VentasCredito, cobrado, "#6D4AE0", "#F1EEFE", ventas.TicketsCredito);
 
         if (ventas.VentasOtras != 0)

@@ -74,7 +74,7 @@ public class TicketVentaService
 
     /// <summary>
     /// Copias según cómo se pagó (pedido de la empresa):
-    /// efectivo o tarjeta 3, transferencia o crédito 5.
+    /// tarjeta 3; transferencia, depósito o crédito 5; efectivo 2.
     /// Pago mixto: las de la forma que pida más.
     /// Lo demás (p. ej. solo saldo del cliente), 2.
     /// </summary>
@@ -87,7 +87,7 @@ public class TicketVentaService
         if (esCredito || ticket.Transferencia > 0)
             return 5;
 
-        if (ticket.Tarjeta > 0 || ticket.Efectivo > 0)
+        if (ticket.Tarjeta > 0)
             return 3;
 
         return 2;
@@ -1671,9 +1671,19 @@ public class TicketVentaService
 
         if (ticket.Transferencia > 0)
         {
-            AgregarTexto(
-                bytes,
-                AlinearDosColumnas("Transferencia:", $"${ticket.Transferencia:N2}", ancho));
+            // El depósito viene incluido en la transferencia: se separa.
+            var deposito = Math.Min(Math.Max(ticket.Deposito, 0m), ticket.Transferencia);
+            var transferencia = ticket.Transferencia - deposito;
+
+            if (transferencia > 0)
+                AgregarTexto(
+                    bytes,
+                    AlinearDosColumnas("Transferencia:", $"${transferencia:N2}", ancho));
+
+            if (deposito > 0)
+                AgregarTexto(
+                    bytes,
+                    AlinearDosColumnas("Deposito:", $"${deposito:N2}", ancho));
 
             foreach (var cuenta in ticket.CuentasTransferencia)
                 AgregarTexto(bytes, $" A: {cuenta}\n");

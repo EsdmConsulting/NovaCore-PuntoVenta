@@ -325,6 +325,47 @@ public partial class CortesViewModel
         VentasTransferencia.ToString("C2");
 
 
+    // Depósitos bancarios (ya incluidos en las transferencias).
+    private decimal _ventasDeposito;
+
+    public decimal VentasDeposito
+    {
+        get => _ventasDeposito;
+        set
+        {
+            if (SetField(ref _ventasDeposito, value))
+            {
+                OnPropertyChanged(nameof(VentasDepositoTexto));
+                OnPropertyChanged(nameof(HayVentasDeposito));
+            }
+        }
+    }
+
+    public bool HayVentasDeposito => VentasDeposito > 0m;
+
+    public string VentasDepositoTexto => $"Incluye depósitos: {VentasDeposito:C2}";
+
+
+    private decimal _abonosCreditoDeposito;
+
+    public decimal AbonosCreditoDeposito
+    {
+        get => _abonosCreditoDeposito;
+        set
+        {
+            if (SetField(ref _abonosCreditoDeposito, value))
+            {
+                OnPropertyChanged(nameof(AbonosCreditoDepositoTexto));
+                OnPropertyChanged(nameof(HayAbonosCreditoDeposito));
+            }
+        }
+    }
+
+    public bool HayAbonosCreditoDeposito => AbonosCreditoDeposito > 0m;
+
+    public string AbonosCreditoDepositoTexto => $"Incluye depósitos: {AbonosCreditoDeposito:C2}";
+
+
     private decimal _ventasCredito;
 
     public decimal VentasCredito
@@ -817,6 +858,10 @@ public partial class CortesViewModel
                 resumen.Ventas?.Transferencias ??
                 0m;
 
+            VentasDeposito =
+                resumen.Ventas?.Depositos ??
+                0m;
+
 
             VentasCredito =
                 resumen.Ventas?.Credito ??
@@ -839,6 +884,10 @@ public partial class CortesViewModel
 
             AbonosCreditoTransferencia =
                 resumen.AbonosCredito?.Transferencias ??
+                0m;
+
+            AbonosCreditoDeposito =
+                resumen.AbonosCredito?.Depositos ??
                 0m;
 
             AbonosPorValidar =
@@ -1207,6 +1256,9 @@ public partial class CortesViewModel
         VentasTransferencia =
             0m;
 
+        VentasDeposito =
+            0m;
+
 
         VentasCredito =
             0m;
@@ -1225,6 +1277,9 @@ public partial class CortesViewModel
 
 
         AbonosCreditoTransferencia =
+            0m;
+
+        AbonosCreditoDeposito =
             0m;
 
         CargarSaldosClientes(null);

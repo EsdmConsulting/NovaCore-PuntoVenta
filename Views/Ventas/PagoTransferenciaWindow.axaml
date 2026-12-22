@@ -61,13 +61,13 @@
                 <StackPanel Grid.Column="1"
                             VerticalAlignment="Center"
                             Spacing="3">
-                    <TextBlock Text="TRANSFERENCIA BANCARIA"
+                    <TextBlock x:Name="TextoEtiqueta" Text="TRANSFERENCIA BANCARIA"
                                Foreground="#0F766E"
                                FontSize="11"
                                FontWeight="Bold"
                                LetterSpacing="1.6"
                                LineHeight="16"/>
-                    <TextBlock Text="Total a transferir"
+                    <TextBlock x:Name="TextoTituloTotal" Text="Total a transferir"
                                Foreground="#0B1220"
                                FontSize="19"
                                FontWeight="Bold"/>
@@ -132,7 +132,7 @@
 
                         <Grid ColumnDefinitions="*,Auto"
                               Margin="20,16,16,10">
-                            <TextBlock Text="¿A qué cuenta transfirió el cliente?"
+                            <TextBlock x:Name="TextoPreguntaCuenta" Text="¿A qué cuenta transfirió el cliente?"
                                        Foreground="#0B1220"
                                        FontSize="16"
                                        FontWeight="Bold"
@@ -226,7 +226,7 @@
                                        Foreground="#7A4E05"
                                        FontSize="14"
                                        FontWeight="Bold"/>
-                            <TextBlock Text="Confirma únicamente cuando hayas comprobado que la transferencia fue recibida en la cuenta."
+                            <TextBlock x:Name="TextoVerifica" Text="Confirma únicamente cuando hayas comprobado que la transferencia fue recibida en la cuenta."
                                        Foreground="#92600A"
                                        FontSize="13"
                                        TextWrapping="Wrap"/>
@@ -297,7 +297,7 @@
                             HorizontalAlignment="Center">
                     <StackPanel Classes="atajo">
                         <Border Classes="tecla"><TextBlock Text="Enter"/></Border>
-                        <TextBlock Text="Confirmar transferencia"/>
+                        <TextBlock x:Name="TextoTeclaConfirmar" Text="Confirmar transferencia"/>
                     </StackPanel>
                     <StackPanel Classes="atajo">
                         <Border Classes="tecla"><TextBlock Text="Esc"/></Border>
@@ -328,7 +328,7 @@
                         <StackPanel Orientation="Horizontal" Spacing="9">
                             <PathIcon Width="18" Height="18"
                                       Data="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
-                            <TextBlock Text="Confirmar transferencia" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="TextoBotonConfirmar" Text="Confirmar transferencia" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
 

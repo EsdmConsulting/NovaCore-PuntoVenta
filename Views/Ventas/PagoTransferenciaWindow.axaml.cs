@@ -23,11 +23,33 @@ public partial class PagoTransferenciaWindow : Window
     private List<CuentaTransferencia> _cuentas = new();
 
 
+    /// <summary>true = pago por DEPÓSITO bancario (mismos datos que transferencia).</summary>
+    public bool EsDeposito { get; }
+
+    private string Palabra => EsDeposito ? "depósito" : "transferencia";
+
+
     public PagoTransferenciaWindow(
         decimal totalVenta,
-        string? nombreCliente = null)
+        string? nombreCliente = null,
+        bool esDeposito = false)
     {
         InitializeComponent();
+
+        EsDeposito = esDeposito;
+
+        if (esDeposito)
+        {
+            Title = "Pago por depósito";
+            TextoEtiqueta.Text = "DEPÓSITO BANCARIO";
+            TextoTituloTotal.Text = "Total a depositar";
+            CajaNombreCliente.Watermark = "Quien hizo el depósito";
+            TextoPreguntaCuenta.Text = "¿A qué cuenta depositó el cliente?";
+            TextoVerifica.Text = "Confirma únicamente cuando hayas comprobado que el depósito fue recibido en la cuenta.";
+            TextoTeclaConfirmar.Text = "Confirmar depósito";
+            TextoBotonConfirmar.Text = "Confirmar depósito";
+            TextoSinCuentas.Text = "No hay cuentas configuradas para el punto de venta. Pide al administrador que las marque en Catálogos › Bancos. Puedes registrar el depósito sin elegir cuenta.";
+        }
 
         CajaNombreCliente.Text = nombreCliente?.Trim() ?? string.Empty;
 
@@ -132,7 +154,7 @@ public partial class PagoTransferenciaWindow : Window
 
         if (nombre.Length < 3)
         {
-            TextoMensaje.Text = "Escribe el nombre del cliente que hizo la transferencia.";
+            TextoMensaje.Text = $"Escribe el nombre del cliente que hizo el {Palabra}.";
             CajaNombreCliente.Focus();
             return;
         }
@@ -144,7 +166,7 @@ public partial class PagoTransferenciaWindow : Window
 
         if (_cuentas.Count > 0 && CuentaElegida is null)
         {
-            TextoMensaje.Text = "Elige la cuenta a la que transfirió el cliente.";
+            TextoMensaje.Text = EsDeposito ? "Elige la cuenta a la que depositó el cliente." : "Elige la cuenta a la que transfirió el cliente.";
             ListaCuentas.Focus();
             return;
         }
@@ -156,7 +178,8 @@ public partial class PagoTransferenciaWindow : Window
 
         var confirmacion =
             new ConfirmarTransferenciaWindow(
-                TotalVenta
+                TotalVenta,
+                EsDeposito
             );
 
 
@@ -192,7 +215,7 @@ public partial class PagoTransferenciaWindow : Window
             string.Empty;
 
         TextoProcesando.Text =
-            "Preparando registro de transferencia...";
+            $"Preparando registro de {Palabra}...";
 
 
         /*

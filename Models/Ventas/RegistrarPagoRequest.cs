@@ -24,6 +24,16 @@ public class RegistrarPagoRequest
     public string Autorizacion { get; set; }
         = string.Empty;
 
+    /// <summary>Con id_forma_pago 3: "DEPOSITO" o "TRANSFERENCIA". Solo se envía si hay.</summary>
+    [JsonPropertyName("tipo_transferencia")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? TipoTransferencia { get; set; }
+
+    /// <summary>Quien transfirió o depositó (máx. 150). Solo se envía si hay.</summary>
+    [JsonPropertyName("nombre_ordenante")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NombreOrdenante { get; set; }
+
     /// <summary>
     /// El cajero confirmó que la autorización repetida en la misma terminal
     /// es otro voucher (409 AUTORIZACION_DUPLICADA). Solo se envía si es true.

@@ -11,7 +11,8 @@ public enum AccionTicketEnviado
 {
     Nada,
     Cobrar,
-    CancelarVenta
+    CancelarVenta,
+    Editar
 }
 
 
@@ -41,6 +42,12 @@ public partial class TicketEnviadoWindow : Window
                 e.Handled = true;
                 Close();
             }
+            else if (e.Key == Key.F2)
+            {
+                e.Handled = true;
+                Accion = AccionTicketEnviado.Editar;
+                Close();
+            }
         };
     }
 
@@ -51,6 +58,13 @@ public partial class TicketEnviadoWindow : Window
     private void Cobrar_Click(object? sender, RoutedEventArgs e)
     {
         Accion = AccionTicketEnviado.Cobrar;
+        Close();
+    }
+
+
+    private void Editar_Click(object? sender, RoutedEventArgs e)
+    {
+        Accion = AccionTicketEnviado.Editar;
         Close();
     }
 

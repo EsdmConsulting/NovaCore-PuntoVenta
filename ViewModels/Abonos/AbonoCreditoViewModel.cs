@@ -651,8 +651,8 @@ public partial class AbonoCreditoViewModel : ViewModelBase
                 avisos.Add(TextoRepartoExcedente(MontoCalculado - aFavor, aFavor) + ".");
             if (FormaPago.QuedaPendiente)
                 avisos.Add(aFavor > 0
-                    ? "Transferencia o cheque: se entrega recibo PROVISIONAL; la deuda no baja ni se acredita el saldo a favor hasta que Crédito valide el depósito."
-                    : "Transferencia o cheque: se entrega recibo PROVISIONAL y el saldo baja cuando Crédito valide el depósito.");
+                    ? "Transferencia, cheque o depósito: se entrega recibo PROVISIONAL; la deuda no baja ni se acredita el saldo a favor hasta que Crédito valide el depósito."
+                    : "Transferencia, cheque o depósito: se entrega recibo PROVISIONAL y el saldo baja cuando Crédito valide el depósito.");
             var aviso = avisos.Count > 0 ? string.Join(Environment.NewLine, avisos) : null;
 
             var seguro = await SolicitarConfirmacion(
@@ -684,6 +684,7 @@ public partial class AbonoCreditoViewModel : ViewModelBase
                     ? candidatos.Select(d => new AplicacionAbono { IdDocumentoCredito = d.Id, Monto = d.MontoAplicar }).ToList()
                     : null,
                 FormaPagoSat = FormaPago.Clave,
+                TipoTransferencia = FormaPago.TipoTransferencia,
                 Referencia = string.IsNullOrWhiteSpace(Referencia) ? null : Referencia.Trim(),
                 Observaciones = string.IsNullOrWhiteSpace(Observaciones) ? null : Observaciones.Trim(),
                 Correo = string.IsNullOrWhiteSpace(Correo) ? null : Correo.Trim(),
@@ -702,6 +703,11 @@ public partial class AbonoCreditoViewModel : ViewModelBase
             // De la forma de pago dependen cuántos tantos se imprimen.
             if (string.IsNullOrWhiteSpace(abono.FormaPagoSat))
                 abono.FormaPagoSat = FormaPago.Clave;
+            if (FormaPago.EsDeposito && abono.FormaPagoSat == "03")
+            {
+                abono.TipoTransferencia ??= FormaPago.TipoTransferencia;
+                abono.FormaPagoTexto = "Depósito bancario";
+            }
             abono.Cliente ??= new ClienteRecibo { Nombre = EstadoCuenta.Cliente.Nombre, Rfc = EstadoCuenta.Cliente.Rfc };
             abono.RequiereFactura |= RequiereFactura;
             Resultado = abono;

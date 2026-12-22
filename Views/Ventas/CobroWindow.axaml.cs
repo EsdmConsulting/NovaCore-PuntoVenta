@@ -104,6 +104,7 @@ public partial class CobroWindow : Window
             !NovaCoreESDM.Services.Offline.ConexionService.EstaEnLinea)
         {
             BotonTransferencia.IsEnabled = false;
+            BotonDeposito.IsEnabled = false;
             BotonSaldo.IsEnabled = false;
 
             TextoDetalleTarjeta.Text = "Terminal externa (datos del voucher)";
@@ -166,7 +167,7 @@ public partial class CobroWindow : Window
             return;
         }
 
-        if (e.Key is Key.D6 or Key.NumPad6)
+        if (e.Key is Key.D7 or Key.NumPad7)
         {
             e.Handled = true;
             if (BotonDosTarjetas.IsEnabled)
@@ -181,7 +182,8 @@ public partial class CobroWindow : Window
                 BotonTarjeta,
                 BotonTransferencia,
                 BotonCredito,
-                BotonSaldo
+                BotonSaldo,
+                BotonDeposito
             };
 
 
@@ -193,6 +195,7 @@ public partial class CobroWindow : Window
                 Key.D3 or Key.NumPad3 => 2,
                 Key.D4 or Key.NumPad4 => 3,
                 Key.D5 or Key.NumPad5 => 4,
+                Key.D6 or Key.NumPad6 => 5,
                 _ => -1
             };
 
@@ -508,6 +511,24 @@ public partial class CobroWindow : Window
 
         MetodoSeleccionado =
             "TRANSFERENCIA";
+
+        Close(true);
+    }
+
+
+    // =========================================================
+    // DEPÓSITO BANCARIO (se registra como transferencia tipo DEPOSITO)
+    // =========================================================
+
+    private async void Deposito_Click(
+        object? sender,
+        RoutedEventArgs e)
+    {
+        if (!await MontoConfirmadoAsync("Depósito"))
+            return;
+
+        MetodoSeleccionado =
+            "DEPOSITO";
 
         Close(true);
     }

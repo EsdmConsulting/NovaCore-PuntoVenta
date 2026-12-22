@@ -79,6 +79,9 @@ public class TicketVenta
 
     public decimal Transferencia { get; set; }
 
+    /// <summary>Parte de <see cref="Transferencia"/> que fue por depósito bancario.</summary>
+    public decimal Deposito { get; set; }
+
     /// <summary>Reimpresión: pagos con otra forma (ni efectivo, tarjeta, transferencia ni saldo).</summary>
     public List<(string Forma, decimal Importe)> OtrosPagos { get; set; } = new();
 

@@ -231,6 +231,11 @@ public class RegistrarAbonoRequest
 
     [JsonPropertyName("forma_pago_sat")] public string FormaPagoSat { get; set; } = "01";
 
+    /// <summary>Con 03: "DEPOSITO" o "TRANSFERENCIA". Solo se envía si hay.</summary>
+    [JsonPropertyName("tipo_transferencia")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? TipoTransferencia { get; set; }
+
     [JsonPropertyName("referencia")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Referencia { get; set; }
@@ -296,6 +301,7 @@ public class AbonoRegistrado
     [JsonPropertyName("monto")] public decimal Monto { get; set; }
     [JsonPropertyName("forma_pago_sat")] public string? FormaPagoSat { get; set; }
     [JsonPropertyName("forma_pago_texto")] public string? FormaPagoTexto { get; set; }
+    [JsonPropertyName("tipo_transferencia")] public string? TipoTransferencia { get; set; }
     [JsonPropertyName("referencia")] public string? Referencia { get; set; }
     [JsonPropertyName("observaciones")] public string? Observaciones { get; set; }
     [JsonPropertyName("saldo_anterior")] public decimal SaldoAnterior { get; set; }
@@ -350,10 +356,13 @@ public class AbonoRegistrado
 
 
 /// <summary>Formas de pago que acepta la caja para abonos.</summary>
-public sealed record FormaPagoAbono(string Clave, string Nombre, bool RequiereReferencia, bool QuedaPendiente)
+public sealed record FormaPagoAbono(string Clave, string Nombre, bool RequiereReferencia, bool QuedaPendiente, string? TipoTransferencia = null)
 {
+    /// <summary>Depósito bancario: clave SAT 03 con tipo_transferencia DEPOSITO.</summary>
+    public bool EsDeposito => TipoTransferencia == NovaCoreESDM.Models.Ventas.FormasPagoPos.TipoDeposito;
+
     /// <summary>Ícono de la tarjeta de selección.</summary>
-    public string Icono => Clave switch
+    public string Icono => EsDeposito ? IconoDeposito : Clave switch
     {
         "01" => "M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z",
         "04" or "28" => "M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z",
@@ -361,7 +370,9 @@ public sealed record FormaPagoAbono(string Clave, string Nombre, bool RequiereRe
         _ => "M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"
     };
 
-    public string NombreCorto => Clave switch
+    internal const string IconoDeposito = "M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z";
+
+    public string NombreCorto => EsDeposito ? "Depósito" : Clave switch
     {
         "04" => "T. crédito",
         "28" => "T. débito",
@@ -381,7 +392,8 @@ public sealed record FormaPagoAbono(string Clave, string Nombre, bool RequiereRe
         new FormaPagoAbono("01", "Efectivo", false, false),
         new FormaPagoAbono("04", "Tarjeta de crédito", true, false),
         new FormaPagoAbono("28", "Tarjeta de débito", true, false),
-        new FormaPagoAbono("03", "Transferencia", true, true),
-        new FormaPagoAbono("02", "Cheque nominativo", true, true)
+        new FormaPagoAbono("03", "Transferencia", true, true, NovaCoreESDM.Models.Ventas.FormasPagoPos.TipoTransferencia),
+        new FormaPagoAbono("02", "Cheque nominativo", true, true),
+        new FormaPagoAbono("03", "Depósito bancario", true, true, NovaCoreESDM.Models.Ventas.FormasPagoPos.TipoDeposito)
     };
 }

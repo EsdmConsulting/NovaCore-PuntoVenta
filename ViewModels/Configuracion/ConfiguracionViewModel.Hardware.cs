@@ -35,6 +35,7 @@ public partial class ConfiguracionViewModel
             Papel58mm = es58;
             Papel80mm = !es58;
             ImprimirEnviosEnCaja = _formatoConfiguracion.Obtener().ImprimirEnviosEnCaja;
+            ImprimirOrdenSurtido = _formatoConfiguracion.Obtener().ImprimirOrdenSurtido;
             TecladoEstiloSan = NovaCoreESDM.Services.Configuration.TecladoConfigurationService.EsSan;
             VistaMostrador = NovaCoreESDM.Services.Configuration.VistaVentaConfigurationService.EsMostrador;
             CajaRapida = NovaCoreESDM.Services.Configuration.CajaRapidaConfigurationService.Habilitada;
@@ -42,6 +43,30 @@ public partial class ConfiguracionViewModel
         finally
         {
             _cargandoPapel = false;
+        }
+    }
+
+    /// <summary>Al cobrar un ticket enviado (F6): imprimir también la orden de surtido.</summary>
+    [ObservableProperty]
+    private bool imprimirOrdenSurtido;
+
+    partial void OnImprimirOrdenSurtidoChanged(bool value)
+    {
+        if (_cargandoPapel)
+            return;
+
+        try
+        {
+            var formato = _formatoConfiguracion.Obtener();
+            formato.ImprimirOrdenSurtido = value;
+            _formatoConfiguracion.Guardar(formato);
+            MensajePapel = value
+                ? "Al cobrar, esta caja imprimirá también la orden de surtido."
+                : "La orden de surtido ya no sale al cobrar; se imprime desde Reimpresión › Surtido.";
+        }
+        catch (Exception ex)
+        {
+            MensajePapel = $"No se pudo guardar la opción: {ex.Message}";
         }
     }
 

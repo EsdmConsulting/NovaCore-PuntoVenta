@@ -328,7 +328,7 @@
                                     </ListBox.ItemTemplate>
                                 </ListBox>
                                 <Border Classes="dato" Background="#FFF7E6" IsVisible="{Binding QuedaPendiente}">
-                                    <TextBlock Text="Transferencia y cheque: el saldo se podrá usar cuando se valide el depósito."
+                                    <TextBlock Text="Transferencia, cheque y depósito: el saldo se podrá usar cuando se valide el pago."
                                                FontSize="12" Foreground="#9A3412" TextWrapping="Wrap"/>
                                 </Border>
 

@@ -84,6 +84,18 @@ public partial class VentasViewModel
         if (envio is null || _idVentaEnvio != IdVentaActual || IdVentaActual <= 0)
             return;
 
+        // Por equipo (Configuración): si está apagado, la orden de surtido
+        // no sale al cobrar; se imprime cuando se necesite desde Reimpresión.
+        try
+        {
+            if (!new NovaCoreESDM.Services.Configuration.TicketFormatConfigurationService().Obtener().ImprimirOrdenSurtido)
+                return;
+        }
+        catch
+        {
+            return;
+        }
+
         try
         {
             var impreso = await _ticketVentaService.ImprimirSurtidoAsync(

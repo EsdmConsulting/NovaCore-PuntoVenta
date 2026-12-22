@@ -62,4 +62,8 @@ public class TicketFormatConfiguration
     // Caja que cobra: imprime sola el pase de cada ticket que le envían
     // con F6 (sondeo cada segundo). Se apaga por equipo desde Configuración.
     public bool ImprimirEnviosEnCaja { get; set; } = true;
+
+    // Al cobrar un ticket enviado (F6), imprimir también la orden de surtido
+    // (sin precios). Apagado: se imprime solo desde Reimpresión › Surtido.
+    public bool ImprimirOrdenSurtido { get; set; } = false;
 }

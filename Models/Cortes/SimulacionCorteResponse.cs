@@ -93,6 +93,10 @@ public class SimulacionVentas
     [JsonPropertyName("ventas_transferencias")]
     public decimal VentasTransferencias { get; set; }
 
+    /// <summary>Parte de ventas_transferencias que fue por depósito.</summary>
+    [JsonPropertyName("ventas_depositos")]
+    public decimal VentasDepositos { get; set; }
+
     [JsonPropertyName("ventas_otras")]
     public decimal VentasOtras { get; set; }
 
@@ -107,6 +111,9 @@ public class SimulacionVentas
 
     [JsonPropertyName("tickets_transferencias")]
     public int TicketsTransferencias { get; set; }
+
+    [JsonPropertyName("tickets_depositos")]
+    public int TicketsDepositos { get; set; }
 
     [JsonPropertyName("tickets_otras")]
     public int TicketsOtras { get; set; }

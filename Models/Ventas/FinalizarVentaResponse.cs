@@ -98,6 +98,10 @@ public class FinalizarVentaData
     [JsonPropertyName("transferencias")]
     public decimal Transferencias { get; set; }
 
+    /// <summary>Parte de «transferencias» que fue por depósito (ya incluida ahí).</summary>
+    [JsonPropertyName("depositos")]
+    public decimal Depositos { get; set; }
+
     /// <summary>Pagado con el saldo (monedero) de un cliente.</summary>
     [JsonPropertyName("saldo_cliente")]
     public decimal SaldoCliente { get; set; }

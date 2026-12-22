@@ -61,7 +61,7 @@
 
                 <StackPanel Spacing="4"
                             HorizontalAlignment="Center">
-                    <TextBlock Text="¿Ya verificaste la transferencia?"
+                    <TextBlock x:Name="TextoPregunta" Text="¿Ya verificaste la transferencia?"
                                Foreground="#0B1220"
                                FontSize="24"
                                FontWeight="Bold"
@@ -102,7 +102,7 @@
                                        FontSize="10"
                                        FontWeight="Bold"
                                        LetterSpacing="1.4"/>
-                            <TextBlock Text="Transferencia bancaria"
+                            <TextBlock x:Name="TextoForma" Text="Transferencia bancaria"
                                        Foreground="#475569"
                                        FontSize="13"/>
                         </StackPanel>

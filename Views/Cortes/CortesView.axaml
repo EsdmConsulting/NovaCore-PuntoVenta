@@ -590,6 +590,9 @@
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
                             <TextBlock Classes="miniEtiqueta" Text="Transferencias"/>
                             <TextBlock Classes="miniValor" Text="{Binding VentasTransferenciaTexto}"/>
+                            <TextBlock Text="{Binding VentasDepositoTexto}"
+                                       IsVisible="{Binding HayVentasDeposito}"
+                                       Foreground="#0E7490" FontSize="11" FontWeight="SemiBold"/>
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -955,6 +958,9 @@
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
                             <TextBlock Classes="miniEtiqueta" Text="Abonos de crédito · transferencia"/>
                             <TextBlock Classes="miniValor" Text="{Binding AbonosCreditoTransferenciaTexto}"/>
+                            <TextBlock Text="{Binding AbonosCreditoDepositoTexto}"
+                                       IsVisible="{Binding HayAbonosCreditoDeposito}"
+                                       Foreground="#0E7490" FontSize="11" FontWeight="SemiBold"/>
                             <TextBlock Text="{Binding AbonosPorValidarTexto}"
                                        IsVisible="{Binding HayAbonosPorValidar}"
                                        Foreground="#9A3412" FontSize="11" TextWrapping="Wrap"/>

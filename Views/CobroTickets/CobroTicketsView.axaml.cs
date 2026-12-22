@@ -126,6 +126,10 @@ public partial class CobroTicketsView : UserControl
                 await _viewModel.CancelarDesdeTicketAsync(ticket);
                 break;
 
+            case AccionTicketEnviado.Editar:
+                await _viewModel.EditarAsync(ticket);
+                break;
+
             case AccionTicketEnviado.Cobrar:
                 if (!await _viewModel.TomarParaCobrarAsync(ticket))
                     return;

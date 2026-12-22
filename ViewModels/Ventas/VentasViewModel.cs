@@ -265,6 +265,8 @@ public partial class VentasViewModel : ViewModelBase
     private int _idVentaCuentasTransferencia;
     private readonly List<string> _cuentasTransferenciaTicket = new();
     private readonly List<string> _clientesTransferenciaTicket = new();
+    // Parte de las transferencias de esta venta que fue por depósito.
+    private decimal _depositoTicket;
     private decimal _efectivoRecibidoTicket;
     private decimal _cambioTicket;
 
@@ -3012,12 +3014,25 @@ public async Task<bool> RegistrarPagoEfectivoAsync(
 // REGISTRO DE PAGO POR TRANSFERENCIA
 // =========================================================
 
+/// <summary>Todas las transferencias de la venta fueron depósito.</summary>
+private bool EsTodoDeposito(decimal transferencias, decimal depositosServidor)
+{
+    var deposito = depositosServidor > 0m
+        ? depositosServidor
+        : (_idVentaCuentasTransferencia == IdVentaActual ? _depositoTicket : 0m);
+    return transferencias > 0m && deposito >= transferencias;
+}
+
+
 public async Task<bool> RegistrarPagoTransferenciaAsync(
     decimal importeAplicado,
     CuentaTransferencia? cuenta = null,
-    string? nombreCliente = null)
+    string? nombreCliente = null,
+    bool esDeposito = false)
 {
-    if (BloquearSinConexion("cobrar con transferencia"))
+    var palabra = esDeposito ? "el depósito" : "la transferencia";
+
+    if (BloquearSinConexion(esDeposito ? "cobrar con depósito" : "cobrar con transferencia"))
         return false;
 
 
@@ -3078,7 +3093,13 @@ public async Task<bool> RegistrarPagoTransferenciaAsync(
                     TransferenciaReferencia.Armar(cuenta?.TextoCorto, nombreCliente),
 
                 Autorizacion =
-                    string.Empty
+                    string.Empty,
+
+                TipoTransferencia =
+                    esDeposito ? FormasPagoPos.TipoDeposito : FormasPagoPos.TipoTransferencia,
+
+                NombreOrdenante =
+                    string.IsNullOrWhiteSpace(nombreCliente) ? null : nombreCliente.Trim()
             };
 
 
@@ -3107,7 +3128,7 @@ public async Task<bool> RegistrarPagoTransferenciaAsync(
                 string.IsNullOrWhiteSpace(
                     resultado.Msg
                 )
-                    ? "No fue posible registrar la transferencia."
+                    ? $"No fue posible registrar {palabra}."
                     : resultado.Msg;
 
             return false;
@@ -3125,7 +3146,11 @@ public async Task<bool> RegistrarPagoTransferenciaAsync(
             _idVentaCuentasTransferencia = IdVentaActual;
             _cuentasTransferenciaTicket.Clear();
             _clientesTransferenciaTicket.Clear();
+            _depositoTicket = 0m;
         }
+
+        if (esDeposito)
+            _depositoTicket += importeAplicado;
 
         if (cuenta is not null)
             _cuentasTransferenciaTicket.Add(cuenta.TextoCorto);
@@ -3175,7 +3200,7 @@ public async Task<bool> RegistrarPagoTransferenciaAsync(
     catch (Exception ex)
     {
         MensajeError =
-            $"No fue posible registrar la transferencia: {ex.Message}";
+            $"No fue posible registrar {palabra}: {ex.Message}";
 
         return false;
     }
@@ -4132,7 +4157,7 @@ public async Task<bool> FinalizarVentaAsync()
                             : resultado.Data.Tarjetas > 0
                                 ? "Tarjeta"
                                 : resultado.Data.Transferencias > 0
-                                    ? "Transferencia"
+                                    ? (EsTodoDeposito(resultado.Data.Transferencias, resultado.Data.Depositos) ? "Depósito" : "Transferencia")
                                     : PagadoConSaldoDeEstaVenta(resultado.Data.SaldoCliente) > 0
                                         ? "Saldo del cliente"
                                         : (resultado.Data.Total > 0 && resultado.Data.MontoPagado == 0 ? "Crédito" : string.Empty),
@@ -4164,9 +4189,19 @@ public async Task<bool> FinalizarVentaAsync()
                 .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         }
 
+        // Depósito: lo que diga el servidor; si no lo manda, lo registrado aquí.
+        if (ticket.Transferencia > 0m)
+        {
+            var deposito = resultado.Data.Depositos > 0m
+                ? resultado.Data.Depositos
+                : (_idVentaCuentasTransferencia == IdVentaActual ? _depositoTicket : 0m);
+            ticket.Deposito = Math.Min(deposito, ticket.Transferencia);
+        }
+
         _idVentaCuentasTransferencia = 0;
         _cuentasTransferenciaTicket.Clear();
         _clientesTransferenciaTicket.Clear();
+        _depositoTicket = 0m;
 
         // Pie dinámico: quién capturó (ticket enviado con F6) y saldos del crédito.
         if (EnvioActual is { } envioTicket && _idVentaEnvio == IdVentaActual)

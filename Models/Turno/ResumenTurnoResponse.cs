@@ -128,6 +128,10 @@ public class ResumenTurnoVentas
 
     [JsonPropertyName("transferencias")]
     public decimal Transferencias { get; set; }
+
+    /// <summary>Parte de «transferencias» que fue por depósito (ya incluida ahí).</summary>
+    [JsonPropertyName("depositos")]
+    public decimal Depositos { get; set; }
 }
 
 
@@ -151,6 +155,10 @@ public class ResumenTurnoAbonosCredito
 
     [JsonPropertyName("transferencias")]
     public decimal Transferencias { get; set; }
+
+    /// <summary>Parte de «transferencias» que fue por depósito (ya incluida ahí).</summary>
+    [JsonPropertyName("depositos")]
+    public decimal Depositos { get; set; }
 
     /// <summary>Abonos por transferencia/cheque esperando validación de Crédito (informativo, no suma al efectivo).</summary>
     [JsonPropertyName("pendientes_validacion")]
@@ -229,6 +237,10 @@ public class ResumenTurnoCobros
 
     [JsonPropertyName("transferencias")]
     public decimal Transferencias { get; set; }
+
+    /// <summary>Parte de «transferencias» que fue por depósito (ya incluida ahí).</summary>
+    [JsonPropertyName("depositos")]
+    public decimal Depositos { get; set; }
 }
 
 

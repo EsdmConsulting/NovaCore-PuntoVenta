@@ -555,6 +555,8 @@
                                 <CheckBox Content="Imprimir automáticamente los tickets que envían otras cajas (F6)"
                                           IsChecked="{Binding ImprimirEnviosEnCaja, Mode=TwoWay}"
                                           Margin="0,6,0,0"/>
+                                <CheckBox Content="Imprimir la orden de surtido al cobrar (si no, desde Reimpresión › Surtido)"
+                                          IsChecked="{Binding ImprimirOrdenSurtido, Mode=TwoWay}"/>
                                 <TextBlock Text="{Binding MensajePapel}"
                                            IsVisible="{Binding MensajePapel, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                            Foreground="#15803D"

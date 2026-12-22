@@ -11,9 +11,17 @@ public partial class ConfirmarTransferenciaWindow : Window
 
 
     public ConfirmarTransferenciaWindow(
-        decimal totalVenta)
+        decimal totalVenta,
+        bool esDeposito = false)
     {
         InitializeComponent();
+
+        if (esDeposito)
+        {
+            Title = "Confirmar depósito";
+            TextoPregunta.Text = "¿Ya verificaste el depósito?";
+            TextoForma.Text = "Depósito bancario";
+        }
 
 
         TotalVenta =

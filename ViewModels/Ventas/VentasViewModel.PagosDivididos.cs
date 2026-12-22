@@ -121,6 +121,7 @@ public partial class VentasViewModel
             "EFECTIVO" => "Efectivo",
             "TARJETA" or "TARJETA_MERCADOPAGO" => "Tarjeta",
             "TRANSFERENCIA" => "Transferencia",
+            "DEPOSITO" => "Depósito",
             "CREDITO" => "Crédito",
             "SALDO" => "Saldo",
             _ => metodo ?? "Pago"

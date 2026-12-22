@@ -441,11 +441,16 @@ public sealed class FlujoCobro
                 // TRANSFERENCIA
                 // =====================================================
 
+                // Depósito bancario: mismo flujo (cuenta y nombre), se
+                // registra como transferencia tipo DEPOSITO.
                 if (
-                    ventana.MetodoSeleccionado ==
-                    "TRANSFERENCIA"
+                    ventana.MetodoSeleccionado is
+                    "TRANSFERENCIA" or "DEPOSITO"
                 )
                 {
+                    var esDeposito =
+                        ventana.MetodoSeleccionado == "DEPOSITO";
+
                     // =================================================
                     // VALIDAR VENTA
                     // =================================================
@@ -466,7 +471,8 @@ public sealed class FlujoCobro
                     var pagoTransferencia =
                         new PagoTransferenciaWindow(
                             saldoACobrar,
-                            _viewModel.NombreClienteVenta()
+                            _viewModel.NombreClienteVenta(),
+                            esDeposito
                         );
 
 
@@ -497,7 +503,8 @@ public sealed class FlujoCobro
                             .RegistrarPagoTransferenciaAsync(
                                 saldoACobrar,
                                 pagoTransferencia.CuentaElegida,
-                                pagoTransferencia.NombreCliente
+                                pagoTransferencia.NombreCliente,
+                                esDeposito
                             );
 
 
