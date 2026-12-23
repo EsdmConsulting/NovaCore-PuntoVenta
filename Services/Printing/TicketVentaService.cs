@@ -873,7 +873,11 @@ public class TicketVentaService
         catch { tienda = string.Empty; }
 
         var folio = d.IdCorte > 0 ? $"CORTE-{d.IdCorte:00000}" : $"TURNO-{d.IdTurno}";
-        return await _printerService.ImprimirAsync(ConstruirCorte(d, tienda), $"Corte {folio}");
+        // Dos tickets: el corte completo y el de retiros con el cierre del efectivo.
+        var bytes = new List<byte>();
+        bytes.AddRange(ConstruirCorte(d, tienda));
+        bytes.AddRange(ConstruirCorteRetiros(d, tienda));
+        return await _printerService.ImprimirAsync(bytes.ToArray(), $"Corte {folio}");
     }
 
 
@@ -1057,7 +1061,7 @@ public class TicketVentaService
         Linea("Monto retirado:", $"-{M(d.EfectivoContado)}");
         Separador(bytes, ancho);
         Negrita(bytes, true);
-        Linea("DIFERENCIA:", M(diferencia));
+        Linea("DIFERENCIA:", diferencia < 0m ? $"-{M(-diferencia)}" : M(diferencia));
         Negrita(bytes, false);
         Centrar(bytes);
         Negrita(bytes, true);
@@ -1070,6 +1074,129 @@ public class TicketVentaService
 
         if (!string.IsNullOrWhiteSpace(d.Observaciones))
             AgregarTexto(bytes, $"Obs: {d.Observaciones}\n");
+
+        Centrar(bytes);
+        AgregarTexto(bytes, "\n\n\n_____________________________\n");
+        AgregarTexto(bytes, "Entrega: " + (string.IsNullOrWhiteSpace(d.Cajero) ? "Cajero" : d.Cajero) + "\n");
+        AgregarTexto(bytes, "\n\n_____________________________\n");
+        AgregarTexto(bytes, "Recibe: Supervisor\n");
+
+        AgregarTexto(bytes, new string('\n', Math.Max(0, formato.LineasEnBlancoAlFinal)));
+        if (formato.CortarPapel)
+            bytes.AddRange(new byte[] { 0x1D, 0x56, 0x01 });
+
+        return bytes.ToArray();
+    }
+
+
+    // =========================================================
+    // SEGUNDO TICKET DEL CORTE: RETIROS Y CIERRE DEL EFECTIVO
+    // =========================================================
+
+    public byte[] ConstruirCorteRetiros(DatosCorte d, string? tienda = null)
+    {
+        var formato = _formatoService.Obtener();
+        var ancho = formato.AnchoCaracteres;
+        var bytes = new List<byte>();
+        string M(decimal v) => $"${v:N2}";
+        void Linea(string etiqueta, string valor) => AgregarTexto(bytes, AlinearDosColumnas(etiqueta, valor, ancho));
+
+        bytes.AddRange(new byte[] { 0x1B, 0x40 });
+
+        if (formato.MostrarLogo)
+        {
+            Centrar(bytes);
+            AgregarLogo(bytes);
+        }
+
+        Centrar(bytes);
+        Negrita(bytes, true);
+        foreach (var linea in formato.Encabezado)
+            AgregarTexto(bytes, linea + "\n");
+        Negrita(bytes, false);
+        if (formato.MostrarUnidadOperativa && !string.IsNullOrWhiteSpace(tienda))
+            AgregarTexto(bytes, tienda + "\n");
+
+        if (d.EsReimpresion)
+            LeyendaCopia(bytes);
+
+        AgregarTexto(bytes, "\n");
+        Negrita(bytes, true);
+        bytes.AddRange(new byte[] { 0x1D, 0x21, 0x11 });
+        AgregarTexto(bytes, "RETIROS DE CAJA\n");
+        bytes.AddRange(new byte[] { 0x1D, 0x21, 0x00 });
+        AgregarTexto(bytes, (d.IdCorte > 0 ? $"CORTE-{d.IdCorte:00000}" : $"TURNO {d.IdTurno}") + "\n");
+        Negrita(bytes, false);
+
+        Izquierda(bytes);
+        SeparadorDoble(bytes, ancho);
+        Linea("Caja:", d.Caja);
+        Linea("Cajero:", d.Cajero);
+        Linea("Turno:", d.IdTurno.ToString());
+        if (!string.IsNullOrWhiteSpace(d.Cierre)) Linea("Cierre:", d.Cierre);
+        if (d.EsReimpresion) Linea("Impreso:", DateTime.Now.ToString("dd/MM/yyyy HH:mm"));
+
+        // ---------------- RETIROS DEL TURNO ----------------
+        var retiros = d.Resumen?.Caja?.RetirosDetalle ?? new();
+        var totalRetiros = retiros.Count > 0 ? retiros.Sum(x => x.Monto) : d.Resumen?.Caja?.Retiros ?? 0m;
+
+        Separador(bytes, ancho);
+        Negrita(bytes, true);
+        AgregarTexto(bytes, $"RETIROS DEL TURNO ({retiros.Count})\n");
+        Negrita(bytes, false);
+
+        if (retiros.Count == 0)
+        {
+            AgregarTexto(bytes, "Sin retiros parciales en el turno\n");
+        }
+        else
+        {
+            foreach (var ret in retiros)
+            {
+                Linea($"{ret.Folio} {ret.TextoHora}", M(ret.Monto));
+                if (!string.IsNullOrWhiteSpace(ret.Supervisor))
+                    AgregarTexto(bytes, $"  Recibio: {ret.Supervisor}\n");
+            }
+        }
+
+        Negrita(bytes, true);
+        Linea("TOTAL RETIROS:", M(totalRetiros));
+        Negrita(bytes, false);
+
+        // ---------------- ÚLTIMO RETIRO ----------------
+        if (retiros.Count > 0)
+        {
+            var ultimo = retiros.OrderBy(x => x.Hora ?? string.Empty, StringComparer.Ordinal).Last();
+            Separador(bytes, ancho);
+            Negrita(bytes, true);
+            AgregarTexto(bytes, "ULTIMO RETIRO\n");
+            Negrita(bytes, false);
+            Linea("Folio:", ultimo.Folio ?? string.Empty);
+            Linea("Hora:", ultimo.TextoHora);
+            if (!string.IsNullOrWhiteSpace(ultimo.Supervisor))
+                Linea("Recibio:", ultimo.Supervisor!);
+            Negrita(bytes, true);
+            Linea("Monto:", M(ultimo.Monto));
+            Negrita(bytes, false);
+        }
+
+        // ---------------- CIERRE DEL EFECTIVO ----------------
+        var diferencia = d.EfectivoEsperado - d.EfectivoContado;
+        SeparadorDoble(bytes, ancho);
+        Linea("Efectivo en caja:", M(d.EfectivoEsperado));
+        Linea("Monto retirado:", $"-{M(d.EfectivoContado)}");
+        Separador(bytes, ancho);
+        Negrita(bytes, true);
+        Linea("DIFERENCIA:", diferencia < 0m ? $"-{M(-diferencia)}" : M(diferencia));
+        Negrita(bytes, false);
+        Centrar(bytes);
+        Negrita(bytes, true);
+        AgregarTexto(bytes, diferencia == 0m
+            ? "CAJA EN CERO\n"
+            : diferencia > 0m ? $"FALTANTE {M(diferencia)}\n" : $"SOBRANTE {M(-diferencia)}\n");
+        Negrita(bytes, false);
+        Izquierda(bytes);
+        SeparadorDoble(bytes, ancho);
 
         Centrar(bytes);
         AgregarTexto(bytes, "\n\n\n_____________________________\n");
