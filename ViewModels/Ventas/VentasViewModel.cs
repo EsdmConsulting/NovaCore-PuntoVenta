@@ -2285,7 +2285,9 @@ public async Task CargarVentaActualAsync()
             await _ventasService
                 .ObtenerVentaActualAsync(
                     PosSession.IdTurno,
-                    IdVentaACobrar > 0 ? IdVentaACobrar : null
+                    IdVentaACobrar > 0 ? IdVentaACobrar
+                        : _idVentaEnCursoAMostrar > 0 ? _idVentaEnCursoAMostrar
+                        : null
                 );
 
         if (resultado.Res != 1)

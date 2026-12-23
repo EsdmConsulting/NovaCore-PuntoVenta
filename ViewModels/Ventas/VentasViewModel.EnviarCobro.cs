@@ -349,6 +349,10 @@ public partial class VentasViewModel
     /// caja como la venta en curso (ENVIADA: se regresa y se abre; REGRESADA:
     /// solo se abre). Después se edita y se vuelve a enviar con F6.
     /// </summary>
+    /// <summary>Venta que estorba al editar una nota (409 VENTA_EN_CURSO): se carga esa.</summary>
+    private int _idVentaEnCursoAMostrar;
+
+
     public async Task<bool> EditarNotaEnviadaAsync(MiEnvio nota, string? motivo)
     {
         MensajeError = string.Empty;
@@ -371,6 +375,8 @@ public partial class VentasViewModel
             return false;
         }
 
+        NotaRegresada? ventaQueEstorba = null;
+
         EstaProcesandoVenta = true;
 
         try
@@ -382,12 +388,37 @@ public partial class VentasViewModel
             if (!respuesta.Ok)
             {
                 MensajeError = respuesta.Msg ?? "No fue posible abrir la nota para editarla.";
-                return false;
+
+                // Otra venta de esta caja (oculta) no deja abrir la nota: se
+                // abre en pantalla para que la terminen o la cancelen.
+                if (respuesta.Codigo == "VENTA_EN_CURSO" && respuesta.Data is { IdVentaEnCurso: > 0 } bloqueo)
+                    ventaQueEstorba = bloqueo;
+                else
+                    return false;
             }
         }
         finally
         {
             EstaProcesandoVenta = false;
+        }
+
+        if (ventaQueEstorba is not null)
+        {
+            _idVentaEnCursoAMostrar = ventaQueEstorba.IdVentaEnCurso ?? 0;
+            try
+            {
+                await CargarVentaActualAsync();
+            }
+            finally
+            {
+                _idVentaEnCursoAMostrar = 0;
+            }
+
+            var folio = string.IsNullOrWhiteSpace(ventaQueEstorba.FolioEnCurso) ? string.Empty : $" {ventaQueEstorba.FolioEnCurso}";
+            MensajeError =
+                $"Esta caja tenía otra venta sin terminar{folio}; ya está en pantalla. " +
+                $"Termínala, envíala o cancélala y vuelve a abrir la nota {nota.NumeroPase}.";
+            return false;
         }
 
         // Queda como la venta en curso de esta caja, con sus productos.

@@ -618,6 +618,10 @@ public class NotaRegresada
     [JsonPropertyName("numero_pase")] public string? NumeroPase { get; set; }
     [JsonPropertyName("estado")] public string? Estado { get; set; }
     [JsonPropertyName("abierta")] public bool Abierta { get; set; }
+
+    // 409 VENTA_EN_CURSO: la venta de esta caja que no deja abrir la nota.
+    [JsonPropertyName("id_venta_en_curso")] public int? IdVentaEnCurso { get; set; }
+    [JsonPropertyName("folio")] public string? FolioEnCurso { get; set; }
 }
 
 
