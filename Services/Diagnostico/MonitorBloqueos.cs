@@ -68,6 +68,23 @@ public static class MonitorBloqueos
     }
 
 
+    /// <summary>
+    /// Anota un error que no tumbó la app (excepción de la pantalla o de una
+    /// tarea en segundo plano que nadie esperó).
+    /// </summary>
+    public static void RegistrarError(string origen, Exception ex)
+    {
+        try
+        {
+            Escribir($"{origen} | {Contexto()} | {ex}");
+        }
+        catch
+        {
+            // El registro nunca debe provocar otro error.
+        }
+    }
+
+
     /// <summary>Lo último que hizo el punto de venta (se anota junto al bloqueo).</summary>
     public static void Marcar(string accion)
     {

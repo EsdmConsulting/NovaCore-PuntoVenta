@@ -54,17 +54,22 @@ public partial class VentasViewModel
     }
 
 
+    // Evento estático: se guarda para quitarlo en Liberar().
+    private System.Action? _alCambiarTeclado;
+
     private void IniciarTecladoSan()
     {
         Carrito.CollectionChanged += Carrito_CambioRenglonActivo;
 
-        TecladoConfigurationService.Cambio += () =>
+        _alCambiarTeclado = () =>
         {
             RefrescarTecladoSan();
 
             if (RenglonActivo is not null)
                 RenglonActivo.EsActivo = ResaltarRenglonActivo;
         };
+
+        TecladoConfigurationService.Cambio += _alCambiarTeclado;
     }
 
 

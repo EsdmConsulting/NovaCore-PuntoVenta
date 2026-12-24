@@ -119,15 +119,20 @@ public partial class VentasViewModel
     }
 
 
+    // Evento estático: se guarda para quitarlo en Liberar().
+    private Action? _alCambiarModoCaja;
+
     private void IniciarModoCaja()
     {
-        PosSession.CambioModoCaja += () =>
+        _alCambiarModoCaja = () =>
             Dispatcher.UIThread.Post(() =>
             {
                 OnPropertyChanged(nameof(EsCajaSoloVende));
                 OnPropertyChanged(nameof(EsCajaQueCobra));
                 OnPropertyChanged(nameof(TeclaPedidoAnticipado));
             });
+
+        PosSession.CambioModoCaja += _alCambiarModoCaja;
     }
 
 
