@@ -131,21 +131,42 @@ public partial class VentasViewModel
 
         _sinConexionInicializado = true;
 
-        ConexionService.CambioEstado += _ =>
+        _alCambiarConexion = _ =>
             Dispatcher.UIThread.Post(ActualizarEstadoConexion);
+        ConexionService.CambioEstado += _alCambiarConexion;
 
-        VentasPendientesService.CambioCola += () =>
+        _alCambiarCola = () =>
             Dispatcher.UIThread.Post(ActualizarEstadoConexion);
+        VentasPendientesService.CambioCola += _alCambiarCola;
 
         // Avisos del servidor al subir una venta sin conexión
         // (por ejemplo, se vendió sin existencia en sistema).
-        VentasPendientesService.VentaEnviadaConAvisos += venta =>
+        _alVentaConAvisos = venta =>
             Dispatcher.UIThread.Post(() =>
                 MostrarAviso(
                     $"Venta {venta.Folio} ({venta.FolioTicketServidor}): " +
                     string.Join(" · ", venta.Avisos.Where(a => !string.IsNullOrWhiteSpace(a)))));
+        VentasPendientesService.VentaEnviadaConAvisos += _alVentaConAvisos;
 
         ActualizarEstadoConexion();
+    }
+
+    private Action<bool>? _alCambiarConexion;
+    private Action? _alCambiarCola;
+    private Action<VentaOffline>? _alVentaConAvisos;
+
+    // Al cerrar sesión (Liberar): la pantalla vieja deja de escuchar la
+    // conexión y la cola, y ya no intenta enviar su borrador.
+    partial void LiberarSuscripcionesAdicionales()
+    {
+        if (_alCambiarConexion is not null)
+            ConexionService.CambioEstado -= _alCambiarConexion;
+
+        if (_alCambiarCola is not null)
+            VentasPendientesService.CambioCola -= _alCambiarCola;
+
+        if (_alVentaConAvisos is not null)
+            VentasPendientesService.VentaEnviadaConAvisos -= _alVentaConAvisos;
     }
 
 

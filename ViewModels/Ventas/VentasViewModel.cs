@@ -100,10 +100,30 @@ public partial class VentasViewModel : ViewModelBase
     /// <summary>Muestra la primera página de resultados (un solo cambio para la pantalla).</summary>
     private void MostrarResultados(List<ProductoCatalogo> resultados)
     {
+        var anteriores = Productos;
+
         _resultadosCatalogo = resultados;
         Productos = new ObservableCollection<ProductoCatalogo>(resultados.Take(ProductosPorPagina));
         OnPropertyChanged(nameof(TotalResultadosCatalogo));
         OnPropertyChanged(nameof(TieneProductosDisponibles));
+
+        // Memoria: solo las tarjetas en pantalla (y el carrito) guardan su foto.
+        // Las demás la sueltan; si vuelven a verse, sale de la caché o se descarga.
+        SoltarImagenesFueraDePantalla(anteriores);
+        _ = CargarImagenesProductosAsync();
+    }
+
+    private void SoltarImagenesFueraDePantalla(IEnumerable<ProductoCatalogo> anteriores)
+    {
+        // El carrito guarda su propia copia de la foto; aquí solo se sueltan
+        // las de las tarjetas del catálogo que ya no se ven.
+        var visibles = new HashSet<ProductoCatalogo>(Productos);
+
+        foreach (var producto in anteriores)
+        {
+            if (!visibles.Contains(producto))
+                producto.ImagenBitmap = null;
+        }
     }
 
 
@@ -115,6 +135,8 @@ public partial class VentasViewModel : ViewModelBase
 
         foreach (var producto in _resultadosCatalogo.Skip(Productos.Count).Take(ProductosPorPagina).ToList())
             Productos.Add(producto);
+
+        _ = CargarImagenesProductosAsync();
     }
 
     public ObservableCollection<DetalleVenta> Carrito { get; }
@@ -1306,7 +1328,9 @@ private async Task CargarImagenesProductosAsync()
     var faltantes = 0;
     var vueltas = 0;
 
-    foreach (var producto in _productosCatalogoCompleto.ToList())
+    // Solo las tarjetas en pantalla: cargar las fotos de todo el catálogo
+    // llenaba la memoria en equipos de 4 GB.
+    foreach (var producto in Productos.ToList())
     {
         if (token.IsCancellationRequested)
             return;
