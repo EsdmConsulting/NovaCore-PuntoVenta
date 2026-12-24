@@ -72,8 +72,16 @@ namespace NovaCoreESDM.Desktop.Views.MercadoPago
         // RESULTADO
         // ============================================================
 
+        //
+        // Se guarda una copia al cerrar la ventana porque Window_Closed
+        // libera el ViewModel antes de que FlujoCobro lea el resultado
+        // después de ShowDialog. Sin esta copia, un cobro aprobado
+        // regresaba null y la venta no se completaba.
+        //
+        private MercadoPagoResultadoCobro? _resultado;
+
         public MercadoPagoResultadoCobro? Resultado =>
-            _viewModel?.Resultado;
+            _viewModel?.Resultado ?? _resultado;
 
 
         // ============================================================
@@ -195,6 +203,10 @@ namespace NovaCoreESDM.Desktop.Views.MercadoPago
         {
             if (_viewModel == null)
                 return;
+
+
+            _resultado =
+                _viewModel.Resultado;
 
 
             _viewModel.SolicitarCerrar -=

@@ -124,7 +124,7 @@ public sealed class FlujoCobro
             // (no se vuelve a cobrar). Si falla, el mensaje dice por qué.
             if (_viewModel.EsVentaPagadaSinTerminar)
             {
-                await _viewModel.FinalizarVentaAsync();
+                await FinalizarVentaProtegidaAsync();
                 return;
             }
 
@@ -153,6 +153,13 @@ public sealed class FlujoCobro
 
                 primeraDeDosTarjetas = false;
                 metodoAnterior = null;
+
+                // Un pago anterior quedó sin respuesta confirmada: antes de
+                // abrir cualquier cobro se recarga la venta del servidor.
+                // Si no se puede verificar, NO se cobra.
+                if (!await _viewModel.VerificarPagoSinConfirmarAsync())
+                    return;
+
                 pagadoAntes = _viewModel.MontoPagadoActual;
 
                 var saldoACobrar =
@@ -610,6 +617,42 @@ public sealed class FlujoCobro
                     }
 
 
+                    // =================================================
+                    // MERCADO PAGO NO ADMITE PAGO DIVIDIDO
+                    // =================================================
+                    //
+                    // El servidor (crear_orden.php) ignora el monto y
+                    // siempre cobra el saldo completo de la venta. Si el
+                    // cajero eligió un monto menor (pago dividido o
+                    // «2 tarjetas»), NO se abre Mercado Pago: se cobraría
+                    // de más.
+                    // =================================================
+
+                    var saldoVentaMercadoPago =
+                        _viewModel.SaldoPendiente;
+
+                    if (saldoACobrar < saldoVentaMercadoPago - 0.005m)
+                    {
+                        var mensajeDividido =
+                            $"Mercado Pago cobra el saldo completo de la venta (${saldoVentaMercadoPago:N2}). " +
+                            "Para pago dividido usa otra forma de pago.";
+
+                        _viewModel.MensajeError =
+                            mensajeDividido;
+
+                        await new NovaCoreESDM.Views.Comun.AvisoWindow(
+                                "Mercado Pago",
+                                mensajeDividido)
+                            .ShowDialog(owner);
+
+                        continue;
+                    }
+
+                    // Lo que se muestra es lo que realmente cobrará.
+                    saldoACobrar =
+                        saldoVentaMercadoPago;
+
+
                     try
                     {
                         // =================================================
@@ -799,8 +842,7 @@ public sealed class FlujoCobro
                             )
                             {
                                 var finalizada =
-                                    await _viewModel
-                                        .FinalizarVentaAsync();
+                                    await FinalizarVentaProtegidaAsync();
 
                                 if (!finalizada)
                                 {
@@ -902,6 +944,23 @@ public sealed class FlujoCobro
                 
             }
         }
+        catch (Exception ex)
+        {
+            // Error inesperado (este flujo viene de un async void: si la
+            // excepción sube, cierra el punto de venta). Nunca se relanza.
+            Console.WriteLine("====================================");
+            Console.WriteLine("ERROR INESPERADO EN EL COBRO");
+            Console.WriteLine(ex.ToString());
+            Console.WriteLine("====================================");
+
+            NovaCoreESDM.Services.Diagnostico.MonitorBloqueos.Marcar(
+                $"error en cobro (venta {_viewModel.IdVentaActual}): {ex.GetType().Name}: {ex.Message}");
+
+            _viewModel.MensajeError =
+                "Ocurrió un error inesperado durante el cobro. " +
+                "Revisa la venta (pagos registrados y saldo) antes de volver a cobrar. " +
+                $"Detalle: {ex.Message}";
+        }
         finally
         {
             /*
@@ -920,6 +979,35 @@ public sealed class FlujoCobro
             _viewModel.IntentarPasarVentaAlServidor();
 
             _alTerminar?.Invoke();
+        }
+    }
+
+
+    // =========================================================
+    // FINALIZAR CON LA VENTA "OCUPADA"
+    // =========================================================
+    //
+    // Mientras se termina la venta no se deben agregar productos ni
+    // tocar el carrito (AgregarPresentacionAlCarritoAsync revisa
+    // EstaProcesandoVenta). Se restaura el valor anterior al salir.
+    // =========================================================
+
+    private async Task<bool> FinalizarVentaProtegidaAsync()
+    {
+        var anterior =
+            _viewModel!.EstaProcesandoVenta;
+
+        _viewModel.EstaProcesandoVenta =
+            true;
+
+        try
+        {
+            return await _viewModel.FinalizarVentaAsync();
+        }
+        finally
+        {
+            _viewModel.EstaProcesandoVenta =
+                anterior;
         }
     }
 

@@ -771,6 +771,11 @@ public async Task CargarProductosAsync()
     [RelayCommand]
     private void Cobrar()
     {
+        // Ya hay un cobro abierto (F10 dos veces, o Cobrar mientras se
+        // termina la venta): no se abre otro flujo encima.
+        if (CobroEnCurso)
+            return;
+
         MensajeError =
             string.Empty;
 
@@ -2768,6 +2773,62 @@ private async Task ActualizarCantidadManualConPermisoAsync(
 // REGISTRO DE PAGO
 // =========================================================
 
+// =========================================================
+// PAGO SIN CONFIRMAR: VERIFICAR ANTES DE COBRAR OTRA VEZ
+// =========================================================
+//
+// El endpoint de pagos no admite clave de idempotencia: si un pago
+// terminó sin respuesta confirmada (timeout, red, respuesta ilegible)
+// pudo haber quedado registrado. Antes de CUALQUIER cobro nuevo de la
+// venta se recarga del servidor (MontoPagadoActual / saldo reales) y
+// la marca se quita solo si la recarga salió bien.
+// =========================================================
+
+/// <summary>
+/// true = se puede cobrar. false = no se pudo verificar el último pago
+/// (el motivo queda en MensajeError) y NO se debe cobrar.
+/// </summary>
+public async Task<bool> VerificarPagoSinConfirmarAsync()
+{
+    if (!_pagoSinConfirmar)
+        return true;
+
+    // Venta en la caja: sus pagos son locales, la marca no le aplica
+    // (UsarVentaLocal no deja pasar a la caja una venta con pago dudoso).
+    if (EsVentaSinConexion)
+        return true;
+
+    if (!ConexionService.EstaEnLinea)
+    {
+        MensajeError =
+            "El último pago no se pudo confirmar porque se fue el internet. No vuelvas a cobrar: cuando regrese la conexión la venta se recupera sola.";
+
+        return false;
+    }
+
+    try
+    {
+        // Solo la quita si el servidor respondió la venta (Res == 1).
+        await CargarVentaActualAsync();
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"VERIFICAR PAGO SIN CONFIRMAR: {ex.Message}");
+    }
+
+    if (_pagoSinConfirmar)
+    {
+        MensajeError =
+            "No se pudo confirmar si el último pago quedó registrado y no fue posible consultar la venta. " +
+            "No vuelvas a cobrar: revisa los pagos de la venta e intenta de nuevo en un momento.";
+
+        return false;
+    }
+
+    return true;
+}
+
+
 public async Task<bool> RegistrarPagoEfectivoAsync(
     decimal importeAplicado,
     decimal recibido,
@@ -2817,6 +2878,16 @@ public async Task<bool> RegistrarPagoEfectivoAsync(
     {
         MensajeError =
             "El importe del pago no es válido.";
+
+        return false;
+    }
+
+
+    // Con internet también: el último pago pudo haber quedado registrado.
+    if (_pagoSinConfirmar)
+    {
+        MensajeError =
+            "El último pago no se pudo confirmar. Vuelve a presionar Cobrar para verificar la venta antes de cobrar otra vez.";
 
         return false;
     }
@@ -2889,6 +2960,11 @@ public async Task<bool> RegistrarPagoEfectivoAsync(
 
                 return false;
             }
+
+            // Sin respuesta confirmada (timeout, respuesta ilegible...):
+            // antes del siguiente cobro se recarga la venta del servidor.
+            _pagoSinConfirmar =
+                true;
 
             MensajeError =
                 string.IsNullOrWhiteSpace(
@@ -2997,6 +3073,10 @@ public async Task<bool> RegistrarPagoEfectivoAsync(
     }
     catch (Exception ex)
     {
+        // No se sabe si el pago quedó: se verifica antes de volver a cobrar.
+        _pagoSinConfirmar =
+            true;
+
         MensajeError =
             $"No fue posible registrar el pago: {ex.Message}";
 
@@ -3049,6 +3129,15 @@ public async Task<bool> RegistrarPagoTransferenciaAsync(
     {
         MensajeError =
             "El importe del pago no es válido.";
+
+        return false;
+    }
+
+
+    if (_pagoSinConfirmar)
+    {
+        MensajeError =
+            "El último pago no se pudo confirmar. Vuelve a presionar Cobrar para verificar la venta antes de cobrar otra vez.";
 
         return false;
     }
@@ -3124,6 +3213,11 @@ public async Task<bool> RegistrarPagoTransferenciaAsync(
             resultado.Data is null
         )
         {
+            // Pudo quedar registrada sin que llegara la respuesta: antes
+            // del siguiente cobro se recarga la venta del servidor.
+            _pagoSinConfirmar =
+                true;
+
             MensajeError =
                 string.IsNullOrWhiteSpace(
                     resultado.Msg
@@ -3133,6 +3227,10 @@ public async Task<bool> RegistrarPagoTransferenciaAsync(
 
             return false;
         }
+
+
+        _pagoSinConfirmar =
+            false;
 
 
         MontoPagadoActual =
@@ -3199,6 +3297,9 @@ public async Task<bool> RegistrarPagoTransferenciaAsync(
     }
     catch (Exception ex)
     {
+        _pagoSinConfirmar =
+            true;
+
         MensajeError =
             $"No fue posible registrar {palabra}: {ex.Message}";
 
@@ -3376,7 +3477,7 @@ private async Task<bool> RegistrarPagoTarjetaAsync(
     if (_pagoSinConfirmar)
     {
         MensajeError =
-            "El último pago no se pudo confirmar. Espera a que la venta se recupere antes de volver a cobrar.";
+            "El último pago no se pudo confirmar. Vuelve a presionar Cobrar para verificar la venta antes de cobrar otra vez.";
 
         return false;
     }
@@ -3500,6 +3601,10 @@ private async Task<bool> RegistrarPagoTarjetaAsync(
                 return false;
             }
 
+            // Sin respuesta confirmada: se verifica antes de volver a cobrar.
+            _pagoSinConfirmar =
+                true;
+
             MensajeError =
                 string.IsNullOrWhiteSpace(resultado.Msg)
                     ? "No fue posible registrar el pago con tarjeta."
@@ -3531,6 +3636,9 @@ private async Task<bool> RegistrarPagoTarjetaAsync(
     }
     catch (Exception ex)
     {
+        _pagoSinConfirmar =
+            true;
+
         MensajeError =
             $"No fue posible registrar el pago con tarjeta: {ex.Message}";
 
