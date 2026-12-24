@@ -48,6 +48,13 @@ public class AbonosService
         EnviarAsync<RepAbono>(HttpMethod.Get, $"api/pos/abonos/{idAbono}/rep", null, 45, "consultar el complemento de pago");
 
 
+    /// <summary>
+    /// Código cuando el POST no recibió contestación (tiempo agotado, se cayó la
+    /// conexión o respuesta ilegible): el abono pudo quedar registrado.
+    /// </summary>
+    public const string SinRespuesta = "SIN_RESPUESTA";
+
+
     // =========================================================
 
     private static async Task<RespuestaCobroTickets<T>> EnviarAsync<T>(
@@ -66,7 +73,18 @@ public class AbonosService
             var contenido = await response.Content.ReadAsStringAsync(limite.Token);
             Console.WriteLine($"RESPUESTA API ABONOS {metodo} {ruta} ({(int)response.StatusCode}): {contenido}");
 
-            return Leer<T>(contenido) ?? Fallo<T>(
+            var leida = Leer<T>(contenido);
+
+            // POST con respuesta ilegible: el servidor pudo guardar el abono antes de fallar.
+            if (leida is null && metodo == HttpMethod.Post && (int)response.StatusCode != 404)
+            {
+                var incierto = Fallo<T>($"El servidor respondió {(int)response.StatusCode} sin confirmar el abono. " +
+                                        "Revisa en «Abonos del turno» si quedó registrado; si vuelves a confirmar con el mismo monto y forma de pago, el servidor no lo cobra dos veces.");
+                incierto.Codigo = SinRespuesta;
+                return incierto;
+            }
+
+            return leida ?? Fallo<T>(
                 (int)response.StatusCode == 404
                     ? "El servidor todavía no tiene los abonos desde caja."
                     : $"El servidor respondió {(int)response.StatusCode} al {que}.");
@@ -74,9 +92,17 @@ public class AbonosService
         catch (Exception ex) when (ex is OperationCanceledException or HttpRequestException)
         {
             if (ConexionService.EsErrorDeRed(ex)) ConexionService.ReportarFalloDeRed();
-            return Fallo<T>(ex is OperationCanceledException && metodo == HttpMethod.Post
-                ? "El servidor tardó en responder. Revisa en «Abonos del turno» si quedó registrado; si vuelves a confirmar sin cambiar nada, el servidor no lo cobra dos veces."
-                : SinConexion);
+
+            if (metodo == HttpMethod.Post)
+            {
+                var fallo = Fallo<T>(ex is OperationCanceledException
+                    ? "El servidor tardó en responder. Revisa en «Abonos del turno» si quedó registrado; si vuelves a confirmar con el mismo monto y forma de pago, el servidor no lo cobra dos veces."
+                    : "Se perdió la conexión al registrar el abono. Cuando regrese, confirma otra vez con el mismo monto y forma de pago (no se cobra dos veces) o revisa «Abonos del turno».");
+                fallo.Codigo = SinRespuesta;
+                return fallo;
+            }
+
+            return Fallo<T>(SinConexion);
         }
     }
 

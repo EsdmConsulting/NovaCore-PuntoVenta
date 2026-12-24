@@ -487,10 +487,21 @@ public partial class SaldosViewModel : ViewModelBase
         MensajeExito = string.Empty;
 
         var idCliente = Estado.Cliente.Id;
-        var uuid = Guid.NewGuid().ToString();
 
         async Task<string?> Registrar(decimal monto, string motivo, string usuario, string password)
         {
+            // Un intento sin respuesta (tiempo agotado / sin conexión) pudo quedar
+            // registrado: se reintenta con el mismo uuid (el servidor no lo duplica).
+            // Otro cliente, monto o supervisor es otra operación.
+            var previo = _devolucionSinConfirmar;
+            var uuid =
+                previo is not null &&
+                previo.Value.IdCliente == idCliente &&
+                previo.Value.Monto == monto &&
+                string.Equals(previo.Value.Supervisor, usuario.Trim(), StringComparison.OrdinalIgnoreCase)
+                    ? previo.Value.Uuid
+                    : Guid.NewGuid().ToString();
+
             var r = await _servicio.DevolverAsync(new DevolverSaldoRequest
             {
                 UuidOperacion = uuid,
@@ -505,12 +516,17 @@ public partial class SaldosViewModel : ViewModelBase
 
             if (r.Ok && r.Data is not null)
             {
+                _devolucionSinConfirmar = null;
                 _ultimaDevolucion = r.Data;
                 return null;
             }
 
-            // Otro intento (otro monto o supervisor) es otra operación.
-            uuid = Guid.NewGuid().ToString();
+            // Sin respuesta: se guarda para reintentar igual. Rechazo del
+            // servidor: el siguiente intento es otra operación.
+            _devolucionSinConfirmar = r.Codigo == NovaCoreESDM.Services.Saldos.SaldosService.SinRespuesta
+                ? (idCliente, monto, usuario.Trim(), uuid)
+                : null;
+
             return r.Msg ?? "No fue posible registrar la devolución.";
         }
 
@@ -534,6 +550,9 @@ public partial class SaldosViewModel : ViewModelBase
     }
 
     private DevolucionSaldo? _ultimaDevolucion;
+
+    /// <summary>Última devolución enviada sin respuesta del servidor (para reintentar con el mismo uuid).</summary>
+    private (int IdCliente, decimal Monto, string Supervisor, string Uuid)? _devolucionSinConfirmar;
 
 
     /// <summary>«1,500.50», «1500.5» o «$1,500».</summary>
