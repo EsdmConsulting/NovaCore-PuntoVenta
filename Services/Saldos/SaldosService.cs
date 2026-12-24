@@ -49,6 +49,13 @@ public class SaldosService
         EnviarAsync<DevolucionSaldo>(HttpMethod.Post, "api/pos/saldos/devoluciones", request, 30, "registrar la devolución");
 
 
+    /// <summary>
+    /// Código cuando el POST no recibió contestación: la operación pudo quedar
+    /// registrada. Se reintenta con el mismo uuid_operacion (no se duplica).
+    /// </summary>
+    public const string SinRespuesta = "SIN_RESPUESTA";
+
+
     // =========================================================
 
     private static async Task<RespuestaCobroTickets<T>> EnviarAsync<T>(
@@ -69,7 +76,18 @@ public class SaldosService
             // El cuerpo de la devolución lleva la contraseña del supervisor: no se imprime.
             Console.WriteLine($"RESPUESTA API SALDOS {metodo} {ruta} ({(int)response.StatusCode}): {contenido}");
 
-            return Leer<T>(contenido) ?? Fallo<T>(
+            var leida = Leer<T>(contenido);
+
+            // POST con respuesta ilegible: el servidor pudo guardar antes de fallar.
+            if (leida is null && metodo == HttpMethod.Post && (int)response.StatusCode != 404)
+            {
+                var incierto = Fallo<T>($"El servidor respondió {(int)response.StatusCode} sin confirmar al {que}. " +
+                                        "Vuelve a intentarlo con el mismo monto (no se duplica) o revisa el historial del cliente.");
+                incierto.Codigo = SinRespuesta;
+                return incierto;
+            }
+
+            return leida ?? Fallo<T>(
                 (int)response.StatusCode == 404
                     ? "El servidor todavía no tiene el módulo de saldos."
                     : $"El servidor respondió {(int)response.StatusCode} al {que}.");
@@ -77,9 +95,17 @@ public class SaldosService
         catch (Exception ex) when (ex is OperationCanceledException or HttpRequestException)
         {
             if (ConexionService.EsErrorDeRed(ex)) ConexionService.ReportarFalloDeRed();
-            return Fallo<T>(ex is OperationCanceledException && metodo == HttpMethod.Post
-                ? "El servidor tardó en responder. NO lo repitas: revisa el historial del cliente para ver si quedó registrado."
-                : SinConexion);
+
+            if (metodo == HttpMethod.Post)
+            {
+                var fallo = Fallo<T>(ex is OperationCanceledException
+                    ? "El servidor tardó en responder. Vuelve a intentarlo con el mismo monto (no se duplica) o revisa el historial del cliente."
+                    : "Se perdió la conexión. Vuelve a intentarlo con el mismo monto cuando regrese (no se duplica) o revisa el historial del cliente.");
+                fallo.Codigo = SinRespuesta;
+                return fallo;
+            }
+
+            return Fallo<T>(SinConexion);
         }
     }
 

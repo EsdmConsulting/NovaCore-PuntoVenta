@@ -48,7 +48,7 @@ public partial class CorteRealizadoWindow : Window
 
         TxtEsperado.Text =
             FormatearMoneda(
-                resumen.EfectivoSistema);
+                resumen.EfectivoSistema ?? 0m);
 
 
         TxtDeclarado.Text =
