@@ -148,6 +148,18 @@ public class WindowsRawPrinterService
             return Task.FromException<bool>(ex);
         }
 
+        // Un trabajo anterior no respondió a tiempo y sigue vivo (tiene el
+        // candado): no se hace esperar 15 s a cada impresión para luego
+        // descartarla; se rechaza de inmediato hasta que Windows lo suelte.
+        if (ImpresoraAtorada)
+        {
+            Console.WriteLine($"IMPRESIÓN RECHAZADA: la impresora sigue atorada con un trabajo anterior que no respondió ({nombreDocumento}).");
+            NovaCoreESDM.Services.Diagnostico.MonitorBloqueos.Marcar($"impresora atorada, se rechazó «{nombreDocumento}»");
+            return Task.FromResult(false);
+        }
+
+        var seguimiento = Seguimiento.Value;
+
         var trabajo = Task.Run(
             () =>
             {
@@ -175,8 +187,36 @@ public class WindowsRawPrinterService
             }
         );
 
-        return EsperarConLimiteAsync(trabajo, nombreDocumento);
+        return EsperarConLimiteAsync(trabajo, nombreDocumento, atorarSiExcede: true, seguimiento);
     }
+
+
+    // =========================================================
+    // TRABAJO ATORADO
+    // =========================================================
+    //
+    // Si un trabajo excede LimiteImpresion se da por no impreso, pero el
+    // hilo sigue dentro de OpenPrinter/WritePrinter con el candado. Se
+    // guarda aquí hasta que termine: mientras siga vivo, la impresora se
+    // considera atorada y las impresiones nuevas fallan al instante.
+    // =========================================================
+
+    private static Task<bool>? _trabajoAtorado;
+
+    /// <summary>Hay un trabajo anterior que no respondió y sigue en curso.</summary>
+    public static bool ImpresoraAtorada => Volatile.Read(ref _trabajoAtorado) is { IsCompleted: false };
+
+    /// <summary>
+    /// Permite a quien imprime saber si SU trabajo fue el que se atoró
+    /// (para no reintentar algo que quizá todavía salga impreso).
+    /// Se asigna antes de llamar a ImprimirAsync en el mismo flujo async.
+    /// </summary>
+    public sealed class SeguimientoImpresion
+    {
+        public Task<bool>? TrabajoAtorado { get; internal set; }
+    }
+
+    public static readonly AsyncLocal<SeguimientoImpresion?> Seguimiento = new();
 
 
     /// <summary>
@@ -188,7 +228,11 @@ public class WindowsRawPrinterService
 
     private static readonly TimeSpan EsperaTurnoImpresion = TimeSpan.FromSeconds(15);
 
-    private static async Task<bool> EsperarConLimiteAsync(Task<bool> trabajo, string nombreDocumento)
+    private static async Task<bool> EsperarConLimiteAsync(
+        Task<bool> trabajo,
+        string nombreDocumento,
+        bool atorarSiExcede = false,
+        SeguimientoImpresion? seguimiento = null)
     {
         try
         {
@@ -198,6 +242,22 @@ public class WindowsRawPrinterService
         {
             Console.WriteLine($"LA IMPRESORA NO RESPONDIÓ EN {LimiteImpresion.TotalSeconds:N0} s ({nombreDocumento}).");
             NovaCoreESDM.Services.Diagnostico.MonitorBloqueos.Marcar($"la impresora no respondió ({nombreDocumento})");
+
+            if (atorarSiExcede)
+            {
+                Volatile.Write(ref _trabajoAtorado, trabajo);
+
+                if (seguimiento is not null)
+                    seguimiento.TrabajoAtorado = trabajo;
+
+                _ = trabajo.ContinueWith(t =>
+                {
+                    var resultado = t.Status == TaskStatus.RanToCompletion ? (t.Result ? "sí imprimió" : "no imprimió") : "falló";
+                    Console.WriteLine($"El trabajo atorado terminó ({nombreDocumento}): {resultado}. La impresora queda libre.");
+                    Interlocked.CompareExchange(ref _trabajoAtorado, null, trabajo);
+                }, TaskScheduler.Default);
+            }
+
             return false;
         }
     }

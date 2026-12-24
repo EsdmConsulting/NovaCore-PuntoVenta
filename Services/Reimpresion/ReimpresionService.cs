@@ -415,6 +415,12 @@ public class ReimpresionService
 
         await AgregarFormasDePagoAsync(ticket, venta.Id);
 
+        // Nota a crédito: sin FormaPago el ticket sale como «TICKET DE VENTA»
+        // de contado, sin bloque de crédito ni firma. Se usa tipo_venta si
+        // el servidor lo manda; si no, se deduce (sin pagos y nada pagado).
+        if (EsVentaCredito(venta, ticket))
+            ticket.FormaPago = "Crédito";
+
         return ticket;
     }
 
@@ -429,6 +435,22 @@ public class ReimpresionService
     // =========================================================
 
     private const int FormaPagoSaldo = 5;
+
+    private static bool EsVentaCredito(VentaCancelacionDetalle venta, TicketVenta ticket)
+    {
+        if (!string.IsNullOrWhiteSpace(venta.TipoVenta))
+            return string.Equals(venta.TipoVenta.Trim(), "CREDITO", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(venta.TipoVenta.Trim(), "CRÉDITO", StringComparison.OrdinalIgnoreCase);
+
+        var hayPagos =
+            ticket.Efectivo > 0m ||
+            ticket.Tarjeta > 0m ||
+            ticket.Transferencia > 0m ||
+            ticket.PagadoConSaldo > 0m ||
+            ticket.OtrosPagos.Count > 0;
+
+        return venta.MontoPagado == 0m && venta.Total > 0m && !hayPagos;
+    }
 
     private static readonly System.Text.RegularExpressions.Regex Terminacion =
         new(@"(?<!\*)\*{4}(\d{4})", System.Text.RegularExpressions.RegexOptions.Compiled);

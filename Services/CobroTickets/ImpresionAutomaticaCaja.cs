@@ -119,24 +119,77 @@ public static class ImpresionAutomaticaCaja
 
         foreach (var ticket in r.Data ?? new List<TicketEnviado>())
         {
+            // Un trabajo anterior sigue atorado en la impresora: no se aparta
+            // nada (fallaría al instante); se reintenta cuando se libere.
+            if (WindowsRawPrinterService.ImpresoraAtorada)
+            {
+                _pausaHasta = DateTime.Now + EsperaTrasFallo;
+                break;
+            }
+
+            if (ticket is null)
+                continue;
+
+            TicketVentaService.DatosPase datos;
+            try
+            {
+                datos = Datos(ticket);
+            }
+            catch (Exception ex)
+            {
+                // Datos incompletos de ESTE pase: no detiene a los demás.
+                Console.WriteLine($"Pase {ticket.NumeroPase} con datos inválidos, se omite: {ex.Message}");
+                continue;
+            }
+
             var marca = await Servicio.ImpresoCajaAsync(ticket.IdVenta, marcar: true);
             if (!marca.Ok || marca.Marcado != true)
                 continue;   // ya lo imprimió otra estación
 
+            var seguimiento = new WindowsRawPrinterService.SeguimientoImpresion();
+            WindowsRawPrinterService.Seguimiento.Value = seguimiento;
+
             bool impreso;
             try
             {
-                impreso = await new TicketVentaService().ImprimirPaseAsync(Datos(ticket));
+                impreso = await new TicketVentaService().ImprimirPaseAsync(datos);
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"No se pudo imprimir el pase {ticket.NumeroPase}: {ex.Message}");
                 impreso = false;
             }
+            finally
+            {
+                WindowsRawPrinterService.Seguimiento.Value = null;
+            }
+
+            // Este pase fue el que no respondió a tiempo: el trabajo sigue en
+            // la cola de Windows y puede salir impreso más tarde. No se libera
+            // (se imprimiría dos veces): se espera a que termine.
+            if (!impreso && seguimiento.TrabajoAtorado is { } atorado)
+            {
+                Console.WriteLine($"Pase {ticket.NumeroPase}: la impresora no respondió; se espera a que termine el trabajo antes de liberarlo.");
+                try
+                {
+                    impreso = await atorado;
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Pase {ticket.NumeroPase}: el trabajo atorado falló: {ex.Message}");
+                    impreso = false;
+                }
+            }
 
             if (!impreso)
             {
-                await Servicio.ImpresoCajaAsync(ticket.IdVenta, marcar: false);
+                var liberado = await Servicio.ImpresoCajaAsync(ticket.IdVenta, marcar: false);
+                if (!liberado.Ok)
+                {
+                    Console.WriteLine($"Pase {ticket.NumeroPase}: no se pudo liberar en el servidor ({liberado.Msg}); quedará apartado sin imprimir.");
+                    NovaCoreESDM.Services.Diagnostico.MonitorBloqueos.Marcar($"pase {ticket.NumeroPase} no impreso y no liberado");
+                }
+
                 _pausaHasta = DateTime.Now + EsperaTrasFallo;
                 break;
             }
@@ -171,7 +224,7 @@ public static class ImpresionAutomaticaCaja
             Total = t.Total,
             Fecha = fecha,
             NumeroArticulos = t.Productos,
-            Productos = t.Detalles
+            Productos = (t.Detalles ?? new())
                 .Select(x => new TicketVentaDetalle
                 {
                     Codigo = x.Codigo,

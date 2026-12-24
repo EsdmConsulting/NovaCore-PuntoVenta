@@ -63,6 +63,10 @@ public partial class App
             NovaCoreESDM.Services.Diagnostico.MonitorBloqueos.Iniciar();
 
 
+            // Errores no atrapados: se anotan y la caja sigue vendiendo.
+            RegistrarErroresGlobales();
+
+
             // Vigila el internet y envía solas las ventas hechas sin conexión.
             NovaCoreESDM.Services.Offline.VentasPendientesService.Iniciar();
 
@@ -94,5 +98,57 @@ public partial class App
 
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+
+    // =========================================================
+    // ERRORES NO ATRAPADOS
+    // =========================================================
+    //
+    // Antes una excepción en un evento de la pantalla cerraba el punto de
+    // venta. Ahora se anota en diagnostico\bloqueos-*.log, se marca como
+    // atendida y se muestra un aviso (sin bloquear, uno cada 30 s como máximo).
+    // =========================================================
+
+    private static DateTime _ultimoAvisoError = DateTime.MinValue;
+
+    private static void RegistrarErroresGlobales()
+    {
+        Dispatcher.UIThread.UnhandledException += (_, e) =>
+        {
+            NovaCoreESDM.Services.Diagnostico.MonitorBloqueos.RegistrarError("ERROR en pantalla (atendido)", e.Exception);
+            Console.WriteLine($"ERROR en pantalla (atendido): {e.Exception}");
+            e.Handled = true;
+
+            MostrarAvisoError(e.Exception);
+        };
+
+        System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            NovaCoreESDM.Services.Diagnostico.MonitorBloqueos.RegistrarError("Error en tarea sin esperar", e.Exception);
+            e.SetObserved();
+        };
+    }
+
+    private static void MostrarAvisoError(Exception ex)
+    {
+        if (DateTime.Now - _ultimoAvisoError < TimeSpan.FromSeconds(30))
+            return;
+
+        _ultimoAvisoError = DateTime.Now;
+
+        try
+        {
+            new NovaCoreESDM.Views.Comun.AvisoWindow(
+                    "Ocurrió un error",
+                    "El punto de venta tuvo un error inesperado y lo registró. " +
+                    "Puedes seguir trabajando; si se repite, avisa a sistemas.\n\n" +
+                    ex.GetBaseException().Message)
+                .Show();
+        }
+        catch
+        {
+            // Si ni el aviso se puede mostrar, basta con el registro.
+        }
     }
 }

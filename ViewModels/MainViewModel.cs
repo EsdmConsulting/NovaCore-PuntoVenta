@@ -25,7 +25,7 @@ using NovaCoreESDM.ViewModels.Ventas;
 
 namespace NovaCoreESDM.ViewModels;
 
-public partial class MainViewModel : ViewModelBase
+public partial class MainViewModel : ViewModelBase, IDisposable
 {
     // =========================================================
     // MÓDULOS
@@ -376,17 +376,22 @@ public partial class MainViewModel : ViewModelBase
 
     public MainViewModel()
     {
-        NovaCoreESDM.Services.Retiros.AlertaEfectivo.Cambio += () =>
+        _alCambiarAlertaEfectivo = () =>
             Avalonia.Threading.Dispatcher.UIThread.Post(() =>
             {
                 OnPropertyChanged(nameof(HayAlertaEfectivo));
                 OnPropertyChanged(nameof(TextoAlertaEfectivo));
                 OnPropertyChanged(nameof(DetalleAlertaEfectivo));
             });
+        NovaCoreESDM.Services.Retiros.AlertaEfectivo.Cambio += _alCambiarAlertaEfectivo;
         NovaCoreESDM.Services.Retiros.AlertaEfectivo.Iniciar();
 
         // Caja que cobra: imprime sola los pases que le envían con F6.
         NovaCoreESDM.Services.CobroTickets.ImpresionAutomaticaCaja.Iniciar();
+
+        // Se entró bien a la caja: la versión actual arrancó sin problema y
+        // ya se pueden borrar los respaldos .anterior de la actualización.
+        NovaCoreESDM.Services.Actualizacion.ActualizacionService.ConfirmarArranque("inicio de sesión");
 
         RetiroEfectivoModulo.VolverAVender = () =>
         {
@@ -444,7 +449,7 @@ public partial class MainViewModel : ViewModelBase
             };
 
 
-        NovaCoreESDM.Services.Configuration.CajaRapidaConfigurationService.Cambio += () =>
+        _alCambiarCajaRapida = () =>
             Dispatcher.UIThread.Post(() =>
             {
                 OnPropertyChanged(nameof(CajaRapidaHabilitada));
@@ -458,9 +463,13 @@ public partial class MainViewModel : ViewModelBase
                 }
             });
 
+        NovaCoreESDM.Services.Configuration.CajaRapidaConfigurationService.Cambio += _alCambiarCajaRapida;
 
-        PosSession.CambioModoCaja += () =>
+
+        _alCambiarModoCaja = () =>
             Dispatcher.UIThread.Post(() => OnPropertyChanged(nameof(EsCajaQueCobra)));
+
+        PosSession.CambioModoCaja += _alCambiarModoCaja;
 
 
         ReimpresionModulo =
@@ -534,6 +543,64 @@ public partial class MainViewModel : ViewModelBase
             };
 
         _reloj.Start();
+    }
+
+
+    // =========================================================
+    // LIBERAR (cada inicio de sesión / cambio de caja crea uno nuevo)
+    // =========================================================
+    //
+    // Los eventos estáticos y el reloj mantenían vivo al MainViewModel
+    // anterior (y a sus módulos), que seguía reaccionando en segundo plano.
+    // La ventana principal llama a Dispose al cerrarse.
+    // =========================================================
+
+    private Action? _alCambiarAlertaEfectivo;
+    private Action? _alCambiarCajaRapida;
+    private Action? _alCambiarModoCaja;
+    private bool _liberado;
+
+    public void Dispose()
+    {
+        if (_liberado)
+            return;
+
+        _liberado = true;
+
+        _reloj.Stop();
+
+        if (_alCambiarAlertaEfectivo is not null)
+            NovaCoreESDM.Services.Retiros.AlertaEfectivo.Cambio -= _alCambiarAlertaEfectivo;
+
+        if (_alCambiarCajaRapida is not null)
+            NovaCoreESDM.Services.Configuration.CajaRapidaConfigurationService.Cambio -= _alCambiarCajaRapida;
+
+        if (_alCambiarModoCaja is not null)
+            PosSession.CambioModoCaja -= _alCambiarModoCaja;
+
+        RetiroEfectivoModulo.VolverAVender = null;
+
+        VentasModulo.Liberar();
+
+        foreach (var modulo in new object?[]
+                 {
+                     InicioModulo, VentasModulo, PagoCreditoModulo, CortesModulo,
+                     PruebaCorteModulo, CancelacionesModulo, DevolucionesModulo,
+                     CobroTicketsModulo, ReimpresionModulo, ConfiguracionModulo,
+                     RetiroEfectivoModulo, ChecadorAndenModulo, TransferenciasModulo,
+                     AbonoCreditoModulo, SaldosModulo
+                 })
+        {
+            try
+            {
+                (modulo as IDisposable)?.Dispose();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"No se pudo liberar el módulo {modulo?.GetType().Name}: {ex.Message}");
+            }
+        }
+
     }
 
 
