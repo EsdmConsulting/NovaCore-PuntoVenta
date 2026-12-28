@@ -385,8 +385,73 @@ public partial class CapturarPesoWindow : Window
     // CAMBIO DE TEXTO — CALCULAR IMPORTE
     // =========================================================
 
+    // =========================================================
+    // POR IMPORTE: «$50 de…» → peso = importe ÷ precio por kg (o por g)
+    // =========================================================
+
+    // true mientras el peso lo pone el importe (no borrar el importe).
+    private bool _pesoDesdeImporte;
+
+
+    private void ImportePedido_TextChanged(object? sender, TextChangedEventArgs e)
+    {
+        if (sender is not TextBox caja || _pesoTextBox == null)
+            return;
+
+        var texto = (caja.Text ?? string.Empty).Replace("$", string.Empty).Replace(",", string.Empty).Trim();
+
+        if (texto.Length == 0)
+            return;
+
+        if (_precioUnitario <= 0m ||
+            !decimal.TryParse(texto, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var importe) ||
+            importe <= 0m)
+        {
+            _pesoDesdeImporte = true;
+            _pesoTextBox.Text = string.Empty;
+            _pesoDesdeImporte = false;
+            return;
+        }
+
+        PasarAModoManual();
+
+        // Peso con la precisión de la unidad: kg a 3 decimales (gramos), g enteros.
+        var peso = EsGramos
+            ? Math.Round(importe / _precioUnitario, 0, MidpointRounding.AwayFromZero)
+            : Math.Round(importe / _precioUnitario, 3, MidpointRounding.AwayFromZero);
+
+        _pesoDesdeImporte = true;
+        _pesoTextBox.Text = peso > 0m
+            ? peso.ToString(EsGramos ? "0" : "0.000", CultureInfo.InvariantCulture)
+            : string.Empty;
+        _pesoDesdeImporte = false;
+    }
+
+
+    private void ImportePedido_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            TryConfirmar();
+        }
+        else if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            Close(false);
+        }
+    }
+
+
     private void PesoTextBox_TextChanged(object? sender, TextChangedEventArgs e)
     {
+        // Si escriben el peso a mano, el importe pedido ya no aplica.
+        if (!_pesoDesdeImporte &&
+            this.FindControl<TextBox>("ImportePedidoTextBox") is { } importePedido &&
+            !string.IsNullOrEmpty(importePedido.Text) &&
+            (_pesoTextBox?.IsFocused ?? false))
+            importePedido.Text = string.Empty;
+
         if (IntentarLeerPeso(out var peso))
         {
             var importe = _precioUnitario * peso;

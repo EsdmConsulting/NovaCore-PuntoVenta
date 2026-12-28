@@ -107,7 +107,7 @@ public partial class PagoTarjetaExternaWindow : Window
         Close(false);
 
 
-    private void Confirmar_Click(object? sender, RoutedEventArgs e)
+    private async void Confirmar_Click(object? sender, RoutedEventArgs e)
     {
         TextoMensaje.Text = string.Empty;
 
@@ -175,11 +175,27 @@ public partial class PagoTarjetaExternaWindow : Window
             return;
         }
 
+        var esDebito = DebitoRadio.IsChecked == true;
+        var nombreCliente = (NombreClienteTextBox.Text ?? string.Empty).Trim();
+
+        // Antes de registrar: la cajera revisa tipo, autorización y cliente
+        // contra el voucher. «Corregir» regresa a esta ventana con lo capturado.
+        var revision = new ConfirmarTarjetaWindow(
+            importe, esDebito, autorizacion, nombreCliente, digitos,
+            terminal is null ? null : $"{terminal.Nombre} {terminal.Banco}".Trim());
+
+        if (!await revision.ShowDialog<bool>(this))
+        {
+            AutorizacionTextBox.Focus();
+            AutorizacionTextBox.SelectAll();
+            return;
+        }
+
         Importe = importe;
-        EsDebito = DebitoRadio.IsChecked == true;
+        EsDebito = esDebito;
         Autorizacion = autorizacion;
         UltimosDigitos = digitos;
-        NombreCliente = (NombreClienteTextBox.Text ?? string.Empty).Trim();
+        NombreCliente = nombreCliente;
         Terminal = terminal;
 
         Close(true);

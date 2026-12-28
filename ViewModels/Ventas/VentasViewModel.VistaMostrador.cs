@@ -36,6 +36,13 @@ public partial class VentasViewModel
 
     public bool VistaMostrador => VistaVentaConfigurationService.EsMostrador;
 
+    /// <summary>El botón junto a «Mis notas» dice a qué vista cambia.</summary>
+    public string TextoBotonVista => VistaMostrador ? "Vista completa" : "Vista simple";
+
+    public Avalonia.Media.Geometry IconoBotonVista => Avalonia.Media.Geometry.Parse(VistaMostrador
+        ? "M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 0h8v8h-8v-8z"
+        : "M3 5h18v2H3V5zm0 6h18v2H3v-2zm0 6h18v2H3v-2z");
+
     /// <summary>F1 en la vista mostrador: ver el catálogo aunque no se haya escrito nada.</summary>
     [ObservableProperty]
     private bool _catalogoForzadoMostrador;
@@ -70,8 +77,8 @@ public partial class VentasViewModel
         ModoCajaRapida
             ? "↑↓ renglón · ←→ quitar/agregar · Supr/⌫ quitar · Enter cobrar · F9 cliente"
             : EsTecladoSan
-            ? "↑↓ renglón · F2 cantidad · F4 precio · Supr quitar · F1 catálogo"
-            : "↑↓ renglón · doble clic: cantidad · F1 catálogo";
+            ? "↑↓ renglón · F2 cantidad · F4 precio · Supr quitar · F1 catálogo · Shift+F1 vista completa"
+            : "↑↓ renglón · doble clic: cantidad · F1 catálogo · Shift+F1 vista completa";
 
 
     private void IniciarVistaMostrador()
@@ -138,6 +145,8 @@ public partial class VentasViewModel
     private void NotificarVistaMostrador()
     {
         OnPropertyChanged(nameof(VistaMostrador));
+        OnPropertyChanged(nameof(TextoBotonVista));
+        OnPropertyChanged(nameof(IconoBotonVista));
         OnPropertyChanged(nameof(UsaTablaTicket));
         OnPropertyChanged(nameof(ResaltarRenglonActivo));
         OnPropertyChanged(nameof(MostrarBotonVistaNormal));

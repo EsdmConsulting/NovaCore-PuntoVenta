@@ -1,0 +1,209 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+
+        x:Class="NovaCoreESDM.Views.Ventas.ConfirmarTarjetaWindow"
+
+        Title="Revisar pago con tarjeta"
+        Icon="/Assets/Brand/esdm-app-icon.ico"
+
+        Width="540"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="#F4F6F8">
+
+    <Grid RowDefinitions="Auto,Auto">
+
+        <!-- DATOS CAPTURADOS -->
+        <Border Grid.Row="0" Padding="28,24,28,18">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                    <GradientStop Offset="0" Color="#EAF2FF"/>
+                    <GradientStop Offset="0.55" Color="#F4F6F8"/>
+                </LinearGradientBrush>
+            </Border.Background>
+
+            <StackPanel Spacing="14">
+
+                <StackPanel Spacing="4" HorizontalAlignment="Center">
+                    <TextBlock Text="¿Los datos del voucher son correctos?"
+                               Foreground="#0B1220"
+                               FontSize="22"
+                               FontWeight="Bold"
+                               HorizontalAlignment="Center"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap"/>
+                    <TextBlock Text="Compáralos con el voucher de la terminal antes de registrar el pago"
+                               Foreground="#64748B"
+                               FontSize="13"
+                               HorizontalAlignment="Center"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap"/>
+                </StackPanel>
+
+                <!-- Importe -->
+                <Border Padding="20,14" CornerRadius="18" Background="White"
+                        BorderBrush="#D6E4FF" BorderThickness="1">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel VerticalAlignment="Center" Spacing="1">
+                            <TextBlock Text="IMPORTE COBRADO"
+                                       Foreground="#94A3B8" FontSize="10"
+                                       FontWeight="Bold" LetterSpacing="1.4"/>
+                            <TextBlock x:Name="TextoTerminal"
+                                       Foreground="#475569" FontSize="13"
+                                       TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" x:Name="TextoImporte"
+                                   Foreground="#1D4ED8" FontSize="32"
+                                   FontWeight="Bold" VerticalAlignment="Center"/>
+                    </Grid>
+                </Border>
+
+                <!-- Los 3 datos que se revisan -->
+                <Border Padding="20,6" CornerRadius="18" Background="White"
+                        BorderBrush="#E2E8F0" BorderThickness="1">
+                    <StackPanel>
+                        <Grid ColumnDefinitions="*,Auto" Margin="0,10">
+                            <TextBlock Text="Tipo de tarjeta" Classes="etiqueta"/>
+                            <Border Grid.Column="1" x:Name="ChipTipo"
+                                    CornerRadius="10" Padding="12,4">
+                                <TextBlock x:Name="TextoTipo"
+                                           FontSize="16" FontWeight="Bold"/>
+                            </Border>
+                        </Grid>
+                        <Border Height="1" Background="#EEF2F6"/>
+                        <Grid ColumnDefinitions="*,Auto" Margin="0,10">
+                            <TextBlock x:Name="EtiquetaAutorizacion" Text="Número de autorización" Classes="etiqueta"/>
+                            <TextBlock Grid.Column="1" x:Name="TextoAutorizacion" Classes="valor"
+                                       FontFamily="Consolas,Menlo,monospace" FontSize="20"/>
+                        </Grid>
+                        <Border Height="1" Background="#EEF2F6"/>
+                        <Grid ColumnDefinitions="Auto,*" Margin="0,10" ColumnSpacing="16">
+                            <TextBlock Text="Nombre del cliente" Classes="etiqueta"/>
+                            <TextBlock Grid.Column="1" x:Name="TextoCliente" Classes="valor"
+                                       TextAlignment="Right" TextWrapping="Wrap"/>
+                        </Grid>
+                        <Border x:Name="SeparadorDigitos" Height="1" Background="#EEF2F6"/>
+                        <Grid x:Name="FilaDigitos" ColumnDefinitions="*,Auto" Margin="0,10">
+                            <TextBlock Text="Terminación de la tarjeta" Classes="etiqueta"/>
+                            <TextBlock Grid.Column="1" x:Name="TextoDigitos" Classes="valor"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+            </StackPanel>
+        </Border>
+
+        <!-- RESPUESTA -->
+        <Border Grid.Row="1" Background="White" BorderBrush="#EAEEF2"
+                BorderThickness="0,1,0,0" Padding="28,14,28,20">
+            <StackPanel Spacing="12">
+                <StackPanel Orientation="Horizontal" Spacing="18" HorizontalAlignment="Center">
+                    <StackPanel Classes="atajo">
+                        <Border Classes="tecla"><TextBlock Text="Enter"/></Border>
+                        <TextBlock Text="Confirmar pago"/>
+                    </StackPanel>
+                    <StackPanel Classes="atajo">
+                        <Border Classes="tecla"><TextBlock Text="Esc"/></Border>
+                        <TextBlock Text="Regresar a corregir"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    <Button Grid.Column="0" Classes="regresar" IsCancel="True"
+                            Click="Corregir_Click">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <PathIcon Width="14" Height="14"
+                                      Data="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+                            <TextBlock Text="Corregir" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="1" x:Name="BotonConfirmar" Classes="confirmar"
+                            Click="Confirmar_Click">
+                        <StackPanel Orientation="Horizontal" Spacing="9">
+                            <PathIcon Width="18" Height="18"
+                                      Data="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+                            <TextBlock Text="Confirmar pago" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </StackPanel>
+        </Border>
+    </Grid>
+
+    <Window.Styles>
+        <Style Selector="TextBlock.etiqueta">
+            <Setter Property="Foreground" Value="#64748B"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="TextBlock.valor">
+            <Setter Property="Foreground" Value="#0B1220"/>
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="StackPanel.atajo">
+            <Setter Property="Orientation" Value="Horizontal"/>
+            <Setter Property="Spacing" Value="6"/>
+        </Style>
+        <Style Selector="StackPanel.atajo > TextBlock">
+            <Setter Property="Foreground" Value="#64748B"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Border.tecla">
+            <Setter Property="Padding" Value="7,2"/>
+            <Setter Property="MinWidth" Value="24"/>
+            <Setter Property="CornerRadius" Value="7"/>
+            <Setter Property="Background" Value="#F8FAFB"/>
+            <Setter Property="BorderBrush" Value="#D5DCE4"/>
+            <Setter Property="BorderThickness" Value="1,1,1,2"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Border.tecla TextBlock">
+            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.regresar">
+            <Setter Property="Height" Value="56"/>
+            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="#475569"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.regresar:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#F1F5F9"/>
+            <Setter Property="Foreground" Value="#0F172A"/>
+        </Style>
+        <Style Selector="Button.confirmar">
+            <Setter Property="Height" Value="56"/>
+            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Background" Value="#16A34A"/>
+        </Style>
+        <Style Selector="Button.confirmar:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#15803D"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.confirmar:focus /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BoxShadow" Value="0 0 0 3 #8616A34A"/>
+        </Style>
+    </Window.Styles>
+</Window>

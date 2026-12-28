@@ -263,6 +263,10 @@ public partial class DetalleVenta : ObservableObject
     public bool PuedeCambiarContenido =>
         MuestraContenido && !EstaSincronizando && !EsPromocion;
 
+    /// <summary>A granel por importe: por peso, o pieza con contenido de la base.</summary>
+    public bool PuedeVenderPorImporte =>
+        !EsPromocion && !EstaSincronizando && (EsVentaPorPeso || MuestraContenido);
+
     public string TextoContenido =>
         $"Contiene: {FormatoContenido(Producto.FactorConversion)}";
 
@@ -280,6 +284,7 @@ public partial class DetalleVenta : ObservableObject
         OnPropertyChanged(nameof(ContenidoModificado));
         OnPropertyChanged(nameof(MuestraContenido));
         OnPropertyChanged(nameof(PuedeCambiarContenido));
+        OnPropertyChanged(nameof(PuedeVenderPorImporte));
         OnPropertyChanged(nameof(TextoContenido));
         OnPropertyChanged(nameof(TextoPresentacion));
     }
@@ -463,6 +468,9 @@ public partial class DetalleVenta : ObservableObject
             nameof(PuedeCambiarContenido));
 
         OnPropertyChanged(
+            nameof(PuedeVenderPorImporte));
+
+        OnPropertyChanged(
             nameof(PuedeRegalar));
     }
 
@@ -510,6 +518,9 @@ public partial class DetalleVenta : ObservableObject
             nameof(PuedeCambiarContenido));
 
         OnPropertyChanged(
+            nameof(PuedeVenderPorImporte));
+
+        OnPropertyChanged(
             nameof(PuedeRegalar));
     }
     
@@ -517,5 +528,7 @@ public partial class DetalleVenta : ObservableObject
     {
         OnPropertyChanged(
             nameof(EsVentaPorPeso));
+        OnPropertyChanged(
+            nameof(PuedeVenderPorImporte));
     }
 }

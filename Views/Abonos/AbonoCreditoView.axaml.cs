@@ -91,6 +91,7 @@ public partial class AbonoCreditoView : UserControl
             _vm.EnfocarBusqueda = null;
             _vm.Imprimir = null;
             _vm.SolicitarConfirmacion = null;
+            _vm.SolicitarRevisionTarjeta = null;
         }
 
         _vm = DataContext as AbonoCreditoViewModel;
@@ -101,6 +102,8 @@ public partial class AbonoCreditoView : UserControl
             _vm.EnfocarBusqueda = () => Enfocar(_busqueda);
             _vm.Imprimir = ImprimirAsync;
             _vm.SolicitarConfirmacion = ConfirmarAsync;
+            _vm.SolicitarRevisionTarjeta = (importe, debito, referencia, cliente) =>
+                NovaCoreESDM.Views.Ventas.ConfirmarTarjetaWindow.RevisarAsync(this, importe, debito, referencia, cliente);
         }
     }
 

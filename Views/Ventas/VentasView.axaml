@@ -858,32 +858,6 @@
                                     Spacing="8"
                                     VerticalAlignment="Center">
 
-                        <!-- Mis notas enviadas: regresar una para editarla (Shift+F6) -->
-                        <Button Classes="misNotas"
-                                IsVisible="{Binding !ModoCajaRapida}"
-                                Focusable="False"
-                                Command="{Binding AbrirMisNotasCommand}"
-                                ToolTip.Tip="Mis notas enviadas (Shift+F6): editar una nota que ya se mandó a cobrar">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <PathIcon Width="14" Height="14"
-                                          Data="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/>
-                                <TextBlock Text="Mis notas"
-                                           FontSize="12"
-                                           FontWeight="SemiBold"
-                                           VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-
-                        <!-- Vista mostrador (por equipo): ticket en grande -->
-                        <Button Classes="vistaMostrador"
-                                Focusable="False"
-                                IsVisible="{Binding !VistaMostrador}"
-                                Command="{Binding CambiarVistaMostradorCommand}"
-                                ToolTip.Tip="Vista mostrador: el ticket en grande, para el monitor bajo el vidrio">
-                            <PathIcon Width="16" Height="16"
-                                      Data="M3 5h18v2H3V5zm0 6h18v2H3v-2zm0 6h18v2H3v-2z"/>
-                        </Button>
-
                         <Border Background="#EAF7EF"
                                 CornerRadius="12"
                                 Padding="12,8"
@@ -903,6 +877,46 @@
                         </StackPanel>
 
                     </Grid>
+
+                    <!-- Botones de la venta en su propio renglón: así no tapan
+                         el título ni el cliente en pantallas angostas. -->
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="8"
+                                Margin="0,-4,0,0"
+                                IsVisible="{Binding !ModoCajaRapida}">
+
+                        <!-- Mis notas enviadas: regresar una para editarla (Shift+F6) -->
+                        <Button Classes="misNotas"
+                                IsVisible="{Binding !ModoCajaRapida}"
+                                Focusable="False"
+                                Command="{Binding AbrirMisNotasCommand}"
+                                ToolTip.Tip="Mis notas enviadas (Shift+F6): editar una nota que ya se mandó a cobrar">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <PathIcon Width="14" Height="14"
+                                          Data="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/>
+                                <TextBlock Text="Mis notas"
+                                           FontSize="12"
+                                           FontWeight="SemiBold"
+                                           VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+
+                        <!-- Vista simple (mostrador, por equipo): ticket en grande -->
+                        <Button Classes="vistaMostrador"
+                                Focusable="False"
+                                Command="{Binding CambiarVistaMostradorCommand}"
+                                ToolTip.Tip="Cambia entre la vista simple (tabla grande en negro) y la vista completa (catálogo con fotos). Shift+F1. Se queda en este equipo.">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <PathIcon Width="14" Height="14"
+                                          Data="{Binding IconoBotonVista}"/>
+                                <TextBlock Text="{Binding TextoBotonVista}"
+                                           FontSize="12"
+                                           FontWeight="SemiBold"
+                                           VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+
+                    </StackPanel>
 
                     <!-- PROMOCIONES DISPONIBLES (CHG-0005 fase 2) -->
                     <ItemsControl ItemsSource="{Binding PromocionesDisponibles}"
@@ -1312,7 +1326,7 @@
 
                                             <!-- FILA 2: CANTIDAD, ACCIONES E IMPORTE -->
                                             <Grid Grid.Row="2"
-                                                  ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto"
+                                                  ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto"
                                                   ColumnSpacing="6"
                                                   Margin="0,4,0,0">
 
@@ -1373,8 +1387,19 @@
                                                               Data="M20 6h-2.18c.11-.31.18-.65.18-1 0-1.66-1.34-3-3-3-1.05 0-1.96.54-2.5 1.35l-.5.67-.5-.68C10.96 2.54 10.05 2 9 2 7.34 2 6 3.34 6 5c0 .35.07.69.18 1H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-5-2c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zM9 4c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm11 15H4v-2h16v2zm0-5H4V8h5.08L7 10.83 8.62 12 11 8.76l1-1.36 1 1.36L15.38 12 17 10.83 14.92 8H20v6z"/>
                                                 </Button>
 
+                                                <!-- A GRANEL POR IMPORTE: «$50 de…» -->
+                                                <Button Grid.Column="4"
+                                                        Classes="priceButton"
+                                                        ToolTip.Tip="Vender por importe: el cliente pide «$50 de…» y se calcula la cantidad"
+                                                        Command="{ReflectionBinding DataContext.VenderPorImporteCommand, ElementName=VentasRoot}"
+                                                        CommandParameter="{Binding}"
+                                                        IsVisible="{Binding PuedeVenderPorImporte}">
+                                                    <TextBlock Text="$" FontSize="16" FontWeight="Bold"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Button>
+
                                                 <!-- IMPORTE -->
-                                                <TextBlock Grid.Column="5"
+                                                <TextBlock Grid.Column="6"
                                                            Text="{Binding Importe, StringFormat='${0:N2}'}"
                                                            Foreground="#0B1220"
                                                            FontSize="18"
@@ -2402,9 +2427,8 @@
         </Style>
 
         <Style Selector="Button.vistaMostrador">
-            <Setter Property="Width" Value="36"/>
             <Setter Property="Height" Value="36"/>
-            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Padding" Value="12,0"/>
             <Setter Property="CornerRadius" Value="11"/>
             <Setter Property="Background" Value="#F1F5F9"/>
             <Setter Property="BorderBrush" Value="#E2E8F0"/>

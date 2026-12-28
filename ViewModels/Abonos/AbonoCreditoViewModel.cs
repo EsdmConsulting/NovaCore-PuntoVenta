@@ -62,6 +62,9 @@ public partial class AbonoCreditoViewModel : ViewModelBase
     /// <summary>La vista imprime los 2 tantos.</summary>
     public Func<AbonoRegistrado, Task<bool>>? Imprimir { get; set; }
 
+    /// <summary>Tarjeta: revisar tipo, autorización y cliente (importe, esDébito, referencia, cliente).</summary>
+    public Func<decimal, bool, string, string, Task<bool>>? SolicitarRevisionTarjeta { get; set; }
+
 
     // ---------------- Búsqueda ----------------
 
@@ -685,6 +688,11 @@ public partial class AbonoCreditoViewModel : ViewModelBase
             MensajeError = "Abre turno para recibir abonos.";
             return;
         }
+
+        // Tarjeta: primero se revisan los datos del voucher.
+        if (FormaPago.Clave is "04" or "28" && SolicitarRevisionTarjeta is not null &&
+            !await SolicitarRevisionTarjeta(MontoCalculado, FormaPago.Clave == "28", Referencia?.Trim() ?? string.Empty, NombreCliente))
+            return;
 
         // ¿Estás seguro? (con el resumen de lo que se va a aplicar)
         if (SolicitarConfirmacion is not null)

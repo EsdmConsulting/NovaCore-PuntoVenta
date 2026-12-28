@@ -1,0 +1,119 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="NovaCoreESDM.Views.Ventas.VenderPorImporteWindow"
+        Title="Vender por importe"
+        Icon="/Assets/Brand/esdm-app-icon.ico"
+        Width="480"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="#F4F6F8">
+
+    <StackPanel Margin="28,24,28,22" Spacing="14">
+
+        <StackPanel Spacing="4">
+            <TextBlock Text="A GRANEL · POR IMPORTE"
+                       Foreground="#16A34A" FontSize="11"
+                       FontWeight="Bold" LetterSpacing="1.6"/>
+            <TextBlock Text="¿Cuánto dinero quiere el cliente?"
+                       Foreground="#0B1220" FontSize="22" FontWeight="Bold"
+                       TextWrapping="Wrap"/>
+            <TextBlock x:Name="TextoProducto"
+                       Foreground="#475569" FontSize="13" TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <Border Background="White" CornerRadius="16" Height="72"
+                BorderBrush="#16A34A" BorderThickness="2">
+            <Grid ColumnDefinitions="Auto,*">
+                <TextBlock Text="$" Foreground="#94A3B8" FontSize="30"
+                           FontWeight="SemiBold" VerticalAlignment="Center"
+                           Margin="20,0,0,0"/>
+                <TextBox x:Name="TxtImporte" Grid.Column="1"
+                         PlaceholderText="0.00" FontSize="34" FontWeight="Bold"
+                         Background="Transparent" BorderThickness="0"
+                         HorizontalContentAlignment="Right"
+                         VerticalContentAlignment="Center"
+                         VerticalAlignment="Center" Margin="0,0,14,0"
+                         TextChanged="Importe_TextChanged"/>
+            </Grid>
+        </Border>
+
+        <WrapPanel Orientation="Horizontal">
+            <Button Classes="rapido" Tag="20" Content="$20" Click="Rapido_Click"/>
+            <Button Classes="rapido" Tag="30" Content="$30" Click="Rapido_Click"/>
+            <Button Classes="rapido" Tag="50" Content="$50" Click="Rapido_Click"/>
+            <Button Classes="rapido" Tag="100" Content="$100" Click="Rapido_Click"/>
+            <Button Classes="rapido" Tag="200" Content="$200" Click="Rapido_Click"/>
+        </WrapPanel>
+
+        <!-- Lo que se va a vender -->
+        <Border Background="#ECFDF3" CornerRadius="14" Padding="16,12"
+                BorderBrush="#BBE7CB" BorderThickness="1">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Text="EQUIVALE A" Foreground="#4B6A57" FontSize="10"
+                               FontWeight="Bold" LetterSpacing="1.4"/>
+                    <TextBlock x:Name="TextoReferencia" Foreground="#4B6A57"
+                               FontSize="12" TextWrapping="Wrap"/>
+                </StackPanel>
+                <TextBlock Grid.Column="1" x:Name="TextoEquivale" Text="—"
+                           Foreground="#0B6B33" FontSize="24" FontWeight="Bold"
+                           VerticalAlignment="Center"/>
+            </Grid>
+        </Border>
+
+        <TextBlock x:Name="TextoMensaje" IsVisible="False" Foreground="#B91C1C"
+                   FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
+
+        <Grid ColumnDefinitions="*,2*" ColumnSpacing="10">
+            <Button Classes="cancelar" IsCancel="True" Click="Cancelar_Click">
+                <TextBlock Text="Cancelar (Esc)"/>
+            </Button>
+            <Button Grid.Column="1" x:Name="BtnAplicar" Classes="aplicar"
+                    IsDefault="True" IsEnabled="False" Click="Aplicar_Click">
+                <TextBlock Text="Aplicar (Enter)"/>
+            </Button>
+        </Grid>
+    </StackPanel>
+
+    <Window.Styles>
+        <Style Selector="Button.rapido">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#D9EFE1"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="14,8"/>
+            <Setter Property="Margin" Value="0,0,8,8"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#166534"/>
+            <Setter Property="Focusable" Value="False"/>
+        </Style>
+        <Style Selector="Button.cancelar, Button.aplicar">
+            <Setter Property="Height" Value="52"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+        <Style Selector="Button.cancelar">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="#475569"/>
+        </Style>
+        <Style Selector="Button.aplicar">
+            <Setter Property="Background" Value="#16A34A"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.aplicar:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#15803D"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.aplicar:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#A7D8B8"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+    </Window.Styles>
+</Window>

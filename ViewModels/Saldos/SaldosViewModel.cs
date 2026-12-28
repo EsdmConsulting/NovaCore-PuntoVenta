@@ -41,6 +41,9 @@ public partial class SaldosViewModel : ViewModelBase
     public Func<string, decimal, Func<decimal, string, string, string, Task<string?>>, Task<DevolucionSaldo?>>? SolicitarDevolucion { get; set; }
 
     public Func<DepositoSaldo, Task<bool>>? ImprimirDeposito { get; set; }
+
+    /// <summary>Tarjeta: revisar tipo, autorización y cliente (importe, esDébito, referencia, cliente).</summary>
+    public Func<decimal, bool, string, string, Task<bool>>? SolicitarRevisionTarjeta { get; set; }
     public Func<DevolucionSaldo, Task<bool>>? ImprimirDevolucion { get; set; }
 
 
@@ -404,6 +407,11 @@ public partial class SaldosViewModel : ViewModelBase
             MensajeError = $"Escribe la referencia o folio del pago ({FormaPago.Texto}).";
             return;
         }
+
+        // Tarjeta: primero se revisan los datos del voucher.
+        if (FormaPago.Clave is "04" or "28" && SolicitarRevisionTarjeta is not null &&
+            !await SolicitarRevisionTarjeta(Monto, FormaPago.Clave == "28", Referencia?.Trim() ?? string.Empty, NombreCliente))
+            return;
 
         if (SolicitarConfirmacion is not null)
         {

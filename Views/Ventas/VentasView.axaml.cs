@@ -155,6 +155,9 @@ public partial class VentasView : UserControl
             _viewModel.SolicitarCambioContenido +=
                 OnSolicitarCambioContenido;
 
+            _viewModel.SolicitarVentaPorImporte +=
+                OnSolicitarVentaPorImporte;
+
             _viewModel.CapturarPrecioSinCatalogo =
                 CapturarPrecioSinCatalogoAsync;
 
@@ -506,6 +509,34 @@ public partial class VentasView : UserControl
         catch (Exception ex)
         {
             _viewModel.MensajeError = $"No fue posible cambiar el contenido: {ex.Message}";
+        }
+    }
+
+
+    private async void OnSolicitarVentaPorImporte(DetalleVenta detalle)
+    {
+        if (_viewModel is null ||
+            TopLevel.GetTopLevel(this) is not Window parentWindow)
+            return;
+
+        try
+        {
+            var ventana = new VenderPorImporteWindow(
+                detalle.Producto.Nombre,
+                detalle.Producto.NombrePresentacion,
+                detalle.EsVentaPorPeso,
+                detalle.UnidadMedida ?? string.Empty,
+                detalle.PrecioUnitario,
+                detalle.Cantidad,
+                detalle.Producto.FactorConversion,
+                detalle.UnidadBase);
+
+            if (await ventana.ShowDialog<bool>(parentWindow))
+                await _viewModel.AplicarVentaPorImporteAsync(detalle, ventana.Resultado);
+        }
+        catch (Exception ex)
+        {
+            _viewModel.MensajeError = $"No fue posible calcular por importe: {ex.Message}";
         }
     }
 
@@ -1403,6 +1434,7 @@ public partial class VentasView : UserControl
         vm.SolicitarSeleccionPresentacion -= OnSolicitarSeleccionPresentacion;
         vm.SolicitarCambioPresentacion -= OnSolicitarCambioPresentacion;
         vm.SolicitarCambioContenido -= OnSolicitarCambioContenido;
+        vm.SolicitarVentaPorImporte -= OnSolicitarVentaPorImporte;
         vm.SolicitarEditarCantidad -= OnSolicitarEditarCantidad;
         vm.SolicitarCobro -= OnSolicitarCobro;
         vm.SolicitarEntregaTicket -= OnSolicitarEntregaTicket;
@@ -1565,6 +1597,17 @@ public partial class VentasView : UserControl
         e.Handled = true;
         if (DataContext is VentasViewModel vmNotas)
             vmNotas.AbrirMisNotasCommand.Execute(null);
+        return;
+    }
+
+    // =================================================
+    // SHIFT+F1 - VISTA SIMPLE / VISTA COMPLETA (por equipo)
+    // =================================================
+    if (e.Key == Key.F1 && e.KeyModifiers == KeyModifiers.Shift)
+    {
+        e.Handled = true;
+        if (DataContext is VentasViewModel vmVista && !vmVista.ModoCajaRapida)
+            vmVista.CambiarVistaMostradorCommand.Execute(null);
         return;
     }
 

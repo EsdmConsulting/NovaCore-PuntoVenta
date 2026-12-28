@@ -98,6 +98,7 @@ public partial class SaldosView : UserControl
             _vm.EnfocarMonto = null;
             _vm.EnfocarBusqueda = null;
             _vm.SolicitarConfirmacion = null;
+            _vm.SolicitarRevisionTarjeta = null;
             _vm.SolicitarDevolucion = null;
             _vm.ImprimirDeposito = null;
             _vm.ImprimirDevolucion = null;
@@ -110,6 +111,8 @@ public partial class SaldosView : UserControl
             _vm.EnfocarMonto = () => Enfocar(_monto);
             _vm.EnfocarBusqueda = () => Enfocar(_busqueda);
             _vm.SolicitarConfirmacion = ConfirmarAsync;
+            _vm.SolicitarRevisionTarjeta = (importe, debito, referencia, cliente) =>
+                NovaCoreESDM.Views.Ventas.ConfirmarTarjetaWindow.RevisarAsync(this, importe, debito, referencia, cliente);
             _vm.SolicitarDevolucion = DevolucionAsync;
             _vm.ImprimirDeposito = ImprimirDepositoAsync;
             _vm.ImprimirDevolucion = ImprimirDevolucionAsync;

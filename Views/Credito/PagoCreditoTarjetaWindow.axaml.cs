@@ -24,10 +24,16 @@ public partial class PagoCreditoTarjetaWindow : Window
     // CONSTRUCTOR
     // =========================================================
 
+    private readonly string _cliente;
+
+
     public PagoCreditoTarjetaWindow(
-        decimal totalPago)
+        decimal totalPago,
+        string? cliente = null)
     {
         InitializeComponent();
+
+        _cliente = cliente?.Trim() ?? string.Empty;
 
 
         TotalPago =
@@ -85,7 +91,7 @@ public partial class PagoCreditoTarjetaWindow : Window
     // CONFIRMAR
     // =========================================================
 
-    private void Confirmar_Click(
+    private async void Confirmar_Click(
         object? sender,
         RoutedEventArgs e)
     {
@@ -109,6 +115,24 @@ public partial class PagoCreditoTarjetaWindow : Window
                 item.Content?
                     .ToString()
                 ?? "CRÉDITO";
+        }
+
+
+        // Revisar tipo, autorización y cliente antes de registrar.
+        var revision = new NovaCoreESDM.Views.Ventas.ConfirmarTarjetaWindow(
+            TotalPago,
+            TipoTarjeta.StartsWith("D", System.StringComparison.OrdinalIgnoreCase),
+            Referencia,
+            _cliente,
+            string.Empty,
+            null,
+            "Autorización / referencia");
+
+        if (!await revision.ShowDialog<bool>(this))
+        {
+            ReferenciaTextBox.Focus();
+            ReferenciaTextBox.SelectAll();
+            return;
         }
 
 

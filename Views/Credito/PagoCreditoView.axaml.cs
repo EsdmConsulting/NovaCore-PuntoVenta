@@ -205,7 +205,8 @@ private async void ViewModel_PagoSolicitado(
 
             var ventanaTarjeta =
                 new PagoCreditoTarjetaWindow(
-                    pago.Total
+                    pago.Total,
+                    pago.Cliente
                 );
 
 
