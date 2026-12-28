@@ -34,7 +34,7 @@ public partial class VentasViewModel
         if (_pagoSinConfirmar)
         {
             MensajeError =
-                "El último pago no se pudo confirmar. Espera a que la venta se recupere antes de volver a cobrar.";
+                "El último pago no se pudo confirmar. Vuelve a presionar Cobrar para verificar la venta antes de cobrar otra vez.";
             return false;
         }
 
@@ -78,6 +78,9 @@ public partial class VentasViewModel
                     return false;
                 }
 
+                // Sin respuesta confirmada: antes del siguiente cobro se
+                // recarga la venta del servidor (VerificarPagoSinConfirmarAsync).
+                _pagoSinConfirmar = true;
                 MensajeError = string.IsNullOrWhiteSpace(resultado.Msg)
                     ? "No fue posible pagar con el saldo del cliente."
                     : resultado.Msg;
@@ -107,6 +110,7 @@ public partial class VentasViewModel
         }
         catch (Exception ex)
         {
+            _pagoSinConfirmar = true;
             MensajeError = $"No fue posible pagar con saldo: {ex.Message}";
             return false;
         }

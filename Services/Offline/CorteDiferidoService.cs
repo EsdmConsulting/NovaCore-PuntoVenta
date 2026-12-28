@@ -62,7 +62,8 @@ public static class CorteDiferidoService
     {
         corte.Estado = CorteDiferido.EstadoPendiente;
         AlmacenLocal.Guardar(Path.Combine(CarpetaPendientes, Nombre(corte)), corte);
-        _ = VentasPendientesService.EnviarPendientesAsync();
+        if (ConexionService.EstaEnLinea)
+            _ = Task.Run(VentasPendientesService.EnviarPendientesAsync);
     }
 
     public static List<CorteDiferido> ObtenerPendientes() =>
@@ -83,6 +84,14 @@ public static class CorteDiferidoService
     public static int ContarRechazados() =>
         ObtenerPendientes().Count(c => c.Estado == CorteDiferido.EstadoRechazado);
 
+    /// <summary>Quita el corte sin conexión rechazado de un turno que ya se cortó con internet.</summary>
+    public static void DescartarRechazado(int idTurno)
+    {
+        var ruta = Path.Combine(CarpetaPendientes, $"turno-{idTurno}.json");
+        if (AlmacenLocal.Leer<CorteDiferido>(ruta) is { Estado: CorteDiferido.EstadoRechazado })
+            AlmacenLocal.Borrar(ruta);
+    }
+
 
     /// <summary>
     /// Cierra en el servidor los cortes cuyo turno ya no tiene ventas ni
@@ -99,6 +108,24 @@ public static class CorteDiferidoService
             if (VentasPendientesService.ContarPorEnviar(corte.IdTurno) > 0 ||
                 AbonosPendientesService.ContarPorEnviar(corte.IdTurno) > 0)
                 continue;
+
+            // Una venta o abono rechazado del turno no está en el servidor:
+            // cerrar así dejaría el corte sin esa operación. El corte sin
+            // conexión se descarta (el turno sigue abierto en el servidor): al
+            // iniciar sesión se retoma el turno y en Cortes se reintenta el
+            // envío («Reintentar envío») y se hace el corte de nuevo.
+            var rechazados =
+                VentasPendientesService.ContarRechazadas(corte.IdTurno) +
+                AbonosPendientesService.ContarRechazados(corte.IdTurno);
+
+            if (rechazados > 0)
+            {
+                corte.Estado = CorteDiferido.EstadoRechazado;
+                Guardar(corte,
+                    $"No se cerró el corte: el servidor rechazó {rechazados} venta(s) o abono(s) de este turno. " +
+                    "Inicia sesión, entra a Cortes, usa «Reintentar envío» y vuelve a hacer el corte.");
+                continue;
+            }
 
             corte.Intentos++;
 

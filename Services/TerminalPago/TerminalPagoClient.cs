@@ -152,11 +152,31 @@ public class TerminalPagoClient
             // Aprobado en la terminal pero todavía NO registrado en el ERP
             // (ej. falló la red al registrar): se reanuda para registrarlo,
             // jamás se cobra otra vez al cliente.
+            //
+            // ReferenciasRegistradas vive solo en memoria: después de
+            // reiniciar el POS se consulta en el ERP si ese cobro ya
+            // quedó registrado en la venta. Si ya está, NO se reutiliza
+            // (sería tomar el pago de la primera tarjeta como si fuera
+            // la segunda).
             if (p.Aprobado &&
                 p.ImporteCentavos == centavos &&
                 !ReferenciasRegistradas.Contains(p.Referencia))
             {
-                return ResultadoTerminal<CobroTerminal>.Exito(p);
+                var yaRegistrado =
+                    await CobroYaRegistradoEnErpAsync(claveVenta, p);
+
+                if (yaRegistrado is null)
+                {
+                    return ResultadoTerminal<CobroTerminal>.Falla(
+                        $"La terminal tiene un cobro aprobado de esta venta (ref. {p.Referencia}) " +
+                        "y no se pudo comprobar en el sistema si ya se registró. " +
+                        "No cobres de nuevo: revisa los pagos de la venta y vuelve a intentar.");
+                }
+
+                if (yaRegistrado == false)
+                    return ResultadoTerminal<CobroTerminal>.Exito(p);
+
+                MarcarRegistrada(p.Referencia);
             }
 
             if (!p.Abierto)
@@ -196,6 +216,86 @@ public class TerminalPagoClient
             return ResultadoTerminal<CobroTerminal>.Falla(creado.Mensaje, creado.SinComunicacion);
 
         return LeerCobro(creado.Dato);
+    }
+
+
+    // =========================================================
+    // ¿EL COBRO APROBADO YA ESTÁ REGISTRADO EN EL ERP?
+    // =========================================================
+    //
+    // true  = ya está en los pagos vigentes de la venta (no reutilizar).
+    // false = no está (se puede reanudar para registrarlo).
+    // null  = no se pudo consultar (no reutilizar a ciegas).
+    //
+    // El pago se registra con referencia "{TERMINAL} REF {referencia}"
+    // (VentasViewModel.RegistrarPagoTarjetaAsync). Las ventas sin
+    // conexión (POS-L...) no existen en el ERP: se usa solo la memoria.
+    // =========================================================
+
+    private static async Task<bool?> CobroYaRegistradoEnErpAsync(
+        string claveVenta,
+        CobroTerminal cobro)
+    {
+        if (!claveVenta.StartsWith("POS-", StringComparison.Ordinal) ||
+            !int.TryParse(claveVenta[4..], out var idVenta) ||
+            idVenta <= 0)
+            return false;
+
+        try
+        {
+            var pagos =
+                await new NovaCoreESDM.Services.Ventas.VentasService()
+                    .ObtenerPagosVentaAsync(idVenta);
+
+            if (pagos.Res != 1 || pagos.Data is null)
+                return null;
+
+            var marcaReferencia =
+                $"REF {cobro.Referencia}";
+
+            foreach (var pago in pagos.Data.Pagos)
+            {
+                if (!pago.EsVigente)
+                    continue;
+
+                var referencia =
+                    pago.Referencia ?? string.Empty;
+
+                var indice =
+                    referencia.IndexOf(marcaReferencia, StringComparison.OrdinalIgnoreCase);
+
+                if (!string.IsNullOrWhiteSpace(cobro.Referencia) &&
+                    indice >= 0 &&
+                    (indice + marcaReferencia.Length == referencia.Length ||
+                     referencia[indice + marcaReferencia.Length] == ' '))
+                    return true;
+
+                if (!string.IsNullOrWhiteSpace(cobro.Autorizacion) &&
+                    string.Equals(
+                        (pago.Autorizacion ?? string.Empty).Trim(),
+                        cobro.Autorizacion.Trim(),
+                        StringComparison.OrdinalIgnoreCase) &&
+                    Math.Abs(pago.Importe - cobro.Importe) < 0.01m)
+                    return true;
+            }
+
+            // Cobros con lector que el ERP guarda aparte (si el servidor lo tiene).
+            var pagosTarjeta =
+                await ReversoTarjetaService.ObtenerAsync(idVenta);
+
+            if (pagosTarjeta.Any(t =>
+                    t.Vigente &&
+                    !string.IsNullOrWhiteSpace(cobro.Referencia) &&
+                    string.Equals(t.ReferenciaOperacion, cobro.Referencia, StringComparison.OrdinalIgnoreCase)))
+                return true;
+
+            return false;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"TERMINAL: no se pudo consultar los pagos de la venta {idVenta}: {ex.Message}");
+            return null;
+        }
     }
 
 

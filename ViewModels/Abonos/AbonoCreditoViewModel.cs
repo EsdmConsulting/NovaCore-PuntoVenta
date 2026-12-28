@@ -27,6 +27,15 @@ public partial class AbonoCreditoViewModel : ViewModelBase
     /// <summary>Mismo uuid mientras no cambie el abono: un reintento no lo duplica.</summary>
     private string _uuidOperacion = Guid.NewGuid().ToString();
 
+    /// <summary>
+    /// Abono enviado cuyo resultado no llegó (tiempo agotado o se cayó la conexión): el servidor pudo
+    /// aplicarlo. Se conserva aunque el cajero cambie de cliente o salga de la pantalla; mientras sea el
+    /// mismo cliente, monto y forma de pago se reusa su uuid_operacion (el servidor no lo aplica dos veces).
+    /// </summary>
+    private sealed record AbonoPendiente(string Uuid, int IdTurno, int IdCliente, decimal Monto, FormaPagoAbono Forma, bool Manual);
+
+    private AbonoPendiente? _pendiente;
+
     public ObservableCollection<ClienteConAdeudo> Sugeridos { get; } = new();
 
     /// <summary>Abonos recibidos en este turno (para revisar y reimprimir).</summary>
@@ -417,6 +426,34 @@ public partial class AbonoCreditoViewModel : ViewModelBase
         OnPropertyChanged(nameof(HayMovimientosSaldoFavor));
         OnPropertyChanged(nameof(SinDocumentos));
         Recalcular();
+        ReponerPendiente();
+    }
+
+
+    /// <summary>Si este cliente tiene un abono sin confirmar, se avisa y (en automático) se repone monto y forma.</summary>
+    private void ReponerPendiente()
+    {
+        var p = _pendiente;
+        if (p is null || Resultado is not null)
+            return;
+
+        if (!PosSession.TieneTurnoActivo || p.IdTurno != PosSession.IdTurno)
+        {
+            _pendiente = null;
+            return;
+        }
+
+        if (p.IdCliente != (EstadoCuenta?.Cliente?.Id ?? 0))
+            return;
+
+        if (!p.Manual)
+        {
+            FormaPago = p.Forma;
+            TextoMonto = p.Monto.ToString("0.00", CultureInfo.InvariantCulture);
+        }
+
+        MensajeError = $"El abono de ${p.Monto:N2} en {p.Forma.Nombre} no se confirmó (el servidor no respondió). " +
+                       "Revisa «Abonos del turno»; si confirmas otra vez con el mismo monto y forma de pago, no se cobra dos veces.";
     }
 
 
@@ -584,8 +621,19 @@ public partial class AbonoCreditoViewModel : ViewModelBase
 
     private void NuevoUuid()
     {
-        if (Resultado is null)
-            _uuidOperacion = Guid.NewGuid().ToString();
+        if (Resultado is not null)
+            return;
+
+        // Mismo cliente, monto y forma que el abono sin confirmar: mismo uuid.
+        var p = _pendiente;
+        _uuidOperacion =
+            p is not null &&
+            p.IdTurno == PosSession.IdTurno &&
+            p.IdCliente == (EstadoCuenta?.Cliente?.Id ?? 0) &&
+            p.Monto == MontoCalculado &&
+            p.Forma == FormaPago
+                ? p.Uuid
+                : Guid.NewGuid().ToString();
     }
 
 
@@ -693,9 +741,17 @@ public partial class AbonoCreditoViewModel : ViewModelBase
 
             if (!respuesta.Ok || respuesta.Data is null)
             {
+                // Sin respuesta: el servidor pudo aplicarlo; se guarda para reusar
+                // el uuid. Rechazo del servidor: no quedó, se olvida.
+                _pendiente = respuesta.Codigo == AbonosService.SinRespuesta
+                    ? new AbonoPendiente(_uuidOperacion, PosSession.IdTurno, EstadoCuenta.Cliente.Id, MontoCalculado, FormaPago, ModoManual)
+                    : null;
+
                 MensajeError = respuesta.Msg ?? "No fue posible registrar el abono.";
                 return;
             }
+
+            _pendiente = null;
 
             var abono = respuesta.Data;
             abono.Caja ??= PosSession.CodigoCaja;

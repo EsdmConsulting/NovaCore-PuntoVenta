@@ -87,7 +87,7 @@ public partial class VentasViewModel
 
         PropertyChanged += VistaMostrador_PropertyChanged;
 
-        VistaVentaConfigurationService.Cambio += () =>
+        _alCambiarVistaVenta = () =>
         {
             if (RenglonActivo is not null)
                 RenglonActivo.EsActivo = ResaltarRenglonActivo;
@@ -95,7 +95,12 @@ public partial class VentasViewModel
             CatalogoForzadoMostrador = false;
             NotificarVistaMostrador();
         };
+
+        VistaVentaConfigurationService.Cambio += _alCambiarVistaVenta;
     }
+
+    // Evento estático: se guarda para quitarlo en Liberar().
+    private System.Action? _alCambiarVistaVenta;
 
 
     private void VistaMostrador_PropertyChanged(object? sender, PropertyChangedEventArgs e)

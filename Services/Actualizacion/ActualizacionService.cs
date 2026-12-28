@@ -42,9 +42,11 @@ public static class ActualizacionService
     private static readonly TimeSpan PrimeraRevision = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan CadaCuanto = TimeSpan.FromHours(2);
     private static readonly TimeSpan EsperaDescarga = TimeSpan.FromMinutes(30);
+    private static readonly TimeSpan ConfirmarArranqueTras = TimeSpan.FromMinutes(5);
 
     private const string NombreExe = "PuntoDeVenta.exe";
     private const string ExtensionAnterior = ".anterior";
+    private const string ExtensionNuevo = ".nuevo";
 
     private static readonly JsonSerializerOptions Json = new()
     {
@@ -107,6 +109,9 @@ public static class ActualizacionService
         public int Id { get; set; }
         public string Version { get; set; } = string.Empty;
         public string Sha256 { get; set; } = string.Empty;
+
+        /// <summary>sha256 de cada archivo ya preparado (ruta relativa → sha), para revisarlos otra vez antes de instalar.</summary>
+        public Dictionary<string, string>? Archivos { get; set; }
 
         /// <summary>Carpeta con PuntoDeVenta.exe ya extraída.</summary>
         public string Carpeta { get; set; } = string.Empty;
@@ -187,7 +192,15 @@ public static class ActualizacionService
 
         _ = Task.Run(async () =>
         {
-            await LimpiarAnterioresAsync();
+            // Los ".anterior" (respaldo de la versión previa) NO se borran al
+            // abrir: si la versión nueva truena al arrancar, siguen ahí para
+            // regresar a mano. Se borran al confirmar que arrancó bien
+            // (inicio de sesión con turno, o unos minutos funcionando).
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(ConfirmarArranqueTras);
+                ConfirmarArranque("lleva unos minutos funcionando");
+            });
 
             await Task.Delay(PrimeraRevision);
 
@@ -354,6 +367,13 @@ public static class ActualizacionService
         if (string.IsNullOrWhiteSpace(info.Url) || string.IsNullOrWhiteSpace(info.Sha256))
             throw new InvalidOperationException("El servidor no mandó la dirección o el sha256 de la versión.");
 
+        // Dirección completa: solo https (nunca bajar un .exe por http plano).
+        if (Uri.TryCreate(info.Url.Trim(), UriKind.Absolute, out var absoluta) &&
+            !string.Equals(absoluta.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new PaqueteInvalidoException($"La dirección de la versión no es https ({absoluta.Scheme}); no se descarga.");
+        }
+
         var carpeta = Path.Combine(Carpeta, info.Id.ToString());
 
         if (Directory.Exists(carpeta))
@@ -421,7 +441,8 @@ public static class ActualizacionService
             Id = info.Id,
             Version = info.Version ?? string.Empty,
             Sha256 = sha,
-            Carpeta = raiz
+            Carpeta = raiz,
+            Archivos = await HuellasAsync(raiz)
         };
     }
 
@@ -496,6 +517,43 @@ public static class ActualizacionService
     }
 
 
+    /// <summary>sha256 de cada archivo de la carpeta preparada.</summary>
+    private static async Task<Dictionary<string, string>> HuellasAsync(string carpeta)
+    {
+        var huellas = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var archivo in Directory.GetFiles(carpeta, "*", SearchOption.AllDirectories))
+            huellas[Path.GetRelativePath(carpeta, archivo)] = await Sha256Async(archivo);
+
+        return huellas;
+    }
+
+
+    /// <summary>
+    /// Justo antes de instalar: los archivos preparados siguen siendo los
+    /// que se revisaron al descargar (nadie los cambió ni se dañaron en disco).
+    /// </summary>
+    private static async Task<string?> RevisarPreparadaAsync(VersionLista lista)
+    {
+        if (lista.Archivos is not { Count: > 0 } esperados)
+            return "la versión preparada no trae la lista de sha256 (preparada por una versión anterior)";
+
+        var actuales = await HuellasAsync(lista.Carpeta);
+
+        if (actuales.Count != esperados.Count)
+            return $"cambió el número de archivos ({actuales.Count} de {esperados.Count})";
+
+        foreach (var (relativo, sha) in esperados)
+        {
+            if (!actuales.TryGetValue(relativo, out var actual) ||
+                !string.Equals(actual, sha, StringComparison.OrdinalIgnoreCase))
+                return $"el sha256 de {relativo} ya no coincide";
+        }
+
+        return null;
+    }
+
+
     // =========================================================
     // 3. INSTALAR (solo en el inicio de sesión)
     // =========================================================
@@ -532,6 +590,18 @@ public static class ActualizacionService
             {
                 _instalando = false;
                 return false; // entró alguien mientras salía el aviso
+            }
+
+            var problema = await RevisarPreparadaAsync(lista);
+
+            if (problema is not null)
+            {
+                _instalando = false;
+                Bitacora($"No se instala la versión {lista.Version}: {problema}. Se descargará otra vez.");
+                BorrarDescarga(lista.Id);
+                estado.Lista = null;
+                GuardarEstado(estado);
+                return false;
             }
 
             var destino = CarpetaPrograma;
@@ -572,23 +642,45 @@ public static class ActualizacionService
 
     /// <summary>
     /// Copia la versión nueva sobre la carpeta del programa. Windows deja
-    /// renombrar el .exe y las .dll que están en uso (no borrarlos): cada
-    /// archivo actual se renombra a ".anterior" y se copia el nuevo. Si algo
-    /// falla, se regresan los anteriores y no se cambia nada.
+    /// renombrar el .exe y las .dll que están en uso (no borrarlos).
+    ///
+    /// 1. Se copia cada archivo nuevo junto al actual con nombre temporal
+    ///    (".nuevo") y se fuerza a disco (Flush): si se va la luz a media
+    ///    copia, el programa actual sigue intacto.
+    /// 2. Ya copiados todos, solo se renombra: el actual a ".anterior" y el
+    ///    ".nuevo" a su nombre (operaciones instantáneas).
+    /// Si algo falla, se borran los ".nuevo", se regresan los anteriores y no
+    /// se cambia nada.
     /// </summary>
     public static void CambiarArchivos(string origen, string destino)
     {
+        var copiados = new List<(string Final, string Nuevo)>();
         var hechos = new List<(string Destino, string? Anterior)>();
 
         try
         {
+            // 1. Copiar con nombre temporal y forzar a disco.
             foreach (var archivo in Directory.GetFiles(origen, "*", SearchOption.AllDirectories))
             {
                 var relativo = Path.GetRelativePath(origen, archivo);
                 var final = Path.Combine(destino, relativo);
+                var nuevo = final + ExtensionNuevo;
 
                 Directory.CreateDirectory(Path.GetDirectoryName(final)!);
 
+                copiados.Add((final, nuevo));
+
+                using (var lectura = new FileStream(archivo, FileMode.Open, FileAccess.Read, FileShare.Read))
+                using (var escritura = new FileStream(nuevo, FileMode.Create, FileAccess.Write, FileShare.None))
+                {
+                    lectura.CopyTo(escritura);
+                    escritura.Flush(flushToDisk: true);
+                }
+            }
+
+            // 2. Cambiar nombres.
+            foreach (var (final, nuevo) in copiados)
+            {
                 string? anterior = null;
 
                 if (File.Exists(final))
@@ -612,7 +704,7 @@ public static class ActualizacionService
                 }
 
                 hechos.Add((final, anterior));
-                File.Copy(archivo, final, overwrite: true);
+                File.Move(nuevo, final);
             }
         }
         catch
@@ -623,11 +715,18 @@ public static class ActualizacionService
 
                 try
                 {
-                    if (File.Exists(final))
-                        File.Delete(final);
-
                     if (anterior is not null && File.Exists(anterior))
+                    {
+                        if (File.Exists(final))
+                            File.Delete(final);
+
                         File.Move(anterior, final);
+                    }
+                    else if (anterior is null && File.Exists(final))
+                    {
+                        // Archivo que no existía antes: se quita.
+                        File.Delete(final);
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -635,8 +734,50 @@ public static class ActualizacionService
                 }
             }
 
+            foreach (var (_, nuevo) in copiados)
+            {
+                try
+                {
+                    if (File.Exists(nuevo))
+                        File.Delete(nuevo);
+                }
+                catch
+                {
+                    // se intenta de nuevo en la siguiente instalación
+                }
+            }
+
             throw;
         }
+    }
+
+
+    private static int _arranqueConfirmado;
+
+    /// <summary>
+    /// La versión actual arrancó bien (inicio de sesión con turno o unos
+    /// minutos funcionando): ya se pueden borrar los ".anterior" y las
+    /// descargas viejas. Solo actúa la primera vez.
+    /// </summary>
+    public static void ConfirmarArranque(string motivo)
+    {
+        if (!_iniciado || Interlocked.Exchange(ref _arranqueConfirmado, 1) == 1)
+            return;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                if (Directory.GetFiles(CarpetaPrograma, "*" + ExtensionAnterior, SearchOption.TopDirectoryOnly).Length > 0)
+                    Bitacora($"Arranque confirmado ({motivo}): se borran los respaldos .anterior.");
+
+                await LimpiarAnterioresAsync();
+            }
+            catch (Exception ex)
+            {
+                Bitacora($"No se pudieron limpiar los respaldos: {ex.Message}");
+            }
+        });
     }
 
 
@@ -652,7 +793,8 @@ public static class ActualizacionService
             {
                 // Solo junto al .exe (el paquete no trae subcarpetas; si el programa
                 // está en el Escritorio no se recorre todo el Escritorio).
-                foreach (var f in Directory.GetFiles(CarpetaPrograma, "*" + ExtensionAnterior, SearchOption.TopDirectoryOnly))
+                foreach (var f in Directory.GetFiles(CarpetaPrograma, "*" + ExtensionAnterior, SearchOption.TopDirectoryOnly)
+                             .Concat(Directory.GetFiles(CarpetaPrograma, "*" + ExtensionNuevo, SearchOption.TopDirectoryOnly)))
                 {
                     try
                     {

@@ -10,6 +10,7 @@ using Avalonia.VisualTree;
 
 using NovaCoreESDM.Models.Session;
 using NovaCoreESDM.Services.Configuration;
+using NovaCoreESDM.Services.Offline;
 using NovaCoreESDM.Services.Printing;
 using NovaCoreESDM.ViewModels.Cortes;
 
@@ -40,6 +41,11 @@ public partial class CortesView
 
     private bool
         _cargaInicialRealizada;
+
+
+    /// <summary>Evita iniciar dos cortes a la vez (doble clic / atajo).</summary>
+    private bool
+        _corteEnCurso;
 
 
     private CortesViewModel? ViewModel =>
@@ -152,7 +158,11 @@ public partial class CortesView
 
         var ventana = new CorteDiferidoWindow(PosSession.IdTurno);
 
-        if (!await ventana.ShowDialog<bool>(owner) || ventana.Corte is null)
+        // Si el corte quedó registrado, se sigue aunque la ventana no
+        // haya regresado true.
+        await ventana.ShowDialog<bool>(owner);
+
+        if (ventana.Corte is null)
             return;
 
         // También sin internet: el fondo del siguiente turno queda en el
@@ -195,6 +205,104 @@ public partial class CortesView
     private async void ViewModel_RealizarCorteSolicitado(
         object? sender,
         EventArgs e)
+    {
+        if (ViewModel is null ||
+            _corteEnCurso)
+        {
+            return;
+        }
+
+
+        _corteEnCurso =
+            true;
+
+        try
+        {
+            await RealizarCorteAsync();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"ERROR EN EL CORTE: {ex}");
+        }
+        finally
+        {
+            _corteEnCurso =
+                false;
+        }
+    }
+
+
+    // =========================================================
+    // VENTAS / ABONOS SIN CONEXIÓN RECHAZADOS
+    // =========================================================
+    //
+    // Una venta o abono rechazado por el servidor no está en el corte.
+    // Se ofrece reintentar el envío (mismo uuid: el servidor no duplica);
+    // si alguno del turno sigue rechazado, no se hace el corte.
+    // Regresa true si se puede seguir.
+    // =========================================================
+
+    private static async Task<bool> RevisarRechazadosAsync(
+        Window owner,
+        int idTurno)
+    {
+        var (total, delTurno) =
+            await Task.Run(() => (
+                VentasPendientesService.ContarRechazadas() +
+                AbonosPendientesService.ContarRechazados(),
+                VentasPendientesService.ContarRechazadas(idTurno) +
+                AbonosPendientesService.ContarRechazados(idTurno)));
+
+        if (total == 0)
+        {
+            return true;
+        }
+
+
+        var detalle =
+            await Task.Run(() =>
+                VentasPendientesService.DescribirRechazados());
+
+        var reintentar =
+            await new NovaCoreESDM.Views.Teclado.ConfirmarTeclaWindow(
+                    "REINTENTAR ENVÍO",
+                    $"El servidor rechazó {total} venta(s) o abono(s) hechos sin conexión" +
+                    (delTurno > 0 ? $" ({delTurno} de este turno)" : string.Empty) +
+                    ". ¿Reintentar el envío ahora?",
+                    detalle)
+                .ShowDialog<bool>(owner);
+
+        if (reintentar)
+        {
+            await VentasPendientesService.ReintentarRechazadosAsync();
+        }
+
+
+        var quedan =
+            await Task.Run(() =>
+                VentasPendientesService.ContarRechazadas(idTurno) +
+                AbonosPendientesService.ContarRechazados(idTurno));
+
+        if (quedan == 0)
+        {
+            return true;
+        }
+
+
+        await MostrarAvisoAsync(
+            owner,
+            "No se puede hacer el corte",
+            $"El servidor rechazó {quedan} venta(s) o abono(s) de este turno hechos sin conexión, " +
+            "y el corte saldría sin ellos.\n\n" +
+            VentasPendientesService.DescribirRechazados(idTurno) +
+            "\n\nCorrige el motivo (o avisa a tu supervisor) e inicia el corte de nuevo para " +
+            "reintentar el envío.");
+
+        return false;
+    }
+
+
+    private async Task RealizarCorteAsync()
     {
         if (ViewModel is null)
         {
@@ -318,6 +426,18 @@ public partial class CortesView
                 "Hay una venta pendiente en el carrito.\n\n" +
                 "Finaliza o elimina la venta antes de realizar el corte.");
 
+            return;
+        }
+
+
+        // ========================================================
+        // VENTAS / ABONOS SIN CONEXIÓN RECHAZADOS
+        // ========================================================
+
+        if (!await RevisarRechazadosAsync(
+                owner,
+                resumen.Turno.Id))
+        {
             return;
         }
 
@@ -453,11 +573,39 @@ public partial class CortesView
         // VALIDAR RESULTADO
         // ========================================================
 
-        if (!realizado ||
-            !ventana.CorteRealizadoCorrectamente)
+        // Si la ventana no confirmó el corte (cancelado o error), se revisa
+        // en el servidor: un cierre que expiró pudo haber quedado hecho y la
+        // caja no debe seguir con un turno ya cerrado.
+        if (!ventana.CorteRealizadoCorrectamente)
         {
-            return;
+            if (!NovaCoreESDM.Services.Offline.ConexionService.EstaEnLinea)
+            {
+                return;
+            }
+
+            var estado =
+                await new NovaCoreESDM.Services.Turnos.TurnosService()
+                    .ObtenerResumenTurnoAsync(
+                        resumen.Turno.Id);
+
+            if (estado.Res != 1 ||
+                !string.Equals(
+                    estado.Data?.Turno?.Estado,
+                    "CERRADO",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            await MostrarAvisoAsync(
+                owner,
+                "Turno cerrado",
+                "El turno ya quedó cerrado en el servidor. Puedes reimprimir el ticket del corte " +
+                "desde el historial de cortes.");
         }
+
+        CorteDiferidoService.DescartarRechazado(
+            resumen.Turno.Id);
 
 
         // ========================================================

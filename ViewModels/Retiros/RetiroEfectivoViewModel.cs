@@ -85,7 +85,17 @@ public partial class RetiroEfectivoViewModel : ViewModelBase
 
     public string TextoTotalBilletes => $"Total contado: ${Billetes.Sum(b => b.Subtotal):N2}";
 
-    public bool PuedeConfirmar => !EstaCargando && Resultado is null && !(Disponible is { } max && Monto > max);
+    public bool PuedeConfirmar => !EstaCargando && Resultado is null && (ReintentaPendiente || !(Disponible is { } max && Monto > max));
+
+    /// <summary>
+    /// Se reintenta el retiro sin confirmar (mismo uuid y monto). Si el servidor ya lo guardó, el disponible ya
+    /// viene descontado: no se aplica el tope (el servidor contesta idempotente o valida el monto).
+    /// </summary>
+    private bool ReintentaPendiente =>
+        _pendiente is not null &&
+        _pendiente.IdTurno == PosSession.IdTurno &&
+        _uuid == _pendiente.Uuid &&
+        Monto == _pendiente.Monto;
 
 
     public RetiroEfectivoViewModel()
@@ -170,6 +180,15 @@ public partial class RetiroEfectivoViewModel : ViewModelBase
     }
 
 
+    partial void OnDisponibleChanged(decimal? value)
+    {
+        OnPropertyChanged(nameof(PuedeConfirmar));
+
+        if (!ReintentaPendiente && value is { } max && Monto > max)
+            MensajeError = $"No puedes retirar más de lo que hay en gaveta. Máximo: ${max:N2}.";
+    }
+
+
     partial void OnTextoMontoChanged(string value)
     {
         // Mismo monto que el retiro sin confirmar: se conserva su uuid para no duplicarlo.
@@ -212,7 +231,7 @@ public partial class RetiroEfectivoViewModel : ViewModelBase
     private void ValidarMonto()
     {
         OnPropertyChanged(nameof(PuedeConfirmar));
-        MensajeError = Disponible is { } max && Monto > max
+        MensajeError = !ReintentaPendiente && Disponible is { } max && Monto > max
             ? $"No puedes retirar más de lo que hay en gaveta. Máximo: ${max:N2}."
             : string.Empty;
     }
@@ -239,7 +258,7 @@ public partial class RetiroEfectivoViewModel : ViewModelBase
             return;
         }
 
-        if (Disponible is { } max && Monto > max)
+        if (!ReintentaPendiente && Disponible is { } max && Monto > max)
         {
             MensajeError = $"No puedes retirar más de lo que hay en gaveta. Máximo: ${max:N2}.";
             return;

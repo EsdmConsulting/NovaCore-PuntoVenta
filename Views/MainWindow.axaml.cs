@@ -70,6 +70,19 @@ public partial class MainWindow
                         MostrarAutorizacionAdministradorAsync;
                 }
             };
+
+
+        // Cada inicio de sesión / cambio de caja crea una ventana y un
+        // MainViewModel nuevos: al cerrar se liberan eventos y reloj.
+        Closed +=
+            (_, _) =>
+            {
+                if (DataContext is MainViewModel viewModel)
+                {
+                    viewModel.SolicitarAutorizacionAdministradorAsync = null;
+                    viewModel.Dispose();
+                }
+            };
     }
 
 

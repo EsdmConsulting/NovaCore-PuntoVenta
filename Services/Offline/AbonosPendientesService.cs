@@ -87,7 +87,8 @@ public static class AbonosPendientesService
 
         AlmacenLocal.Guardar(RutaPendiente(abono), abono);
         CambioCola?.Invoke();
-        _ = VentasPendientesService.EnviarPendientesAsync();
+        if (ConexionService.EstaEnLinea)
+            _ = Task.Run(VentasPendientesService.EnviarPendientesAsync);
         return abono;
     }
 
@@ -116,8 +117,41 @@ public static class AbonosPendientesService
             a.Estado == AbonoOffline.EstadoPendiente &&
             (idTurno is null || a.IdTurno == idTurno));
 
-    public static int ContarRechazados() =>
-        Leer(CarpetaPendientes).Count(a => a.Estado == AbonoOffline.EstadoRechazado);
+    public static int ContarRechazados(int? idTurno = null) =>
+        Leer(CarpetaPendientes).Count(a =>
+            a.Estado == AbonoOffline.EstadoRechazado &&
+            (idTurno is null || a.IdTurno == idTurno));
+
+    /// <summary>Abonos rechazados por el servidor (con el motivo en UltimoError).</summary>
+    public static List<AbonoOffline> ObtenerRechazados(int? idTurno = null) =>
+        Leer(CarpetaPendientes)
+            .Where(a => a.Estado == AbonoOffline.EstadoRechazado &&
+                        (idTurno is null || a.IdTurno == idTurno))
+            .ToList();
+
+
+    /// <summary>Vuelve a poner en cola un abono rechazado (el uuid no cambia: no se duplica).</summary>
+    public static void Reintentar(string uuid)
+    {
+        Marcar(ObtenerRechazados().Where(a => a.Uuid == uuid));
+        CambioCola?.Invoke();
+        if (ConexionService.EstaEnLinea)
+            _ = Task.Run(VentasPendientesService.EnviarPendientesAsync);
+    }
+
+    /// <summary>Pone otra vez como pendientes los abonos rechazados (sin enviar).</summary>
+    internal static void MarcarRechazadosParaReintento(int? idTurno) =>
+        Marcar(ObtenerRechazados(idTurno));
+
+    private static void Marcar(IEnumerable<AbonoOffline> abonos)
+    {
+        foreach (var abono in abonos.ToList())
+        {
+            abono.Estado = AbonoOffline.EstadoPendiente;
+            abono.UltimoError = string.Empty;
+            AlmacenLocal.Guardar(RutaPendiente(abono), abono);
+        }
+    }
 
 
     public static void LimpiarEnviadosAntiguos()

@@ -21,6 +21,7 @@ public partial class CorteDiferidoWindow : Window
     private readonly int _idTurno;
     private readonly TicketVentaService.DatosPreCorte _datos;
     private bool _procesando;
+    private bool _cierreConfirmado;
 
     public CorteDiferido? Corte { get; private set; }
 
@@ -47,6 +48,14 @@ public partial class CorteDiferidoWindow : Window
         TxtCanceladas.Text = _datos.VentasCanceladas.ToString();
 
         Opened += (_, _) => TxtEfectivoContado.Focus();
+
+        // Con la X no se cierra mientras se guarda el corte o se imprime el
+        // pre-corte (el corte ya quedó registrado y falta limpiar la sesión).
+        Closing += (_, e) =>
+        {
+            if (_procesando && !_cierreConfirmado)
+                e.Cancel = true;
+        };
     }
 
 
@@ -166,6 +175,7 @@ public partial class CorteDiferidoWindow : Window
                 Console.WriteLine($"Corte sin conexión guardado, pero no se pudo imprimir el pre-corte: {ex.Message}");
             }
 
+            _cierreConfirmado = true;
             Close(true);
         }
         catch (Exception ex)

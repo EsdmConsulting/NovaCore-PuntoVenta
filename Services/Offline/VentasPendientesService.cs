@@ -53,9 +53,102 @@ public static class VentasPendientesService
         return ruta;
     }
 
+    private static string NombreArchivo(VentaOffline venta) =>
+        $"{venta.FechaCreacion:yyyyMMdd-HHmmssfff}-{venta.Uuid}.json";
+
     private static string RutaPendiente(VentaOffline venta) =>
-        Path.Combine(CarpetaPendientes,
-            $"{venta.FechaCreacion:yyyyMMdd-HHmmssfff}-{venta.Uuid}.json");
+        Path.Combine(CarpetaPendientes, NombreArchivo(venta));
+
+
+    // =========================================================
+    // COPIA EN MEMORIA DE LA COLA
+    // =========================================================
+    //
+    // Leer y abrir cada archivo de la cola en cada consulta congelaba la
+    // pantalla sin conexión (la existencia local se calcula al agregar cada
+    // producto). La cola se lee del disco una sola vez y después se mantiene
+    // al día en cada cambio (encolar, enviar, cancelar, rechazar, reintentar).
+
+    private static readonly object _candadoCache = new();
+    private static SortedDictionary<string, VentaOffline>? _cachePendientes;
+    private static Dictionary<string, VentaOffline>? _cacheEnviadas;
+
+    /// <summary>Carga la cola la primera vez. Llamar dentro de lock (_candadoCache).</summary>
+    private static void AsegurarCache()
+    {
+        if (_cachePendientes is not null && _cacheEnviadas is not null)
+            return;
+
+        var pendientes = new SortedDictionary<string, VentaOffline>(StringComparer.Ordinal);
+        foreach (var archivo in Directory.EnumerateFiles(CarpetaPendientes, "*.json"))
+        {
+            if (AlmacenLocal.Leer<VentaOffline>(archivo) is { } venta)
+                pendientes[Path.GetFileName(archivo)] = venta;
+        }
+
+        var enviadas = new Dictionary<string, VentaOffline>(StringComparer.Ordinal);
+        foreach (var archivo in Directory.EnumerateFiles(CarpetaEnviadas, "*.json"))
+        {
+            if (AlmacenLocal.Leer<VentaOffline>(archivo) is { } venta)
+                enviadas[Path.GetFileName(archivo)] = venta;
+        }
+
+        _cachePendientes = pendientes;
+        _cacheEnviadas = enviadas;
+    }
+
+    /// <summary>Guarda la venta pendiente en disco y en la copia en memoria.</summary>
+    private static void GuardarPendiente(VentaOffline venta)
+    {
+        lock (_candadoCache)
+        {
+            AlmacenLocal.Guardar(RutaPendiente(venta), venta);
+            if (_cachePendientes is not null)
+                _cachePendientes[NombreArchivo(venta)] = venta;
+        }
+    }
+
+    /// <summary>Pasa la venta de pendientes a enviadas (disco y memoria).</summary>
+    private static void MoverAEnviadas(VentaOffline venta)
+    {
+        lock (_candadoCache)
+        {
+            var nombre = NombreArchivo(venta);
+            AlmacenLocal.Guardar(Path.Combine(CarpetaEnviadas, nombre), venta);
+            AlmacenLocal.Borrar(RutaPendiente(venta));
+
+            _cachePendientes?.Remove(nombre);
+            if (_cacheEnviadas is not null)
+                _cacheEnviadas[nombre] = venta;
+        }
+    }
+
+    private static List<VentaOffline> CopiaPendientes()
+    {
+        lock (_candadoCache)
+        {
+            AsegurarCache();
+            return _cachePendientes!.Values.ToList();
+        }
+    }
+
+    private static List<VentaOffline> CopiaTodas()
+    {
+        lock (_candadoCache)
+        {
+            AsegurarCache();
+            return _cachePendientes!.Values.Concat(_cacheEnviadas!.Values).ToList();
+        }
+    }
+
+    /// <summary>Envía la cola en segundo plano (nunca en el hilo de la pantalla).</summary>
+    private static void LanzarEnvio()
+    {
+        if (!ConexionService.EstaEnLinea)
+            return;
+
+        _ = Task.Run(EnviarPendientesAsync);
+    }
 
 
     // =========================================================
@@ -135,24 +228,17 @@ public static class VentasPendientesService
     public static void Encolar(VentaOffline venta)
     {
         venta.Estado = VentaOffline.EstadoPendiente;
-        AlmacenLocal.Guardar(RutaPendiente(venta), venta);
+        GuardarPendiente(venta);
         BorrarBorrador(venta.IdCaja);
         CambioCola?.Invoke();
-        _ = EnviarPendientesAsync();
+        LanzarEnvio();
     }
 
     public static bool EstaEncolada(string uuid) =>
-        Directory.EnumerateFiles(CarpetaPendientes, $"*-{uuid}.json").Any()
-        || Directory.EnumerateFiles(CarpetaEnviadas, $"*-{uuid}.json").Any();
+        CopiaTodas().Any(v => v.Uuid == uuid);
 
 
-    public static List<VentaOffline> ObtenerPendientes() =>
-        Directory.EnumerateFiles(CarpetaPendientes, "*.json")
-            .OrderBy(f => f, StringComparer.Ordinal)
-            .Select(f => AlmacenLocal.Leer<VentaOffline>(f))
-            .Where(v => v is not null)
-            .Cast<VentaOffline>()
-            .ToList();
+    public static List<VentaOffline> ObtenerPendientes() => CopiaPendientes();
 
 
     public static int ContarPorEnviar(int? idTurno = null, int? idCaja = null) =>
@@ -162,17 +248,23 @@ public static class VentasPendientesService
             (idCaja is null || v.IdCaja == idCaja));
 
 
-    public static int ContarRechazadas() =>
-        ObtenerPendientes().Count(v => v.Estado == VentaOffline.EstadoRechazada);
+    public static int ContarRechazadas(int? idTurno = null) =>
+        ObtenerPendientes().Count(v =>
+            v.Estado == VentaOffline.EstadoRechazada &&
+            (idTurno is null || v.IdTurno == idTurno));
+
+
+    /// <summary>Ventas rechazadas por el servidor (con el motivo que mandó).</summary>
+    public static List<VentaOffline> ObtenerRechazadas(int? idTurno = null) =>
+        ObtenerPendientes()
+            .Where(v => v.Estado == VentaOffline.EstadoRechazada &&
+                        (idTurno is null || v.IdTurno == idTurno))
+            .ToList();
 
 
     /// <summary>Ventas cobradas sin conexión de este turno (pendientes o ya enviadas).</summary>
     public static List<VentaOffline> ObtenerDelTurno(int idTurno) =>
-        ObtenerPendientes()
-            .Concat(Directory.EnumerateFiles(CarpetaEnviadas, "*.json")
-                .Select(f => AlmacenLocal.Leer<VentaOffline>(f))
-                .Where(v => v is not null)
-                .Cast<VentaOffline>())
+        CopiaTodas()
             .Where(v => v.IdTurno == idTurno)
             .OrderBy(v => v.FechaCobro ?? v.FechaCreacion)
             .ToList();
@@ -180,11 +272,7 @@ public static class VentasPendientesService
 
     /// <summary>Ventas a crédito sin conexión de un cliente (por enviar o enviadas).</summary>
     public static List<VentaOffline> ObtenerCreditoLocal(int idCliente) =>
-        ObtenerPendientes()
-            .Concat(Directory.EnumerateFiles(CarpetaEnviadas, "*.json")
-                .Select(f => AlmacenLocal.Leer<VentaOffline>(f))
-                .Where(v => v is not null)
-                .Cast<VentaOffline>())
+        CopiaTodas()
             .Where(v => v.EsCredito && v.IdCliente == idCliente && v.Estado != VentaOffline.EstadoRechazada && v.Cancelacion is null)
             .ToList();
 
@@ -213,7 +301,7 @@ public static class VentasPendientesService
                 return "Esta venta no se puede cancelar en la caja (fue rechazada por el servidor).";
 
             venta.Cancelacion = cancelacion;
-            AlmacenLocal.Guardar(RutaPendiente(venta), venta);
+            GuardarPendiente(venta);
         }
         finally
         {
@@ -221,7 +309,7 @@ public static class VentasPendientesService
         }
 
         CambioCola?.Invoke();
-        _ = EnviarPendientesAsync();
+        LanzarEnvio();
         return null;
     }
 
@@ -229,15 +317,61 @@ public static class VentasPendientesService
     /// <summary>Vuelve a poner en cola una venta rechazada (después de corregir el problema).</summary>
     public static void Reintentar(string uuid)
     {
-        foreach (var venta in ObtenerPendientes().Where(v => v.Uuid == uuid))
+        MarcarParaReintento(ObtenerPendientes().Where(v => v.Uuid == uuid));
+
+        CambioCola?.Invoke();
+        LanzarEnvio();
+    }
+
+
+    private static void MarcarParaReintento(IEnumerable<VentaOffline> ventas)
+    {
+        foreach (var venta in ventas.ToList())
         {
             venta.Estado = VentaOffline.EstadoPendiente;
             venta.UltimoError = string.Empty;
-            AlmacenLocal.Guardar(RutaPendiente(venta), venta);
+            GuardarPendiente(venta);
+        }
+    }
+
+
+    /// <summary>
+    /// Vuelve a mandar las ventas y abonos rechazados (de un turno o todos) y
+    /// espera a que termine el envío. Regresa cuántos siguen rechazados o sin
+    /// enviar de ese turno.
+    /// </summary>
+    public static async Task<int> ReintentarRechazadosAsync(int? idTurno = null)
+    {
+        MarcarParaReintento(ObtenerRechazadas(idTurno));
+        AbonosPendientesService.MarcarRechazadosParaReintento(idTurno);
+        CambioCola?.Invoke();
+
+        if (ConexionService.EstaEnLinea)
+        {
+            // Si ya hay un envío en curso pudo haber empezado antes de marcar:
+            // se espera a que termine y se envía otra vez.
+            if (await _enviando.WaitAsync(TimeSpan.FromSeconds(90)))
+                _enviando.Release();
+
+            await Task.Run(EnviarPendientesAsync);
         }
 
-        CambioCola?.Invoke();
-        _ = EnviarPendientesAsync();
+        return ContarRechazadas(idTurno) + AbonosPendientesService.ContarRechazados(idTurno)
+               + ContarPorEnviar(idTurno) + AbonosPendientesService.ContarPorEnviar(idTurno);
+    }
+
+
+    /// <summary>Texto con las ventas y abonos rechazados (del turno o todos) y el motivo del servidor.</summary>
+    public static string DescribirRechazados(int? idTurno = null)
+    {
+        var lineas = ObtenerRechazadas(idTurno)
+            .Select(v => $"• Venta {(string.IsNullOrWhiteSpace(v.FolioTicket) ? v.Folio : v.FolioTicket)}: " +
+                         (string.IsNullOrWhiteSpace(v.UltimoError) ? "rechazada por el servidor." : v.UltimoError))
+            .Concat(AbonosPendientesService.ObtenerRechazados(idTurno)
+                .Select(a => $"• Abono de {a.NombreCliente} (${a.Total:N2}): " +
+                             (string.IsNullOrWhiteSpace(a.UltimoError) ? "rechazado por el servidor." : a.UltimoError)));
+
+        return string.Join("\n", lineas);
     }
 
 
@@ -248,6 +382,10 @@ public static class VentasPendientesService
     public static void Iniciar()
     {
         LimpiarEnviadasAntiguas();
+
+        // La cola se lee del disco una vez, fuera de la pantalla.
+        _ = Task.Run(() => { lock (_candadoCache) AsegurarCache(); });
+
         AbonosPendientesService.LimpiarEnviadosAntiguos();
         AbonosPendientesService.CambioCola += () => CambioCola?.Invoke();
 
@@ -276,6 +414,13 @@ public static class VentasPendientesService
             {
                 if (File.GetLastWriteTime(archivo) < limite)
                     File.Delete(archivo);
+            }
+
+            // La copia en memoria se vuelve a leer sin las borradas.
+            lock (_candadoCache)
+            {
+                _cachePendientes = null;
+                _cacheEnviadas = null;
             }
         }
         catch
@@ -386,9 +531,7 @@ public static class VentasPendientesService
                 venta.Avisos = respuesta.Data.Avisos.Select(a => a.Msg).ToList();
                 venta.UltimoError = string.Empty;
 
-                var destino = Path.Combine(CarpetaEnviadas, Path.GetFileName(RutaPendiente(venta)));
-                AlmacenLocal.Guardar(destino, venta);
-                AlmacenLocal.Borrar(RutaPendiente(venta));
+                MoverAEnviadas(venta);
 
                 UltimoResultado = $"Venta {venta.Folio} enviada como {venta.FolioTicketServidor}.";
 
@@ -432,7 +575,7 @@ public static class VentasPendientesService
     private static ResultadoEnvio Guardar(VentaOffline venta, ResultadoEnvio resultado, string error)
     {
         venta.UltimoError = error;
-        AlmacenLocal.Guardar(RutaPendiente(venta), venta);
+        GuardarPendiente(venta);
         UltimoResultado = error;
         return resultado;
     }

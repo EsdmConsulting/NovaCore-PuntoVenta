@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 
 using Avalonia.Controls;
@@ -157,7 +158,11 @@ public partial class RealizarCorteWindow : Window
         }
 
         // El total contado se calcula; el resto de la pantalla sigue igual.
+        // Se usa el total directo (no se vuelve a leer del texto).
+        _efectivoContado = algo ? total : 0m;
+        _tieneEfectivoCapturado = algo;
         TxtEfectivoContado.Text = algo ? total.ToString("0.00", CultureInfo.InvariantCulture) : string.Empty;
+        ActualizarDiferencia();
     }
 
 
@@ -207,7 +212,7 @@ public partial class RealizarCorteWindow : Window
                     Cajero = NovaCoreESDM.Models.Session.PosSession.NombreUsuario,
                     Apertura = FechaCorta(turno?.FechaApertura),
                     Cierre = string.IsNullOrWhiteSpace(turno?.FechaCierre) ? DateTime.Now.ToString("dd/MM/yyyy HH:mm") : FechaCorta(turno?.FechaCierre),
-                    EfectivoEsperado = datosCierre?.EfectivoSistema is { } sistema && sistema != 0m ? sistema : _efectivoEsperado,
+                    EfectivoEsperado = datosCierre?.EfectivoSistema.HasValue == true ? datosCierre.EfectivoSistema.Value : _efectivoEsperado,
                     EfectivoContado = _efectivoContado,
                     Desglose = DesgloseContado(),
                     Observaciones = string.IsNullOrWhiteSpace(TxtObservaciones.Text) ? null : TxtObservaciones.Text.Trim(),
@@ -230,7 +235,7 @@ public partial class RealizarCorteWindow : Window
     private readonly TurnosService
         _turnosService;
 
-    private readonly ResumenTurnoData
+    private ResumenTurnoData
         _resumen;
 
     private decimal
@@ -244,6 +249,10 @@ public partial class RealizarCorteWindow : Window
 
     private bool
         _procesando;
+
+    /// <summary>La ventana se cierra sola al terminar el corte (la X no).</summary>
+    private bool
+        _cierreConfirmado;
 
 
     // ============================================================
@@ -301,6 +310,16 @@ public partial class RealizarCorteWindow : Window
             {
                 _cajasPiezas[0].Focus();
                 _cajasPiezas[0].SelectAll();
+            };
+
+        // Mientras se cierra el turno (o se imprime / captura el fondo
+        // siguiente) no se puede cerrar con la X: quedaría la caja con un
+        // turno ya cerrado en el servidor y la sesión sin limpiar.
+        Closing +=
+            (_, e) =>
+            {
+                if (_procesando && !_cierreConfirmado)
+                    e.Cancel = true;
             };
     }
 
@@ -659,14 +678,78 @@ public partial class RealizarCorteWindow : Window
         if (ventasSinEnviar > 0)
         {
             if (NovaCoreESDM.Services.Offline.ConexionService.EstaEnLinea)
-                _ = NovaCoreESDM.Services.Offline.VentasPendientesService
-                    .EnviarPendientesAsync();
+                _ = Task.Run(NovaCoreESDM.Services.Offline.VentasPendientesService
+                    .EnviarPendientesAsync);
 
             MostrarError(
                 $"Hay {ventasSinEnviar} venta(s) o abono(s) hechos sin conexión que todavía no llegan al servidor. " +
                 "Se envían solas cuando hay internet; espera unos segundos y vuelve a intentar el corte.");
 
             return;
+        }
+
+
+        // Las rechazadas por el servidor tampoco están en el corte: no se
+        // cierra el turno sin ellas (se reintentan desde Cortes al iniciar).
+        var rechazadas =
+            NovaCoreESDM.Services.Offline.VentasPendientesService
+                .ContarRechazadas(turno.Id)
+            + NovaCoreESDM.Services.Offline.AbonosPendientesService
+                .ContarRechazados(turno.Id);
+
+        if (rechazadas > 0)
+        {
+            MostrarError(
+                $"El servidor rechazó {rechazadas} venta(s) o abono(s) hechos sin conexión en este turno; " +
+                "el corte no se puede cerrar sin ellos. Cierra esta ventana, inicia el corte de nuevo y elige " +
+                "«Reintentar envío». Si sigue rechazado, avisa a tu supervisor.\n" +
+                NovaCoreESDM.Services.Offline.VentasPendientesService.DescribirRechazados(turno.Id));
+
+            return;
+        }
+
+
+        // El efectivo esperado se tomó al abrir la ventana; mientras se
+        // contaba pudieron llegar ventas sin conexión, retiros, etc. Se
+        // vuelve a consultar justo antes de confirmar.
+        BtnConfirmar.IsEnabled =
+            false;
+
+        try
+        {
+            var actualizado =
+                await _turnosService
+                    .ObtenerResumenTurnoAsync(
+                        turno.Id);
+
+            if (actualizado.Res != 1 ||
+                actualizado.Data?.Turno is null ||
+                actualizado.Data.Caja is null)
+            {
+                MostrarError(
+                    "No se pudo actualizar el efectivo esperado del turno: " +
+                    (actualizado.Msg ?? "sin respuesta del servidor.") +
+                    " Revisa la conexión y vuelve a intentar.");
+
+                return;
+            }
+
+            var esperadoAnterior =
+                _efectivoEsperado;
+
+            _resumen =
+                actualizado.Data;
+
+            CargarResumen();
+
+            if (_efectivoEsperado != esperadoAnterior)
+                MostrarError(
+                    $"El efectivo esperado se actualizó de {FormatearMoneda(esperadoAnterior)} " +
+                    $"a {FormatearMoneda(_efectivoEsperado)} (llegaron movimientos mientras contabas).");
+        }
+        finally
+        {
+            ActualizarDiferencia();
         }
 
 
@@ -749,13 +832,27 @@ public partial class RealizarCorteWindow : Window
                         request);
 
 
+            // Falló o se agotó el tiempo: el servidor pudo haber cerrado el
+            // turno de todos modos. Si ya está CERRADO, el corte se hizo.
             if (resultado.Res != 1)
             {
-                MostrarError(
-                    resultado.Msg ??
-                    "No fue posible realizar el corte.");
+                var yaCerrado =
+                    await ConsultarCierreEnServidorAsync(
+                        idTurno);
 
-                return;
+                if (yaCerrado is null)
+                {
+                    MostrarError(
+                        (resultado.Msg ??
+                         "No fue posible realizar el corte.") +
+                        " Si el problema fue la conexión, vuelve a confirmar: " +
+                        "si el turno ya se cerró se continuará normalmente.");
+
+                    return;
+                }
+
+                resultado =
+                    yaCerrado;
             }
 
 
@@ -812,6 +909,9 @@ public partial class RealizarCorteWindow : Window
             // CERRAR VENTANA DE CORTE
             // ========================================================
 
+            _cierreConfirmado =
+                true;
+
             Close(
                 true);
         }
@@ -819,6 +919,17 @@ public partial class RealizarCorteWindow : Window
         {
             MostrarError(
                 $"No fue posible realizar el corte: {ex.Message}");
+
+            // Si el turno ya quedó cerrado, la ventana se puede cerrar y
+            // Cortes limpia la sesión (CorteRealizadoCorrectamente).
+            if (CorteRealizadoCorrectamente)
+            {
+                _cierreConfirmado =
+                    true;
+
+                BtnCancelar.IsEnabled =
+                    true;
+            }
         }
         finally
         {
@@ -843,6 +954,98 @@ public partial class RealizarCorteWindow : Window
                 ActualizarDiferencia();
             }
         }
+    }
+
+
+    // ============================================================
+    // CONSULTAR SI EL TURNO YA SE CERRÓ
+    // ============================================================
+    //
+    // Después de un error o un tiempo agotado al cerrar. Regresa una
+    // respuesta de cierre armada con el corte del servidor si el turno ya
+    // está CERRADO, o null si sigue abierto o no se pudo saber.
+    // ============================================================
+
+    private async Task<CerrarTurnoResponse?> ConsultarCierreEnServidorAsync(
+        int idTurno)
+    {
+        for (var intento = 0; intento < 3; intento++)
+        {
+            if (intento > 0)
+                await Task.Delay(2000);
+
+            try
+            {
+                var estado =
+                    await _turnosService
+                        .ObtenerResumenTurnoAsync(
+                            idTurno);
+
+                if (estado.Res != 1 ||
+                    estado.Data?.Turno is null)
+                {
+                    continue;
+                }
+
+                if (!string.Equals(
+                        estado.Data.Turno.Estado,
+                        "CERRADO",
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    return null;
+                }
+
+                var respuesta =
+                    new CerrarTurnoResponse
+                    {
+                        Res = 1,
+                        Msg = "El turno ya estaba cerrado en el servidor.",
+                        Data = new CerrarTurnoData
+                        {
+                            IdTurno = idTurno,
+                            Estado = "CERRADO"
+                        }
+                    };
+
+                // Datos del corte (folio, esperado, diferencia), si llegan.
+                try
+                {
+                    var cortes =
+                        await new NovaCoreESDM.Services.Cortes.CortesService()
+                            .ObtenerCortesAsync(
+                                idTurno: idTurno,
+                                limit: 1);
+
+                    if (cortes.Res == 1 &&
+                        cortes.Data?.Cortes.FirstOrDefault(c => c.IdTurno == idTurno) is { } corte)
+                    {
+                        respuesta.Data.IdCorte =
+                            corte.Id;
+
+                        respuesta.Data.Resumen =
+                            new CerrarTurnoResumen
+                            {
+                                EfectivoSistema = corte.EfectivoEsperado,
+                                EfectivoDeclarado = corte.EfectivoDeclarado,
+                                Diferencia = corte.Diferencia,
+                                TotalVentas = corte.TotalVentas
+                            };
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Turno cerrado, pero no se obtuvo el corte: {ex.Message}");
+                }
+
+                return respuesta;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"No se pudo consultar el estado del turno {idTurno}: {ex.Message}");
+            }
+        }
+
+        return null;
     }
 
 
@@ -899,26 +1102,9 @@ public partial class RealizarCorteWindow : Window
         out decimal valor)
     {
         /*
-         * Primero cultura actual:
-         *
-         * 1,250.50 / 1250.50 dependiendo
-         * de la configuración del equipo.
-         */
-
-        if (decimal.TryParse(
-                texto,
-                NumberStyles.Number,
-                CultureInfo.CurrentCulture,
-                out valor))
-        {
-            return true;
-        }
-
-
-        /*
-         * Fallback invariant:
-         *
-         * 1250.50
+         * El total contado lo escribe RecalcularConteo con
+         * InvariantCulture (1250.50): se lee igual. Con la cultura
+         * del equipo, en es-ES el punto es separador de miles.
          */
 
         if (decimal.TryParse(

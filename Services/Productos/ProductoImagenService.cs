@@ -1,5 +1,5 @@
 using System;
-using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -28,11 +28,69 @@ public class ProductoImagenService
 
     private static readonly TimeSpan LimiteDescarga = TimeSpan.FromSeconds(15);
 
-    private static readonly ConcurrentDictionary<string, Bitmap> Cache = new();
+    // Caché LRU acotada: antes crecía sin límite con todo el catálogo.
+    // Al sacar una foto NO se llama a Dispose: puede seguir mostrándose en
+    // una tarjeta; solo se suelta la referencia y la libera el GC.
+    private const int MaximoEnCache = 300;
+
+    private static readonly object CandadoCache = new();
+
+    private static readonly Dictionary<string, LinkedListNode<(string Clave, Bitmap Imagen)>> Cache = new();
+
+    private static readonly LinkedList<(string Clave, Bitmap Imagen)> UsoReciente = new();
 
 
-    public static bool EstaEnCache(Uri? imagenUrl) =>
-        imagenUrl is not null && Cache.ContainsKey(imagenUrl.AbsoluteUri);
+    public static bool EstaEnCache(Uri? imagenUrl)
+    {
+        if (imagenUrl is null)
+            return false;
+
+        lock (CandadoCache)
+            return Cache.ContainsKey(imagenUrl.AbsoluteUri);
+    }
+
+
+    private static bool TryObtener(string clave, out Bitmap imagen)
+    {
+        lock (CandadoCache)
+        {
+            if (Cache.TryGetValue(clave, out var nodo))
+            {
+                UsoReciente.Remove(nodo);
+                UsoReciente.AddFirst(nodo);
+                imagen = nodo.Value.Imagen;
+                return true;
+            }
+        }
+
+        imagen = null!;
+        return false;
+    }
+
+
+    private static Bitmap Guardar(string clave, Bitmap imagen)
+    {
+        lock (CandadoCache)
+        {
+            // Otra carga simultánea ya la guardó: se usa esa.
+            if (Cache.TryGetValue(clave, out var existente))
+            {
+                UsoReciente.Remove(existente);
+                UsoReciente.AddFirst(existente);
+                return existente.Value.Imagen;
+            }
+
+            Cache[clave] = UsoReciente.AddFirst((clave, imagen));
+
+            while (Cache.Count > MaximoEnCache && UsoReciente.Last is { } viejo)
+            {
+                UsoReciente.RemoveLast();
+                Cache.Remove(viejo.Value.Clave);
+            }
+
+            return imagen;
+        }
+    }
 
 
     public async Task<Bitmap?> CargarImagenAsync(
@@ -44,7 +102,7 @@ public class ProductoImagenService
 
         var clave = imagenUrl.AbsoluteUri;
 
-        if (Cache.TryGetValue(clave, out var guardada))
+        if (TryObtener(clave, out var guardada))
             return guardada;
 
 
@@ -88,7 +146,7 @@ public class ProductoImagenService
                 return Bitmap.DecodeToWidth(stream, AnchoMaximo, BitmapInterpolationMode.MediumQuality);
             }, limite.Token).ConfigureAwait(false);
 
-            return Cache.GetOrAdd(clave, bitmap);
+            return Guardar(clave, bitmap);
         }
         catch (OperationCanceledException) when (cancelacion.IsCancellationRequested)
         {

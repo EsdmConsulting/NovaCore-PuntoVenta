@@ -107,7 +107,7 @@ public class CerrarTurnoResumen
 
 
     [JsonPropertyName("efectivo_sistema")]
-    public decimal EfectivoSistema { get; set; }
+    public decimal? EfectivoSistema { get; set; }
 
 
     [JsonPropertyName("efectivo_declarado")]
