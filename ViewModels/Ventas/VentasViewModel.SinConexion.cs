@@ -357,7 +357,8 @@ public partial class VentasViewModel
                 FactorModificado = d.ContenidoModificado,
                 TextoContenido = d.ContenidoModificado ? d.FormatoContenido(d.Producto.FactorConversion) : string.Empty,
                 PrecioUnitario = d.PrecioUnitario,
-                TipoPrecio = string.IsNullOrWhiteSpace(d.TipoPrecioAplicado) ? "MENUDEO" : d.TipoPrecioAplicado!
+                TipoPrecio = string.IsNullOrWhiteSpace(d.TipoPrecioAplicado) ? "MENUDEO" : d.TipoPrecioAplicado!,
+                PrecioElegido = !d.PrecioAutomatico
             })
             .ToList();
 
@@ -433,7 +434,8 @@ public partial class VentasViewModel
                 UnidadMedida = linea.UnidadMedida,
                 Cantidad = linea.Cantidad,
                 PrecioUnitario = linea.PrecioUnitario,
-                PrecioAutomatico = true,
+                PrecioAutomatico = !linea.PrecioElegido,
+                TipoPrecioMaximo = linea.PrecioElegido ? linea.TipoPrecio : null,
                 TipoPrecioAplicado = linea.TipoPrecio
             };
 
@@ -500,8 +502,24 @@ public partial class VentasViewModel
             local.Uuid == _uuidNoPasable)
             return;
 
+        // «Otro» y promoción: el servidor no los vuelve a poner sin un
+        // administrador. La venta se cobra en la caja con su precio.
+        if (local.Lineas.FirstOrDefault(EsPrecioSoloDeLaCaja) is { } fija)
+        {
+            _uuidNoPasable = local.Uuid;
+            MensajeError =
+                $"Esta venta sigue sin conexión (efectivo o tarjeta manual) para conservar el precio de {fija.Nombre}.";
+            return;
+        }
+
         _ = RevisarColaYPasarAsync(local);
     }
+
+
+    /// <summary>Precio escrito («Otro») o pieza de promoción.</summary>
+    private static bool EsPrecioSoloDeLaCaja(LineaVentaOffline linea) =>
+        string.Equals(linea.TipoPrecio, "ESPECIAL", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(linea.TipoPrecio, DetalleVenta.TipoPrecioPromocion, StringComparison.OrdinalIgnoreCase);
 
 
     private bool _revisandoColaParaPasar;
@@ -601,10 +619,22 @@ public partial class VentasViewModel
                         agregado.Data.IdDetalle,
                         linea.FactorConversion);
 
-                    if (contenido.Res == 1)
-                        continue;
+                    if (contenido.Res != 1)
+                        agregado = new AgregarProductoVentaResponse { Res = 0, Msg = contenido.Msg };
+                }
 
-                    agregado = new AgregarProductoVentaResponse { Res = 0, Msg = contenido.Msg };
+                // Precio elegido a mano: el servidor la agregó con el sugerido.
+                // Solo para esta venta (no cambia el predeterminado de la tienda).
+                if (agregado.Res == 1 && agregado.Data is not null && linea.PrecioElegido)
+                {
+                    var precio = await _ventasService.EstablecerPrecioManualAsync(
+                        idServidor,
+                        agregado.Data.IdDetalle,
+                        linea.TipoPrecio,
+                        predeterminado: false);
+
+                    if (precio.Res != 1)
+                        agregado = new AgregarProductoVentaResponse { Res = 0, Msg = precio.Msg };
                 }
 
                 if (agregado.Res == 1 && agregado.Data is not null)

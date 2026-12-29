@@ -144,6 +144,13 @@ public sealed class LineaVentaOffline
     public decimal PrecioUnitario { get; set; }
     public string TipoPrecio { get; set; } = "MENUDEO";
 
+    /// <summary>
+    /// El precio se eligió a mano (no es el que pone el sistema): al pasar la
+    /// venta al servidor se vuelve a poner, porque al agregar el producto el
+    /// servidor le da el sugerido.
+    /// </summary>
+    public bool PrecioElegido { get; set; }
+
     /// <summary>Igual que el servidor: cantidad × precio redondeado a 2 decimales.</summary>
     public decimal Importe => Math.Round(Cantidad * PrecioUnitario, 2, MidpointRounding.AwayFromZero);
 }
