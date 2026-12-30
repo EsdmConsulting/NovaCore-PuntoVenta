@@ -23,6 +23,17 @@ public partial class TransferenciasViewModel : ViewModelBase
     private CancellationTokenSource? _busqueda;
     private string _uuid = Guid.NewGuid().ToString();
 
+    // Se envió y no llegó respuesta definitiva: pudo quedar registrada. Se
+    // conserva el mismo identificador aunque cambien los renglones o el
+    // destino, para que el servidor no la registre dos veces.
+    private bool _envioSinConfirmar;
+
+    private void RenovarOperacion()
+    {
+        if (!_envioSinConfirmar)
+            _uuid = Guid.NewGuid().ToString();
+    }
+
     public Func<Transferencia, Task<bool>>? ImprimirTransferencia { get; set; }
     public Func<CierreTransferencias, Task<bool>>? ImprimirCierre { get; set; }
     public Action? EnfocarBusqueda { get; set; }
@@ -218,7 +229,7 @@ public partial class TransferenciasViewModel : ViewModelBase
 
         TextoBusqueda = string.Empty;
         Resultados.Clear();
-        _uuid = Guid.NewGuid().ToString();
+        RenovarOperacion();
         NotificarTotales();
         EnfocarCantidad?.Invoke();
     }
@@ -232,7 +243,7 @@ public partial class TransferenciasViewModel : ViewModelBase
             return;
 
         Renglones.Remove(renglon);
-        _uuid = Guid.NewGuid().ToString();
+        RenovarOperacion();
         NotificarTotales();
     }
 
@@ -244,7 +255,7 @@ public partial class TransferenciasViewModel : ViewModelBase
     }
 
 
-    partial void OnDestinoChanged(UnidadInventario? value) => _uuid = Guid.NewGuid().ToString();
+    partial void OnDestinoChanged(UnidadInventario? value) => RenovarOperacion();
 
 
     [RelayCommand]
@@ -312,7 +323,14 @@ public partial class TransferenciasViewModel : ViewModelBase
                 SupervisorPassword = SupervisorPassword
             });
 
-            if (!r.Ok || r.Data is null || string.IsNullOrWhiteSpace(r.Data.Folio) && r.Data.Id == 0)
+            // Un rechazo posterior no aclara la duda de un envío anterior: solo
+            // se quita cuando el servidor confirma la transferencia (abajo).
+            var sinTransferencia = r.Data is null || string.IsNullOrWhiteSpace(r.Data.Folio) && r.Data.Id == 0;
+
+            if (r.SinConfirmar || r.Ok && sinTransferencia)
+                _envioSinConfirmar = true;
+
+            if (!r.Ok || r.Data is null || sinTransferencia)
             {
                 MensajeError = r.Msg ?? "No fue posible registrar la transferencia.";
 
@@ -336,6 +354,8 @@ public partial class TransferenciasViewModel : ViewModelBase
                 return;
             }
 
+            _envioSinConfirmar = false;
+
             var t = r.Data;
             t.Usuario ??= PosSession.NombreUsuario;
             UltimaEnviada = t;
@@ -345,11 +365,23 @@ public partial class TransferenciasViewModel : ViewModelBase
                           "Ya está disponible en destino." +
                           (t.EntreEmpresas ? " ⚠ Es entre empresas distintas: requiere documento fiscal aparte." : string.Empty);
 
+            // El servidor regresó la de un intento anterior y no es lo que hay en
+            // pantalla: lo capturado sigue sin enviarse y no se borra.
+            var esLaAnterior = t.Idempotente && !EsLoCapturado(t);
+
+            if (esLaAnterior)
+                MensajeInfo = $"La transferencia {t.TextoFolio} a {t.Destino?.Nombre} ({t.TextoResumen}) ya había quedado registrada en un intento anterior. " +
+                              "Lo que tienes en pantalla NO se ha enviado: quita lo que ya va en ese ticket y vuelve a confirmar.";
+
             if (ImprimirTransferencia is not null && !await ImprimirTransferencia(t))
                 MensajeInfo += " No se pudo imprimir el ticket: reimprímelo desde «Del día».";
 
-            Renglones.Clear();
-            Observaciones = string.Empty;
+            if (!esLaAnterior)
+            {
+                Renglones.Clear();
+                Observaciones = string.Empty;
+            }
+
             _uuid = Guid.NewGuid().ToString();
             NotificarTotales();
             await CargarDiaAsync();
@@ -359,6 +391,26 @@ public partial class TransferenciasViewModel : ViewModelBase
         {
             EstaCargando = false;
         }
+    }
+
+
+    /// <summary>¿La transferencia registrada lleva el mismo destino, productos y cantidades que la pantalla?</summary>
+    private bool EsLoCapturado(Transferencia t)
+    {
+        // Sin el detalle no se puede comparar: se toma como la misma.
+        if (t.Destino is null || t.Detalles.Count == 0)
+            return true;
+
+        static Dictionary<(int, int), decimal> Sumar(IEnumerable<(int Producto, int Presentacion, decimal Cantidad)> renglones) =>
+            renglones.GroupBy(x => (x.Producto, x.Presentacion))
+                .ToDictionary(g => g.Key, g => g.Sum(x => x.Cantidad));
+
+        var enviado = Sumar(t.Detalles.Select(d => (d.IdProducto, d.IdPresentacion, d.Cantidad)));
+        var capturado = Sumar(Renglones.Select(x => (x.Producto.IdProducto, x.Producto.IdPresentacion, x.Cantidad)));
+
+        return t.Destino.Id == Destino?.Id &&
+               enviado.Count == capturado.Count &&
+               enviado.All(e => capturado.TryGetValue(e.Key, out var c) && Math.Abs(c - e.Value) < 0.0005m);
     }
 
 

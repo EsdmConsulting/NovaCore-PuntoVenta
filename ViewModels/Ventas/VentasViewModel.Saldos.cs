@@ -31,7 +31,7 @@ public partial class VentasViewModel
             return false;
         }
 
-        if (_pagoSinConfirmar)
+        if (PagoSinConfirmar)
         {
             MensajeError =
                 "El último pago no se pudo confirmar. Vuelve a presionar Cobrar para verificar la venta antes de cobrar otra vez.";
@@ -72,7 +72,7 @@ public partial class VentasViewModel
                 if (!ConexionService.EstaEnLinea)
                 {
                     // No se sabe si el servidor alcanzó a descontar el saldo.
-                    _pagoSinConfirmar = true;
+                    PagoSinConfirmar = true;
                     MensajeError =
                         "Se fue el internet al pagar con saldo y no se pudo confirmar. No lo vuelvas a cobrar: cuando regrese la conexión la venta se recupera sola.";
                     return false;
@@ -80,14 +80,14 @@ public partial class VentasViewModel
 
                 // Sin respuesta confirmada: antes del siguiente cobro se
                 // recarga la venta del servidor (VerificarPagoSinConfirmarAsync).
-                _pagoSinConfirmar = true;
+                PagoSinConfirmar = true;
                 MensajeError = string.IsNullOrWhiteSpace(resultado.Msg)
                     ? "No fue posible pagar con el saldo del cliente."
                     : resultado.Msg;
                 return false;
             }
 
-            _pagoSinConfirmar = false;
+            PagoSinConfirmar = false;
 
             if (_idVentaSaldoTicket != IdVentaActual)
             {
@@ -110,7 +110,7 @@ public partial class VentasViewModel
         }
         catch (Exception ex)
         {
-            _pagoSinConfirmar = true;
+            PagoSinConfirmar = true;
             MensajeError = $"No fue posible pagar con saldo: {ex.Message}";
             return false;
         }

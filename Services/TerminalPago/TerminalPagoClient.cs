@@ -102,13 +102,17 @@ public class TerminalPagoClient
     /// un cobro abierto por el MISMO importe lo reanuda (no duplica cobros).
     /// <paramref name="claveVenta"/> identifica la venta de forma única
     /// (ver <see cref="ClaveVenta"/>): las ventas sin conexión no tienen id.
+    /// <paramref name="alIntentar"/> avisa justo antes de que pueda haber un
+    /// cobro (se crea uno o se reanuda el que ya existía); si no se llama, este
+    /// intento no cobró nada.
     /// </summary>
     public async Task<ResultadoTerminal<CobroTerminal>> EnviarCobroAsync(
         TerminalPagoConfiguration terminal,
         string claveVenta,
         string folio,
         decimal importe,
-        string? operador = null)
+        string? operador = null,
+        Action? alIntentar = null)
     {
         var invalida = Validar(terminal);
 
@@ -162,6 +166,8 @@ public class TerminalPagoClient
                 p.ImporteCentavos == centavos &&
                 !ReferenciasRegistradas.Contains(p.Referencia))
             {
+                alIntentar?.Invoke();
+
                 var yaRegistrado =
                     await CobroYaRegistradoEnErpAsync(claveVenta, p);
 
@@ -170,7 +176,8 @@ public class TerminalPagoClient
                     return ResultadoTerminal<CobroTerminal>.Falla(
                         $"La terminal tiene un cobro aprobado de esta venta (ref. {p.Referencia}) " +
                         "y no se pudo comprobar en el sistema si ya se registró. " +
-                        "No cobres de nuevo: revisa los pagos de la venta y vuelve a intentar.");
+                        "No cobres de nuevo: revisa los pagos de la venta y vuelve a intentar.",
+                        incierto: true);
                 }
 
                 if (yaRegistrado == false)
@@ -188,6 +195,8 @@ public class TerminalPagoClient
                     "Esta venta ya tiene un cobro abierto en la terminal por otro importe. " +
                     "Cancélalo en la terminal o espera a que expire.");
             }
+
+            alIntentar?.Invoke();
 
             return ResultadoTerminal<CobroTerminal>.Exito(p);
         }
@@ -209,13 +218,17 @@ public class TerminalPagoClient
             ["operator"] = Recortar(operador, 30)
         };
 
+        alIntentar?.Invoke();
+
         var creado = await EnviarAsync(
             terminal, HttpMethod.Post, "payments", cuerpo, claveIdempotencia);
 
         if (!creado.Ok)
-            return ResultadoTerminal<CobroTerminal>.Falla(creado.Mensaje, creado.SinComunicacion);
+            return ResultadoTerminal<CobroTerminal>.Falla(creado.Mensaje, creado.SinComunicacion, creado.ResultadoIncierto);
 
-        return LeerCobro(creado.Dato);
+        var leido = LeerCobro(creado.Dato);
+
+        return leido.Ok ? leido : ResultadoTerminal<CobroTerminal>.Falla(leido.Mensaje, incierto: true);
     }
 
 
@@ -229,17 +242,20 @@ public class TerminalPagoClient
     //
     // El pago se registra con referencia "{TERMINAL} REF {referencia}"
     // (VentasViewModel.RegistrarPagoTarjetaAsync). Las ventas sin
-    // conexión (POS-L...) no existen en el ERP: se usa solo la memoria.
+    // conexión (POS-L...) no existen en el ERP: sus pagos están en el
+    // borrador guardado en la caja (sobrevive a un reinicio).
     // =========================================================
 
     private static async Task<bool?> CobroYaRegistradoEnErpAsync(
         string claveVenta,
         CobroTerminal cobro)
     {
-        if (!claveVenta.StartsWith("POS-", StringComparison.Ordinal) ||
+        // Venta que empezó en el servidor y pasó a la caja: sus pagos están en la caja.
+        if (BorradorDeLaVenta(claveVenta) is not null ||
+            !claveVenta.StartsWith("POS-", StringComparison.Ordinal) ||
             !int.TryParse(claveVenta[4..], out var idVenta) ||
             idVenta <= 0)
-            return false;
+            return CobroYaGuardadoEnLaCaja(claveVenta, cobro);
 
         try
         {
@@ -250,24 +266,12 @@ public class TerminalPagoClient
             if (pagos.Res != 1 || pagos.Data is null)
                 return null;
 
-            var marcaReferencia =
-                $"REF {cobro.Referencia}";
-
             foreach (var pago in pagos.Data.Pagos)
             {
                 if (!pago.EsVigente)
                     continue;
 
-                var referencia =
-                    pago.Referencia ?? string.Empty;
-
-                var indice =
-                    referencia.IndexOf(marcaReferencia, StringComparison.OrdinalIgnoreCase);
-
-                if (!string.IsNullOrWhiteSpace(cobro.Referencia) &&
-                    indice >= 0 &&
-                    (indice + marcaReferencia.Length == referencia.Length ||
-                     referencia[indice + marcaReferencia.Length] == ' '))
+                if (TraeReferencia(pago.Referencia, cobro.Referencia))
                     return true;
 
                 if (!string.IsNullOrWhiteSpace(cobro.Autorizacion) &&
@@ -283,6 +287,9 @@ public class TerminalPagoClient
             var pagosTarjeta =
                 await ReversoTarjetaService.ObtenerAsync(idVenta);
 
+            if (pagosTarjeta is null)
+                return null;
+
             if (pagosTarjeta.Any(t =>
                     t.Vigente &&
                     !string.IsNullOrWhiteSpace(cobro.Referencia) &&
@@ -297,6 +304,34 @@ public class TerminalPagoClient
             return null;
         }
     }
+
+
+    /// <summary>El pago de la venta se registró con la referencia de este cobro ("… REF {referencia}").</summary>
+    internal static bool TraeReferencia(string? referenciaPago, string? referenciaCobro)
+    {
+        if (string.IsNullOrWhiteSpace(referenciaCobro))
+            return false;
+
+        var referencia = referenciaPago ?? string.Empty;
+        var marca = $"REF {referenciaCobro}";
+        var indice = referencia.IndexOf(marca, StringComparison.OrdinalIgnoreCase);
+
+        return indice >= 0 &&
+               (indice + marca.Length == referencia.Length ||
+                referencia[indice + marca.Length] == ' ');
+    }
+
+
+    /// <summary>Venta sin conexión: ¿el cobro ya está en los pagos guardados en la caja?</summary>
+    private static bool CobroYaGuardadoEnLaCaja(string claveVenta, CobroTerminal cobro) =>
+        BorradorDeLaVenta(claveVenta)?.Pagos.Any(p => TraeReferencia(p.Referencia, cobro.Referencia)) == true;
+
+    private static NovaCoreESDM.Services.Offline.VentaOffline? BorradorDeLaVenta(string claveVenta) =>
+        NovaCoreESDM.Services.Offline.VentasPendientesService
+            .ObtenerBorrador(NovaCoreESDM.Models.Session.PosSession.IdCaja) is { } borrador &&
+        (borrador.ClaveTerminal == claveVenta || ClaveVenta(0, borrador.Uuid) == claveVenta)
+            ? borrador
+            : null;
 
 
     /// <summary>
@@ -469,13 +504,17 @@ public class TerminalPagoClient
                 return ResultadoTerminal<JsonNode>.Exito(json);
 
             if (respuesta.IsSuccessStatusCode)
-                return ResultadoTerminal<JsonNode>.Falla("La terminal respondió con un formato desconocido.");
+                return ResultadoTerminal<JsonNode>.Falla("La terminal respondió con un formato desconocido.", incierto: true);
+
+            var http = (int)respuesta.StatusCode;
+
+            // Un puente o proxy caído puede contestar JSON de otra forma.
+            var error = json is JsonObject ? json["error"] as JsonObject : null;
+            var codigo = error?["code"]?.ToString();
 
             return ResultadoTerminal<JsonNode>.Falla(
-                TraducirError(
-                    (int)respuesta.StatusCode,
-                    (string?)json?["error"]?["code"],
-                    (string?)json?["error"]?["message"]));
+                TraducirError(http, codigo, error?["message"]?.ToString()),
+                incierto: EsErrorIncierto(http, codigo));
         }
         catch (OperationCanceledException)
         {
@@ -489,6 +528,16 @@ public class TerminalPagoClient
                 sinComunicacion: true);
         }
     }
+
+    /// <summary>¿La operación pudo hacerse a pesar del error? Solo los rechazos claros dicen que no.</summary>
+    internal static bool EsErrorIncierto(int http, string? codigo) =>
+        codigo switch
+        {
+            "UNAUTHENTICATED" or "TERMINAL_BUSY" or "TERMINAL_OFFLINE" or "TERMINAL_INACTIVE" or
+            "TERMINAL_NOT_FOUND" or "NOT_FOUND" or "INVALID_AMOUNT" => false,
+            "INDETERMINATE_STATE" or "IN_FLIGHT" => true,
+            _ => http >= 500 || http is 408 or 409
+        };
 
     private static string TraducirError(int http, string? codigo, string? mensaje) =>
         codigo switch

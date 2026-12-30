@@ -367,6 +367,9 @@ public partial class CapturarPesoWindow : Window
     // LECTURA DEL PESO (acepta punto o coma decimal)
     // =========================================================
 
+    // Más que esto en una sola línea es un código de barras o un error de dedo.
+    private const decimal MaximoKg = 10_000m;
+
     private bool IntentarLeerPeso(out decimal peso)
     {
         var texto = (_pesoTextBox?.Text?.Trim() ?? string.Empty)
@@ -377,7 +380,61 @@ public partial class CapturarPesoWindow : Window
                    NumberStyles.AllowDecimalPoint,
                    CultureInfo.InvariantCulture,
                    out peso)
-               && peso > 0m;
+               && peso > 0m
+               && peso <= (EsGramos ? MaximoKg * 1000m : MaximoKg);
+    }
+
+
+    // =========================================================
+    // LECTOR DE CÓDIGOS: lo escaneado con la ventana abierta no es un peso
+    // =========================================================
+
+    private int _teclasSeguidas;
+    private long _primeraTecla;
+    private long _ultimaTecla;
+
+    /// <summary>Un lector manda todos los dígitos y el Enter en milésimas; a mano no se puede.</summary>
+    internal static bool PareceLector(int teclas, long milisegundos) =>
+        teclas >= 4 && milisegundos <= teclas * 30L;
+
+    private void AnotarTecla()
+    {
+        var ahora = Environment.TickCount64;
+
+        if (_teclasSeguidas == 0 || ahora - _ultimaTecla > 100)
+        {
+            _teclasSeguidas = 0;
+            _primeraTecla = ahora;
+        }
+
+        _teclasSeguidas++;
+        _ultimaTecla = ahora;
+    }
+
+    /// <summary>true = el Enter venía del lector: se limpia el peso y se avisa.</summary>
+    private bool DescartarSiFueLector()
+    {
+        var fueLector = PareceLector(_teclasSeguidas, Environment.TickCount64 - _primeraTecla);
+        _teclasSeguidas = 0;
+
+        if (!fueLector || _pesoTextBox == null)
+            return false;
+
+        _pesoTextBox.Text = string.Empty;
+
+        // Con báscula, el peso vuelve a venir de ella.
+        if (_bascula is not null)
+        {
+            _modoManual = false;
+
+            if (_usarBasculaButton != null)
+                _usarBasculaButton.IsVisible = false;
+        }
+
+        if (_unidadTextBlock != null)
+            _unidadTextBlock.Text = "Eso fue un código de barras, no un peso. Termina este producto y escanéalo otra vez.";
+
+        return true;
     }
 
 
@@ -487,10 +544,15 @@ public partial class CapturarPesoWindow : Window
             _pesoTextBox?.SelectAll();
         }
 
+        if (EsTeclaDePeso(e.Key))
+            AnotarTecla();
+
         if (e.Key == Key.Enter)
         {
             e.Handled = true;
-            TryConfirmar();
+
+            if (!DescartarSiFueLector())
+                TryConfirmar();
         }
         else if (e.Key == Key.Escape)
         {

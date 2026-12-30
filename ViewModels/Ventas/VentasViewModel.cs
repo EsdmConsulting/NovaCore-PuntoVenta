@@ -869,7 +869,15 @@ public async Task AgregarPresentacionAlCarritoAsync(
     NovaCoreESDM.Services.Diagnostico.MonitorBloqueos.Marcar($"agregar {productoCatalogo.NombreComercial} ({presentacion.NombrePresentacion})");
 
     if (EstaProcesandoVenta)
+    {
+        // Los kilos ya se capturaron: que no se pierdan sin avisar.
+        if (presentacion.CantidadPeso > 0m)
+            MostrarAviso(
+                $"No se agregó {productoCatalogo.NombreComercial} ({presentacion.CantidadPeso:0.###} {presentacion.UnidadMedida}): " +
+                "la venta estaba ocupada. Agrégalo otra vez.");
+
         return;
+    }
 
 
     MensajeError =
@@ -916,7 +924,17 @@ public async Task AgregarPresentacionAlCarritoAsync(
     {
         /* MensajeError =
             "Esta presentación ya se encuentra en el carrito."; */
-            _ = IncrementarCantidadAsync(detalleExistente);
+            // Por peso se suma lo capturado, no 1 kg.
+            if (presentacion.CantidadPeso > 0m && detalleExistente.EstaSincronizando)
+                MostrarAviso(
+                    $"No se agregó {productoCatalogo.NombreComercial} ({presentacion.CantidadPeso:0.###} {presentacion.UnidadMedida}): " +
+                    "ese producto se estaba guardando. Agrégalo otra vez.");
+            else if (presentacion.CantidadPeso > 0m)
+                await ActualizarCantidadManualAsync(
+                    detalleExistente,
+                    detalleExistente.Cantidad + presentacion.CantidadPeso);
+            else
+                _ = IncrementarCantidadAsync(detalleExistente);
 
         return;
     }
@@ -1763,7 +1781,48 @@ private static decimal ObtenerPrecioCatalogoPresentacion(
 // AGREGAR PRESENTACIÓN DESDE ESCÁNER
 // =========================================================
 
+/// <summary>
+/// La vista pide el peso (producto, presentación, precio) de un producto por
+/// kilo escaneado o tecleado. null = canceló.
+/// </summary>
+public Func<ProductoCatalogo, PresentacionProducto, decimal, Task<decimal?>>? SolicitarPesoAlAgregar { get; set; }
+
+private static bool EsUnidadDePeso(string? unidad) =>
+    (unidad ?? string.Empty).Trim().ToUpperInvariant() is "KG" or "GRA" or "GR";
+
+
 private async Task AgregarPresentacionEscaneadaAsync(
+    ProductoCatalogo producto,
+    PresentacionProducto presentacion)
+{
+    try
+    {
+        await AgregarPresentacionEscaneadaInternoAsync(
+            producto,
+            presentacion);
+    }
+    finally
+    {
+        // Mientras se pedían los kilos la venta no pasó al servidor: ahora sí.
+        if (_pidiendoPeso)
+        {
+            _pidiendoPeso = false;
+            IntentarPasarVentaAlServidor();
+        }
+    }
+}
+
+
+/// <summary>La línea normal (no de promoción) de esa presentación en el carrito.</summary>
+private DetalleVenta? LineaEnCarrito(int idProducto, int idPresentacion) =>
+    Carrito.FirstOrDefault(detalle =>
+        detalle.Producto.Id == idProducto &&
+        detalle.Producto.IdPresentacion == idPresentacion &&
+        // CHG-0005: las piezas de promoción van aparte.
+        !detalle.EsPromocion);
+
+
+private async Task AgregarPresentacionEscaneadaInternoAsync(
     ProductoCatalogo producto,
     PresentacionProducto presentacion)
 {
@@ -1772,18 +1831,72 @@ private async Task AgregarPresentacionEscaneadaAsync(
     // =====================================================
 
     var detalleExistente =
-        Carrito
-            .FirstOrDefault(
-                detalle =>
-                    detalle.Producto.Id ==
-                        producto.Id
-                    &&
-                    detalle.Producto.IdPresentacion ==
-                        presentacion.Id
-                    &&
-                    // CHG-0005: las piezas de promoción van aparte.
-                    !detalle.EsPromocion
-            );
+        LineaEnCarrito(
+            producto.Id,
+            presentacion.Id);
+
+
+    // =====================================================
+    // 1b. POR PESO: SE PREGUNTA CUÁNTO (como desde el catálogo)
+    // =====================================================
+    //
+    // Sin esto, teclear la clave de un producto por kilo cobraba 1 kg.
+    // Caja rápida: la línea nueva ya pide los kilos después de agregarse.
+
+    var pesoCapturado = 0m;
+
+    if (EsUnidadDePeso(presentacion.UnidadMedida) &&
+        SolicitarPesoAlAgregar is not null &&
+        (!ModoCajaRapida || detalleExistente is not null))
+    {
+        if (EstaProcesandoVenta || detalleExistente is { EstaSincronizando: true })
+        {
+            MensajeError =
+                "Espera un momento: se está registrando el último producto.";
+
+            return;
+        }
+
+        _pidiendoPeso =
+            true;
+
+        pesoCapturado =
+            await SolicitarPesoAlAgregar(
+                producto,
+                presentacion,
+                detalleExistente?.PrecioUnitario
+                    ?? ObtenerPrecioCatalogoPresentacion(presentacion))
+            ?? 0m;
+
+        // Canceló: no se agrega nada.
+        if (pesoCapturado <= 0m)
+            return;
+
+        // La venta pudo recargarse mientras se escribían los kilos: se busca
+        // otra vez la línea; si ya no está, entra como nueva con su peso.
+        detalleExistente =
+            LineaEnCarrito(
+                producto.Id,
+                presentacion.Id);
+
+        if (EstaProcesandoVenta || detalleExistente is { EstaSincronizando: true })
+        {
+            MostrarAviso(
+                $"No se agregó {producto.NombreComercial} ({pesoCapturado:0.###} {presentacion.UnidadMedida}): " +
+                "la venta estaba ocupada. Agrégalo otra vez.");
+
+            return;
+        }
+
+        if (detalleExistente is not null)
+        {
+            await ActualizarCantidadManualAsync(
+                detalleExistente,
+                detalleExistente.Cantidad + pesoCapturado);
+
+            return;
+        }
+    }
 
 
     // =====================================================
@@ -1886,6 +1999,9 @@ private async Task AgregarPresentacionEscaneadaAsync(
             Precio =
                 ObtenerPrecioCatalogoPresentacion(presentacion),
 
+            CantidadPeso =
+                pesoCapturado,
+
             /*
              * Permitimos llegar al backend para que sea
              * éste quien valide la configuración real.
@@ -1963,7 +2079,7 @@ private void EditarCantidad(
 
     if (
         detalle.IdDetalle <= 0 ||
-        IdVentaActual <= 0
+        !HayVentaActiva
     )
     {
         MensajeError =
@@ -2329,7 +2445,7 @@ public async Task CargarVentaActualAsync()
             return;
         }
 
-        _pagoSinConfirmar =
+        PagoSinConfirmar =
             false;
 
         // No existe venta pendiente (o es un borrador que se abandonó
@@ -2816,7 +2932,7 @@ private async Task ActualizarCantidadManualConPermisoAsync(
 /// </summary>
 public async Task<bool> VerificarPagoSinConfirmarAsync()
 {
-    if (!_pagoSinConfirmar)
+    if (!PagoSinConfirmar)
         return true;
 
     // Venta en la caja: sus pagos son locales, la marca no le aplica
@@ -2842,7 +2958,7 @@ public async Task<bool> VerificarPagoSinConfirmarAsync()
         Console.WriteLine($"VERIFICAR PAGO SIN CONFIRMAR: {ex.Message}");
     }
 
-    if (_pagoSinConfirmar)
+    if (PagoSinConfirmar)
     {
         MensajeError =
             "No se pudo confirmar si el último pago quedó registrado y no fue posible consultar la venta. " +
@@ -2860,7 +2976,7 @@ public async Task<bool> RegistrarPagoEfectivoAsync(
     decimal recibido,
     decimal cambio)
 {
-    if (_pagoSinConfirmar && !ConexionService.EstaEnLinea)
+    if (PagoSinConfirmar && !ConexionService.EstaEnLinea)
     {
         MensajeError =
             "El último pago no se pudo confirmar porque se fue el internet. No vuelvas a cobrar: cuando regrese la conexión la venta se recupera sola.";
@@ -2891,6 +3007,12 @@ public async Task<bool> RegistrarPagoEfectivoAsync(
     }
 
 
+    // Sin internet y la venta no puede pasar a la caja: no se intenta el
+    // cobro (MensajeError ya trae el motivo).
+    if (!ConexionService.EstaEnLinea)
+        return false;
+
+
     if (IdVentaActual <= 0)
     {
         MensajeError =
@@ -2910,7 +3032,7 @@ public async Task<bool> RegistrarPagoEfectivoAsync(
 
 
     // Con internet también: el último pago pudo haber quedado registrado.
-    if (_pagoSinConfirmar)
+    if (PagoSinConfirmar)
     {
         MensajeError =
             "El último pago no se pudo confirmar. Vuelve a presionar Cobrar para verificar la venta antes de cobrar otra vez.";
@@ -2978,7 +3100,7 @@ public async Task<bool> RegistrarPagoEfectivoAsync(
             if (!ConexionService.EstaEnLinea)
             {
                 // No se sabe si el servidor alcanzó a registrar el pago.
-                _pagoSinConfirmar =
+                PagoSinConfirmar =
                     true;
 
                 MensajeError =
@@ -2989,7 +3111,7 @@ public async Task<bool> RegistrarPagoEfectivoAsync(
 
             // Sin respuesta confirmada (timeout, respuesta ilegible...):
             // antes del siguiente cobro se recarga la venta del servidor.
-            _pagoSinConfirmar =
+            PagoSinConfirmar =
                 true;
 
             MensajeError =
@@ -3003,7 +3125,7 @@ public async Task<bool> RegistrarPagoEfectivoAsync(
         }
 
 
-        _pagoSinConfirmar =
+        PagoSinConfirmar =
             false;
 
         if (_idVentaEfectivoTicket != IdVentaActual)
@@ -3100,7 +3222,7 @@ public async Task<bool> RegistrarPagoEfectivoAsync(
     catch (Exception ex)
     {
         // No se sabe si el pago quedó: se verifica antes de volver a cobrar.
-        _pagoSinConfirmar =
+        PagoSinConfirmar =
             true;
 
         MensajeError =
@@ -3160,7 +3282,7 @@ public async Task<bool> RegistrarPagoTransferenciaAsync(
     }
 
 
-    if (_pagoSinConfirmar)
+    if (PagoSinConfirmar)
     {
         MensajeError =
             "El último pago no se pudo confirmar. Vuelve a presionar Cobrar para verificar la venta antes de cobrar otra vez.";
@@ -3241,7 +3363,7 @@ public async Task<bool> RegistrarPagoTransferenciaAsync(
         {
             // Pudo quedar registrada sin que llegara la respuesta: antes
             // del siguiente cobro se recarga la venta del servidor.
-            _pagoSinConfirmar =
+            PagoSinConfirmar =
                 true;
 
             MensajeError =
@@ -3255,7 +3377,7 @@ public async Task<bool> RegistrarPagoTransferenciaAsync(
         }
 
 
-        _pagoSinConfirmar =
+        PagoSinConfirmar =
             false;
 
 
@@ -3323,7 +3445,7 @@ public async Task<bool> RegistrarPagoTransferenciaAsync(
     }
     catch (Exception ex)
     {
-        _pagoSinConfirmar =
+        PagoSinConfirmar =
             true;
 
         MensajeError =
@@ -3425,6 +3547,21 @@ public async Task<bool> RegistrarPagoTarjetaAsync(
 
     var registrado = false;
 
+    // La terminal ya cobró pero falta registrarlo: la marca sigue (también en
+    // disco, por si se apaga el equipo) hasta que el pago quede guardado.
+    CobroIncierto? enDuda = null;
+
+    if (cobro.EsDirecto)
+    {
+        enDuda = CobrosInciertosDeLaVenta().FirstOrDefault(c => c.Id == cobro.IdCobroIncierto)
+            ?? CobrosInciertosDeLaVenta().FirstOrDefault(c =>
+                c.Importe == cobro.Importe && c.Terminal != CobroIncierto.MercadoPago)
+            ?? MarcarCobroTarjetaIncierto(cobro.Importe);
+
+        enDuda.Referencia = cobro.Referencia;
+        CobrosInciertosLocal.Guardar(enDuda);
+    }
+
     var detalle = cobro.EsDirecto ? cobro.Detalle : null;
 
     if (detalle is not null && !string.IsNullOrWhiteSpace(detalle.Ultimos4))
@@ -3440,23 +3577,36 @@ public async Task<bool> RegistrarPagoTarjetaAsync(
         detalle,
         cobro.NombreCliente);
 
-    var ok = await RegistrarPagoTarjetaAsync(
-        cobro.IdFormaPago,
-        cobro.Importe,
-        referencia,
-        $"{referencia} (SIN CONEXION)",
-        cobro.Autorizacion,
-        detalle: detalle,
-        nombreCliente: cobro.NombreCliente,
-        alRegistrar: () =>
-        {
-            registrado = true;
+    bool ok;
+    _cobroQueSeRegistra = enDuda;
 
-            // El cobro aprobado ya quedó aplicado: no se reanuda otra vez.
-            if (cobro.EsDirecto)
-                NovaCoreESDM.Services.TerminalPago.TerminalPagoClient
-                    .MarcarRegistrada(cobro.Referencia);
-        });
+    try
+    {
+        ok = await RegistrarPagoTarjetaAsync(
+            cobro.IdFormaPago,
+            cobro.Importe,
+            referencia,
+            $"{referencia} (SIN CONEXION)",
+            cobro.Autorizacion,
+            detalle: detalle,
+            nombreCliente: cobro.NombreCliente,
+            alRegistrar: () =>
+            {
+                registrado = true;
+
+                // El cobro aprobado ya quedó aplicado: no se reanuda otra vez.
+                if (cobro.EsDirecto)
+                    NovaCoreESDM.Services.TerminalPago.TerminalPagoClient
+                        .MarcarRegistrada(cobro.Referencia);
+
+                if (enDuda is not null)
+                    QuitarCobroTarjetaIncierto(enDuda);
+            });
+    }
+    finally
+    {
+        _cobroQueSeRegistra = null;
+    }
 
     // En cobro directo la terminal YA cobró: el mensaje lo deja claro para
     // que no se cobre de nuevo (al reintentar se reanuda ese mismo cobro).
@@ -3500,7 +3650,7 @@ private async Task<bool> RegistrarPagoTarjetaAsync(
     }
 
 
-    if (_pagoSinConfirmar)
+    if (PagoSinConfirmar)
     {
         MensajeError =
             "El último pago no se pudo confirmar. Vuelve a presionar Cobrar para verificar la venta antes de cobrar otra vez.";
@@ -3618,7 +3768,7 @@ private async Task<bool> RegistrarPagoTarjetaAsync(
             if (!ConexionService.EstaEnLinea)
             {
                 // No se sabe si el servidor alcanzó a registrar el pago.
-                _pagoSinConfirmar =
+                PagoSinConfirmar =
                     true;
 
                 MensajeError =
@@ -3628,7 +3778,7 @@ private async Task<bool> RegistrarPagoTarjetaAsync(
             }
 
             // Sin respuesta confirmada: se verifica antes de volver a cobrar.
-            _pagoSinConfirmar =
+            PagoSinConfirmar =
                 true;
 
             MensajeError =
@@ -3640,7 +3790,7 @@ private async Task<bool> RegistrarPagoTarjetaAsync(
         }
 
 
-        _pagoSinConfirmar =
+        PagoSinConfirmar =
             false;
 
         alRegistrar?.Invoke();
@@ -3662,7 +3812,7 @@ private async Task<bool> RegistrarPagoTarjetaAsync(
     }
     catch (Exception ex)
     {
-        _pagoSinConfirmar =
+        PagoSinConfirmar =
             true;
 
         MensajeError =
@@ -4065,6 +4215,10 @@ public async Task<bool> FinalizarVentaAsync()
 {
     if (EsVentaSinConexion)
     {
+        // Ya estaba cobrada completa cuando se fue la luz: solo falta terminarla.
+        if (EsVentaPagadaSinTerminar)
+            return await TerminarVentaLocalAsync();
+
         MensajeError =
             "La venta sin conexión se termina al cobrarla en efectivo.";
 
@@ -4169,6 +4323,12 @@ public async Task<bool> FinalizarVentaAsync()
         // IMPORTANTE:
         // A PARTIR DE AQUÍ LA VENTA YA ESTÁ FINALIZADA
         // =====================================================
+
+        // La venta se cerró pagada: ya no queda ningún pago en duda.
+        PagoSinConfirmar =
+            false;
+
+        QuitarCobrosInciertosDeLaVenta();
 
         /*
          * Ya existe en la BD.
@@ -4435,7 +4595,6 @@ private string MensajeNoSeTermino(string razon) =>
 /// </summary>
 public bool EsVentaPagadaSinTerminar =>
     HayVentaActiva &&
-    !EsVentaSinConexion &&
     !VentaFinalizadaCorrectamente &&
     MontoPagadoActual > 0 &&
     SaldoPendiente <= 0;

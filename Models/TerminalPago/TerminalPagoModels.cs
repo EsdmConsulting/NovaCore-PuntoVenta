@@ -206,11 +206,17 @@ public class ResultadoTerminal<T>
     /// </summary>
     public bool SinComunicacion { get; init; }
 
+    /// <summary>
+    /// true = la petición pudo llegar a la terminal aunque no haya respuesta
+    /// útil: si era un cobro, no se sabe si se hizo.
+    /// </summary>
+    public bool ResultadoIncierto { get; init; }
+
     public static ResultadoTerminal<T> Exito(T dato) =>
         new() { Ok = true, Dato = dato };
 
-    public static ResultadoTerminal<T> Falla(string mensaje, bool sinComunicacion = false) =>
-        new() { Ok = false, Mensaje = mensaje, SinComunicacion = sinComunicacion };
+    public static ResultadoTerminal<T> Falla(string mensaje, bool sinComunicacion = false, bool incierto = false) =>
+        new() { Ok = false, Mensaje = mensaje, SinComunicacion = sinComunicacion, ResultadoIncierto = incierto || sinComunicacion };
 }
 
 /// <summary>Resultado del flujo completo de cobro con tarjeta.</summary>
@@ -244,4 +250,7 @@ public class ResultadoCobroTarjeta
     /// true = quedó una operación incierta: NO volver a cobrar la venta.
     /// </summary>
     public bool RequiereVerificacion { get; set; }
+
+    /// <summary>El cobro anotado en la caja antes de mandarlo a la terminal (se quita al registrar el pago).</summary>
+    public string? IdCobroIncierto { get; set; }
 }

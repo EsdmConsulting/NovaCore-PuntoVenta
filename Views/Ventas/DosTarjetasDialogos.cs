@@ -229,6 +229,65 @@ public static class DosTarjetasDialogos
     }
 
 
+    /// <summary>
+    /// El último cobro con tarjeta no se confirmó. true = el cajero ya revisó
+    /// la terminal y quiere continuar. Enter NO continúa (hay que hacer clic).
+    /// </summary>
+    public static async Task<bool> ConfirmarCobroInciertoAsync(Window owner, decimal importe)
+    {
+        var resultado = false;
+        var ventana = NuevaVentana("Cobro con tarjeta sin confirmar");
+
+        var regresar = Boton("Regresar (Esc)", "#1D4ED8", "#FFFFFF");
+        var continuar = Boton("Ya revisé la terminal, continuar", "#FFFFFF", "#0F172A");
+
+        regresar.Click += (_, _) => ventana.Close();
+        continuar.Click += (_, _) => { resultado = true; ventana.Close(); };
+
+        ventana.KeyDown += (_, ev) =>
+        {
+            if (ev.Key == Key.Escape)
+            {
+                ev.Handled = true;
+                ventana.Close();
+            }
+        };
+
+        ventana.Content = new StackPanel
+        {
+            Margin = new Thickness(24, 20),
+            Spacing = 12,
+            Children =
+            {
+                Etiqueta("COBRO SIN CONFIRMAR", "#B45309"),
+                new TextBlock
+                {
+                    Text = $"No se sabe si la terminal cobró ${importe:N2}",
+                    Foreground = Brush.Parse("#0F172A"),
+                    FontSize = 22,
+                    FontWeight = FontWeight.Bold,
+                    TextWrapping = TextWrapping.Wrap
+                },
+                new TextBlock
+                {
+                    Text = "Revisa la terminal o el voucher antes de cobrar otra vez.\n\n" +
+                           "•  Si SÍ cobró: continúa y elige Tarjeta con la misma terminal y el mismo importe para recuperar ese cobro. No cobres con otra forma de pago.\n" +
+                           "•  Si NO cobró: continúa y cobra normal.",
+                    Foreground = Brush.Parse("#334155"),
+                    FontSize = 14,
+                    TextWrapping = TextWrapping.Wrap
+                },
+                Botones(regresar, continuar)
+            }
+        };
+
+        ventana.Opened += (_, _) => Dispatcher.UIThread.Post(() => regresar.Focus(), DispatcherPriority.Input);
+
+        await ventana.ShowDialog(owner);
+        return resultado;
+    }
+
+
     // ---------------- piezas comunes ----------------
 
     private static Window NuevaVentana(string titulo) => new()

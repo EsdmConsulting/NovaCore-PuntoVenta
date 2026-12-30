@@ -203,6 +203,9 @@ public partial class VentasView : UserControl
             _viewModel.ConfirmarAutorizacionDuplicadaAsync =
                 ConfirmarAutorizacionDuplicadaAsync;
 
+            _viewModel.SolicitarPesoAlAgregar =
+                PedirPesoAlAgregarAsync;
+
             _viewModel.SolicitarProductoGratis -=
                 OnSolicitarProductoGratis;
 
@@ -1455,6 +1458,7 @@ public partial class VentasView : UserControl
         if (vm.SolicitarAutorizacionQuitarProducto == MostrarAutorizacionQuitarProductoAsync) vm.SolicitarAutorizacionQuitarProducto = null;
         if (vm.SolicitarMotivoQuitarProducto == MostrarMotivoQuitarProductoAsync) vm.SolicitarMotivoQuitarProducto = null;
         if (vm.ConfirmarAutorizacionDuplicadaAsync == ConfirmarAutorizacionDuplicadaAsync) vm.ConfirmarAutorizacionDuplicadaAsync = null;
+        if (vm.SolicitarPesoAlAgregar == PedirPesoAlAgregarAsync) vm.SolicitarPesoAlAgregar = null;
     }
 
 
@@ -1886,6 +1890,27 @@ private void CatalogoProductosListBox_Tapped(object? sender, Avalonia.Input.Tapp
     // =========================================================
     // AUTORIZACIÓN REPETIDA EN LA MISMA TERMINAL
     // =========================================================
+
+    /// <summary>Producto por kilo escaneado o tecleado: pide el peso (o lo toma de la báscula).</summary>
+    private async System.Threading.Tasks.Task<decimal?> PedirPesoAlAgregarAsync(
+        ProductoCatalogo producto,
+        PresentacionProducto presentacion,
+        decimal precio)
+    {
+        if (TopLevel.GetTopLevel(this) is not Window owner)
+            return null;
+
+        var ventana = new CapturarPesoWindow(
+            producto.NombreComercial,
+            presentacion.NombrePresentacion,
+            presentacion.UnidadMedida,
+            precio);
+
+        return await ventana.ShowDialog<bool>(owner) && ventana.PesoIngresado > 0m
+            ? ventana.PesoIngresado
+            : null;
+    }
+
 
     private async System.Threading.Tasks.Task<bool> ConfirmarAutorizacionDuplicadaAsync(string mensaje)
     {

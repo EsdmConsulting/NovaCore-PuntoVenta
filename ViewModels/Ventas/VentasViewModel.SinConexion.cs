@@ -44,7 +44,6 @@ public partial class VentasViewModel
     /// Un pago al servidor falló por red: no se sabe si quedó registrado,
     /// así que la venta no se pasa a la caja (evita cobrar dos veces).
     /// </summary>
-    private bool _pagoSinConfirmar;
 
     private bool _sinConexionInicializado;
 
@@ -277,20 +276,54 @@ public partial class VentasViewModel
         if (_ventaLocal is not null)
             return true;
 
+        // Ticket de otra caja: es del servidor y se queda allá. Pasarlo a la
+        // caja borraba el carrito guardado y cancelaba el ticket enviado.
+        if (IdVentaACobrar > 0)
+        {
+            MensajeError =
+                "Se perdió la conexión. El ticket de otra caja solo se puede cobrar con internet: espera a que regrese.";
+            return false;
+        }
+
         if (IdVentaActual <= 0)
         {
             IniciarVentaLocal();
             return true;
         }
 
-        if (MontoPagadoActual > 0 || _pagoSinConfirmar)
+        // Con otra clave de venta la terminal no reconocería el cobro
+        // pendiente y se podría cobrar dos veces.
+        // El que se está registrando ya se sabe que se cobró: se guarda en la caja.
+        var cobrosDeLaVenta = CobrosInciertosDeLaVenta();
+
+        if (cobrosDeLaVenta.Any(c => c.Id != _cobroQueSeRegistra?.Id))
+        {
+            MensajeError =
+                "Hay un cobro con tarjeta sin confirmar en esta venta. Para no cobrarla dos veces, " +
+                "recupera ese cobro en la misma terminal o espera a que regrese el internet.";
+            return false;
+        }
+
+        if (MontoPagadoActual > 0 || PagoSinConfirmar)
         {
             MensajeError =
                 "Se perdió la conexión después de registrar un pago. Espera a que regrese el internet para terminar esta venta.";
             return false;
         }
 
+        // Al pasar a la caja se descartan las líneas sin confirmar: si el cobro
+        // ya aprobado no cabe en lo que queda, la venta no se mueve.
+        if (_cobroQueSeRegistra is { } aprobado &&
+            aprobado.Importe > Math.Round(Carrito.Where(d => d.IdDetalle > 0).Sum(d => d.Importe), 2) + 0.005m)
+        {
+            MensajeError =
+                "Se perdió la conexión y hay productos que el servidor no alcanzó a confirmar. " +
+                "Espera a que regrese el internet y vuelve a presionar Cobrar: el cobro se recupera, no se cobra otra vez.";
+            return false;
+        }
+
         var idAbandonada = IdVentaActual;
+        var vouchersDeEstaVenta = _ventaPagosTarjetaTicket == ClaveVentaPagosTarjeta;
 
         // Las líneas que no alcanzó a confirmar el servidor se descartan.
         foreach (var pendiente in Carrito.Where(d => d.IdDetalle <= 0).ToList())
@@ -298,6 +331,13 @@ public partial class VentasViewModel
 
         VentasPendientesService.RegistrarBorradorAbandonado(idAbandonada);
         IniciarVentaLocal();
+
+        _ventaLocal!.ClaveTerminal = NovaCoreESDM.Services.TerminalPago.TerminalPagoClient.ClaveVenta(idAbandonada, null);
+        MoverCobrosInciertos(cobrosDeLaVenta);
+
+        // El voucher que se está registrando sigue siendo de esta venta.
+        if (vouchersDeEstaVenta)
+            _ventaPagosTarjetaTicket = ClaveVentaPagosTarjeta;
 
         // CHG-0002: lo que ya se quitó con autorización sigue siendo de esta venta.
         _ventaLocal?.ProductosCancelados.AddRange(_productosCancelados);
@@ -445,8 +485,15 @@ public partial class VentasViewModel
         // CHG-0002: lo quitado con autorización vuelve para el ticket.
         RestaurarProductosCancelados(borrador);
 
+        // Los vouchers ya cobrados también salen en el ticket.
+        RestaurarPagosTarjetaTicket(borrador);
+
         ActualizarTotales();
         OnPropertyChanged(nameof(EsVentaSinConexion));
+
+        if (EsVentaPagadaSinTerminar)
+            MostrarAviso("Esta venta ya está cobrada completa: presiona Cobrar para terminarla e imprimir el ticket (no se vuelve a cobrar).");
+
         return true;
     }
 
@@ -477,6 +524,12 @@ public partial class VentasViewModel
     /// <summary>Venta local que el servidor ya rechazó pasar (no se reintenta).</summary>
     private string _uuidNoPasable = string.Empty;
 
+    /// <summary>Venta local a la que ya se le avisó que se queda en la caja por un precio autorizado.</summary>
+    private string _uuidAvisoPrecioAutorizado = string.Empty;
+
+    /// <summary>El cajero está escribiendo los kilos: la venta no cambia de lugar mientras tanto.</summary>
+    private bool _pidiendoPeso;
+
 
     /// <summary>
     /// Si hay internet y el carrito es una venta sin conexión que aún no se
@@ -490,6 +543,7 @@ public partial class VentasViewModel
         if (local is null ||
             _pasandoVentaAlServidor ||
             CobroEnCurso ||
+            _pidiendoPeso ||
             EstaProcesandoVenta ||
             !ConexionService.EstaEnLinea ||
             !PosSession.TieneTurnoActivo ||
@@ -497,7 +551,8 @@ public partial class VentasViewModel
             local.IdTurno != PosSession.IdTurno ||
             local.Lineas.Count == 0 ||
             local.Pagos.Count > 0 ||
-            local.Uuid == _uuidNoPasable)
+            local.Uuid == _uuidNoPasable ||
+            HayCobroTarjetaIncierto)
             return;
 
         _ = RevisarColaYPasarAsync(local);
@@ -534,11 +589,13 @@ public partial class VentasViewModel
         if (!ReferenceEquals(_ventaLocal, local) ||
             _pasandoVentaAlServidor ||
             CobroEnCurso ||
+            _pidiendoPeso ||
             EstaProcesandoVenta ||
             !ConexionService.EstaEnLinea ||
             local.Estado != VentaOffline.EstadoBorrador ||
             local.Lineas.Count == 0 ||
-            local.Pagos.Count > 0)
+            local.Pagos.Count > 0 ||
+            HayCobroTarjetaIncierto)
             return;
 
         await PasarVentaAlServidorAsync(local);
@@ -547,6 +604,29 @@ public partial class VentasViewModel
 
     private async Task PasarVentaAlServidorAsync(VentaOffline local)
     {
+        // Precio de promoción o autorizado: el servidor volvería a agregar la
+        // línea al precio normal. Se queda en la caja, que lo envía tal cual.
+        var conPrecioAutorizado = local.Lineas.FirstOrDefault(l =>
+            string.Equals(l.TipoPrecio, DetalleVenta.TipoPrecioPromocion, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(l.TipoPrecio, "ESPECIAL", StringComparison.OrdinalIgnoreCase));
+
+        if (conPrecioAutorizado is not null)
+        {
+            // Se avisa una vez, pero se revisa siempre: si quita ese producto
+            // la venta ya puede pasar.
+            if (_uuidAvisoPrecioAutorizado != local.Uuid)
+            {
+                _uuidAvisoPrecioAutorizado = local.Uuid;
+                MensajeError =
+                    $"Esta venta sigue sin conexión (efectivo o tarjeta manual) para respetar el precio autorizado de {conPrecioAutorizado.Nombre}.";
+            }
+
+            return;
+        }
+
+        // Lo quitado con autorización, para el ticket (al recargar se limpia).
+        var cancelados = _productosCancelados.ToList();
+
         _pasandoVentaAlServidor = true;
         EstaProcesandoVenta = true;
 
@@ -591,6 +671,25 @@ public partial class VentasViewModel
                         DescuentoPorcentaje = 0,
                         DescripcionSnapshot = $"{linea.Nombre} - {linea.NombrePresentacion}"
                     });
+
+                // Lista elegida a mano (p. ej. MAYOREO): el servidor la agrega
+                // con la predeterminada, así que se le vuelve a poner la suya.
+                if (agregado.Res == 1 && agregado.Data is not null &&
+                    !string.IsNullOrWhiteSpace(linea.TipoPrecio) &&
+                    !string.Equals(linea.TipoPrecio, agregado.Data.TipoPrecioAplicado, StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(
+                        linea.TipoPrecio,
+                        PrecioPredeterminadoLocal(linea.IdProducto, linea.IdPresentacion)?.Tipo,
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    var precio = await _ventasService.EstablecerPrecioManualAsync(
+                        idServidor,
+                        agregado.Data.IdDetalle,
+                        linea.TipoPrecio);
+
+                    if (precio.Res != 1)
+                        agregado = new AgregarProductoVentaResponse { Res = 0, Msg = precio.Msg };
+                }
 
                 // Caja que traía otro contenido: el servidor la agrega con el
                 // del catálogo y aquí se le pone el capturado (precio en proporción).
@@ -649,6 +748,13 @@ public partial class VentasViewModel
 
         // Se carga tal como quedó en el servidor (precios, tipos de precio, etc.).
         await CargarVentaActualAsync();
+
+        if (pasada && IdVentaActual == idServidor && cancelados.Count > 0)
+        {
+            IniciarSeguimientoCarrito();
+            _productosCancelados.Clear();
+            _productosCancelados.AddRange(cancelados);
+        }
     }
 
 
@@ -745,6 +851,10 @@ public partial class VentasViewModel
 
         GuardarBorradorLocal();
         ActualizarTotales();
+
+        // Era lo que la detenía en la caja: se vuelve a intentar.
+        if (_ventaLocal?.Uuid == _uuidAvisoPrecioAutorizado)
+            IntentarPasarVentaAlServidor();
     }
 
 
@@ -1165,6 +1275,9 @@ public partial class VentasViewModel
             MensajeError = $"No se pudo guardar la venta en la caja: {ex.Message}";
             return false;
         }
+
+        // Venta cobrada y guardada: ya no queda ningún cobro en duda.
+        QuitarCobrosInciertosDeLaVenta();
 
         var venta = _ventaLocal;
         _ventaLocal = null;

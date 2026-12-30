@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -44,29 +45,36 @@ public sealed class ReversoTarjetaService
     }
 
 
-    /// <summary>Cobros con el lector de la venta (vacío si no hay o si el servidor no tiene el cambio).</summary>
-    public static async Task<List<PagoTarjetaVenta>> ObtenerAsync(long idVenta)
+    /// <summary>
+    /// Cobros con el lector de la venta. Vacío = no hay (o el servidor
+    /// todavía no tiene el cambio, 404). null = no se pudo consultar: no se
+    /// sabe si hay cargos, así que no se debe seguir como si no los hubiera.
+    /// </summary>
+    public static async Task<List<PagoTarjetaVenta>?> ObtenerAsync(long idVenta)
     {
         try
         {
             var r = await ApiClient.Http.GetAsync($"api/pos/ventas/{idVenta}/pagos-tarjeta");
 
-            if (!r.IsSuccessStatusCode)
+            if (r.StatusCode == HttpStatusCode.NotFound)
                 return new();
+
+            if (!r.IsSuccessStatusCode)
+                return null;
 
             var texto = await r.Content.ReadAsStringAsync();
             var inicio = texto.IndexOf('{');
 
             if (inicio < 0)
-                return new();
+                return null;
 
             var datos = JsonSerializer.Deserialize<PagosTarjetaVentaResponse>(texto[inicio..], Json);
 
-            return datos?.Res == 1 && datos.Data is not null ? datos.Data : new();
+            return datos?.Res == 1 && datos.Data is not null ? datos.Data : null;
         }
         catch
         {
-            return new();
+            return null;
         }
     }
 
@@ -77,7 +85,18 @@ public sealed class ReversoTarjetaService
     /// </summary>
     public async Task<Resultado> RegresarCargosAsync(long idVenta, Action<string>? avance)
     {
-        var pagos = (await ObtenerAsync(idVenta)).Where(p => p.Vigente).ToList();
+        var consultados = await ObtenerAsync(idVenta);
+
+        // Sin saber si se cobró con el lector, la venta NO se cancela: el
+        // cliente podría quedarse con el cargo.
+        if (consultados is null)
+        {
+            return Falla(
+                "No se pudo consultar si la venta tiene cobros con tarjeta. No se canceló: revisa el internet y vuelve a intentar.",
+                0);
+        }
+
+        var pagos = consultados.Where(p => p.Vigente).ToList();
 
         if (pagos.Count == 0)
             return new Resultado { Ok = true };

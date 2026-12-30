@@ -60,7 +60,7 @@ public class TransferenciasService
     private static async Task<RespuestaCobroTickets<T>> Enviar<T>(HttpMethod metodo, string ruta, object? cuerpo, string que, int segundos = 20)
     {
         if (!ConexionService.EstaEnLinea)
-            return new() { Res = 0, Msg = SinConexion };
+            return new() { Res = 0, Msg = SinConexion };   // no se mandó nada
 
         try
         {
@@ -80,7 +80,10 @@ public class TransferenciasService
                 {
                     var r = JsonSerializer.Deserialize<RespuestaCobroTickets<T>>(contenido[inicio..], Opciones);
                     if (r is not null)
+                    {
+                        r.SinConfirmar = !r.Ok && (int)response.StatusCode >= 500;
                         return r;
+                    }
                 }
                 catch (JsonException)
                 {
@@ -89,7 +92,13 @@ public class TransferenciasService
                     {
                         var e = JsonSerializer.Deserialize<RespuestaCobroTickets<object>>(contenido[inicio..], Opciones);
                         if (e is not null)
-                            return new() { Res = e.Res, Msg = e.Msg, Codigo = e.Codigo };
+                            return new()
+                            {
+                                Res = e.Res,
+                                Msg = e.Msg,
+                                Codigo = e.Codigo,
+                                SinConfirmar = e.Res == 1 || (int)response.StatusCode >= 500
+                            };
                     }
                     catch (JsonException) { }
                 }
@@ -98,6 +107,7 @@ public class TransferenciasService
             return new()
             {
                 Res = 0,
+                SinConfirmar = (int)response.StatusCode != 404,
                 Msg = (int)response.StatusCode == 404
                     ? "El servidor todavía no tiene las transferencias entre bodegas."
                     : $"El servidor respondió {(int)response.StatusCode} al {que}."
@@ -109,6 +119,7 @@ public class TransferenciasService
             return new()
             {
                 Res = 0,
+                SinConfirmar = true,
                 Msg = ex is OperationCanceledException && metodo == HttpMethod.Post
                     ? "El servidor tardó en responder. Vuelve a confirmar (no se duplica) o revisa el listado del día."
                     : SinConexion

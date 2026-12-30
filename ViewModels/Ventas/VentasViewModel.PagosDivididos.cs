@@ -109,8 +109,50 @@ public partial class VentasViewModel
                 QuitarPagoTarjetaTicket(voucher);
         }
 
+        RehacerDatosDelTicket(pago, r.Data.Pagos.Where(p => p.EsVigente).ToList());
+
         MensajeError = string.Empty;
         return null;
+    }
+
+
+    /// <summary>
+    /// Lo que el ticket imprime del efectivo (recibido y cambio) y de las
+    /// transferencias (cuentas, clientes y depósito), solo con los pagos que
+    /// siguen vigentes.
+    /// </summary>
+    private void RehacerDatosDelTicket(PagoVenta quitado, List<PagoVenta> vigentes)
+    {
+        if (quitado.IdFormaPago == FormasPagoPos.Efectivo && _idVentaEfectivoTicket == IdVentaActual)
+        {
+            // Lo que queda en efectivo se da por recibido exacto (el cambio
+            // que se había anotado era del cobro que se quitó).
+            _efectivoRecibidoTicket = vigentes
+                .Where(p => p.IdFormaPago == FormasPagoPos.Efectivo)
+                .Sum(p => p.Importe);
+            _cambioTicket = 0m;
+        }
+
+        if (quitado.IdFormaPago == FormasPagoPos.Transferencia && _idVentaCuentasTransferencia == IdVentaActual)
+        {
+            _cuentasTransferenciaTicket.Clear();
+            _clientesTransferenciaTicket.Clear();
+            _depositoTicket = 0m;
+
+            foreach (var pago in vigentes.Where(p => p.IdFormaPago == FormasPagoPos.Transferencia))
+            {
+                var (cuenta, cliente) = TransferenciaReferencia.Separar(pago.Referencia);
+
+                if (cuenta.Length > 0)
+                    _cuentasTransferenciaTicket.Add(cuenta);
+
+                if (cliente.Length > 0)
+                    _clientesTransferenciaTicket.Add(cliente);
+
+                if (pago.EsDeposito)
+                    _depositoTicket += pago.Importe;
+            }
+        }
     }
 
 

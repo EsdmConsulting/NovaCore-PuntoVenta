@@ -1183,6 +1183,11 @@ public async Task<CancelarVentaResponse>
     CancelarVentaAsync(
         int idVenta)
 {
+    // Con página de error o respuesta vacía también se dice qué contestó el
+    // servidor (sesión vencida, ya no existe...). Un 200 ilegible NO cuenta:
+    // no es una respuesta del punto de venta.
+    var codigoError = 0;
+
     try
     {
         var response =
@@ -1193,6 +1198,9 @@ public async Task<CancelarVentaResponse>
                     motivo =
                         "Carrito cancelado por el cajero"
                 });
+
+        if ((int)response.StatusCode >= 400)
+            codigoError = (int)response.StatusCode;
 
         var contenido =
             await response.Content
@@ -1225,6 +1233,7 @@ public async Task<CancelarVentaResponse>
             return new CancelarVentaResponse
             {
                 Res = 0,
+                CodigoHttp = codigoError,
                 Msg =
                     "El servidor no devolvió información al cancelar el carrito."
             };
@@ -1235,6 +1244,9 @@ public async Task<CancelarVentaResponse>
             JsonSerializer.Deserialize<CancelarVentaResponse>(
                 contenido,
                 JsonOptions);
+
+        if (resultado is not null)
+            resultado.CodigoHttp = (int)response.StatusCode;
 
 
         return resultado ??
@@ -1252,6 +1264,7 @@ public async Task<CancelarVentaResponse>
         return new CancelarVentaResponse
         {
             Res = 0,
+            CodigoHttp = codigoError,
             Msg =
                 $"No fue posible cancelar el carrito: {ex.Message}"
         };

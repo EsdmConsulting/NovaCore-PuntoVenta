@@ -36,6 +36,13 @@ public class RespuestaCobroTickets<T>
     [JsonPropertyName("liberado")]
     public bool? Liberado { get; set; }
 
+    /// <summary>
+    /// true = no hubo respuesta definitiva (red, tiempo agotado, error del
+    /// servidor): no se sabe si la operación quedó registrada.
+    /// </summary>
+    [JsonIgnore]
+    public bool SinConfirmar { get; set; }
+
     public bool Ok => Res == 1;
 }
 

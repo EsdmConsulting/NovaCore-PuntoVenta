@@ -203,13 +203,30 @@ public static class VentasPendientesService
         {
             var resultado = await servicio.CancelarVentaAsync(id);
 
+            // La sesión venció mientras no había internet: se entra de nuevo.
+            if (resultado.CodigoHttp == 401 && await ReautenticarAsync())
+                resultado = await servicio.CancelarVentaAsync(id);
+
             if (!ConexionService.EstaEnLinea)
                 return false;
 
-            // Cancelado, o ya no existía / ya no era borrador: se olvida.
-            Console.WriteLine($"Borrador abandonado {id}: {resultado.Res} {resultado.Msg}");
-            ids.Remove(id);
-            AlmacenLocal.Guardar(RutaAbandonados, ids);
+            Console.WriteLine($"Borrador abandonado {id}: {resultado.CodigoHttp} {resultado.Res} {resultado.Msg}");
+
+            // Se olvida solo con respuesta definitiva: cancelado, o ya no
+            // existía / ya no era borrador. Con la sesión vencida o una falla
+            // del servidor se conserva para el siguiente intento (si no, su
+            // inventario se quedaba apartado).
+            var definitiva =
+                resultado.Res == 1 ||
+                resultado.CodigoHttp is >= 200 and < 500 and not 401 and not 408 and not 429;
+
+            if (!definitiva)
+                continue;
+
+            // Se vuelve a leer: pudo registrarse otro mientras respondía.
+            var actuales = ObtenerBorradoresAbandonados();
+            actuales.Remove(id);
+            AlmacenLocal.Guardar(RutaAbandonados, actuales);
         }
 
         return true;

@@ -78,6 +78,12 @@ public sealed class VentaOffline
     public string FolioTicketServidor { get; set; } = string.Empty;
     public List<string> Avisos { get; set; } = new();
 
+    /// <summary>
+    /// Clave con la que la terminal del banco conoce esta venta si empezó en el
+    /// servidor (POS-{id}). Vacía = la de la caja (POS-L{uuid}).
+    /// </summary>
+    public string ClaveTerminal { get; set; } = string.Empty;
+
     public decimal Total => Lineas.Sum(l => l.Importe);
     public decimal Pagado => Pagos.Sum(p => p.Importe);
 }

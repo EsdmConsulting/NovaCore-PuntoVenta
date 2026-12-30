@@ -10,6 +10,10 @@ public class CancelarVentaResponse
     [JsonPropertyName("msg")]
     public string? Msg { get; set; }
 
+    /// <summary>Código HTTP de la respuesta (0 = no hubo respuesta que se pudiera leer).</summary>
+    [JsonIgnore]
+    public int CodigoHttp { get; set; }
+
     // =========================================================
     // MERCADO PAGO / CONCILIACIÓN
     // =========================================================

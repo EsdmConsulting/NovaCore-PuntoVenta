@@ -135,6 +135,10 @@ public sealed class FlujoCobro
 
             // 2 tarjetas: la vuelta anterior fue la primera tarjeta.
             var primeraDeDosTarjetas = false;
+
+            // El cajero ya revisó la terminal: no se le pregunta en cada
+            // vuelta, pero la marca sigue hasta que el cobro se registre.
+            var cobroInciertoRevisado = false;
             _viewModel.SegundaTarjetaPendiente = false;
 
             while (true)
@@ -159,6 +163,30 @@ public sealed class FlujoCobro
                 // Si no se puede verificar, NO se cobra.
                 if (!await _viewModel.VerificarPagoSinConfirmarAsync())
                     return;
+
+                // Ticket de otra caja: solo se cobra con internet (se avisa
+                // antes de pasar la tarjeta, no después).
+                if (_viewModel.IdVentaACobrar > 0 && !ConexionService.EstaEnLinea)
+                {
+                    _viewModel.MensajeError =
+                        "Se perdió la conexión. El ticket de otra caja solo se puede cobrar con internet: espera a que regrese.";
+                    return;
+                }
+
+                // Los que ya aparecen registrados en la venta dejan de estar en duda.
+                await _viewModel.RevisarCobrosInciertosAsync();
+
+                // Un cobro con tarjeta quedó sin confirmar: el cajero revisa
+                // la terminal antes de cobrar con cualquier forma de pago.
+                if (!cobroInciertoRevisado &&
+                    _viewModel.SaldoPendiente > 0 &&
+                    _viewModel.ImporteCobroTarjetaIncierto is { } importeIncierto)
+                {
+                    if (!await DosTarjetasDialogos.ConfirmarCobroInciertoAsync(owner, importeIncierto))
+                        return;
+
+                    cobroInciertoRevisado = true;
+                }
 
                 pagadoAntes = _viewModel.MontoPagadoActual;
 
@@ -653,6 +681,10 @@ public sealed class FlujoCobro
                         saldoVentaMercadoPago;
 
 
+                    // Antes de abrir el cobro no existe ninguna orden: un error
+                    // ahí no deja ningún pago en duda.
+                    var cobroAbierto = false;
+
                     try
                     {
                         // =================================================
@@ -758,6 +790,14 @@ public sealed class FlujoCobro
                             );
 
 
+                        // Se anota ANTES de cobrar, igual que con las terminales del
+                        // banco: si se apaga el equipo, la venta sigue avisando.
+                        var mpYaEnDuda = _viewModel.HayCobroMercadoPagoIncierto;
+
+                        await _viewModel.MarcarCobroMercadoPagoAsync(saldoACobrar);
+
+                        cobroAbierto = true;
+
                         await pagoMercadoPago
                             .ShowDialog(
                                 owner
@@ -784,6 +824,8 @@ public sealed class FlujoCobro
                              * No volvemos a cobrar automáticamente.
                              */
 
+                            _viewModel.MarcarPagoSinConfirmar();
+
                             _viewModel.MensajeError =
                                 "No fue posible confirmar el resultado del pago con Mercado Pago.";
 
@@ -803,6 +845,8 @@ public sealed class FlujoCobro
                              *
                              * NO permitir un segundo cobro automático.
                              */
+
+                            _viewModel.MarcarPagoSinConfirmar();
 
                             _viewModel.MensajeError =
                                 string.IsNullOrWhiteSpace(
@@ -830,7 +874,13 @@ public sealed class FlujoCobro
                              *
                              * Recargamos la venta actual para reflejar
                              * el nuevo monto pagado y saldo en memoria.
+                             *
+                             * Si la recarga falla, la marca se queda puesta y
+                             * no se cobra otra vez con el saldo viejo.
                              */
+
+                            _viewModel.QuitarCobroMercadoPagoIncierto();
+                            _viewModel.MarcarPagoSinConfirmar();
 
                             await _viewModel
                                 .CargarVentaActualAsync();
@@ -896,6 +946,8 @@ public sealed class FlujoCobro
                              * - etc.
                              */
 
+                            _viewModel.QuitarCobroMercadoPagoIncierto();
+
                             _viewModel.MensajeError =
                                 resultadoMercadoPago.Mensaje;
 
@@ -904,8 +956,27 @@ public sealed class FlujoCobro
 
 
                         // =================================================
+                        // 8b. TERMINAL OCUPADA (NO SE CREÓ NINGÚN COBRO)
+                        // =================================================
+
+                        if (resultadoMercadoPago.Estado == "TERMINAL_OCUPADA")
+                        {
+                            if (!mpYaEnDuda)
+                                _viewModel.QuitarCobroMercadoPagoIncierto();
+
+                            _viewModel.MensajeError =
+                                resultadoMercadoPago.Mensaje
+                                ?? "La terminal Mercado Pago está ocupada.";
+
+                            continue;
+                        }
+
+
+                        // =================================================
                         // 9. ESTADO NO CONCLUYENTE
                         // =================================================
+
+                        _viewModel.MarcarPagoSinConfirmar();
 
                         _viewModel.MensajeError =
                             string.IsNullOrWhiteSpace(
@@ -926,7 +997,12 @@ public sealed class FlujoCobro
                         _viewModel.MensajeError =
                             ex.Message;
 
-                        continue;
+                        if (!cobroAbierto)
+                            continue;
+
+                        _viewModel.MarcarPagoSinConfirmar();
+
+                        return;
                     }
                     catch (Exception ex)
                     {
@@ -937,6 +1013,13 @@ public sealed class FlujoCobro
                         
                         _viewModel.MensajeError =
                             $"No fue posible procesar el pago con Mercado Pago: {ex.Message}";
+
+                        if (!cobroAbierto)
+                            continue;
+
+                        // Pudo fallar después de cobrar: primero se relee la venta
+                        // y el cobro sigue anotado como dudoso.
+                        _viewModel.MarcarPagoSinConfirmar();
 
                         return;
                     }
@@ -1033,14 +1116,35 @@ public sealed class FlujoCobro
         var ventana =
             new PagoTarjetaTerminalWindow(
                 saldoACobrar,
-                NovaCoreESDM.Services.TerminalPago.TerminalPagoClient.ClaveVenta(
-                    _viewModel.IdVentaActual,
-                    _viewModel.UuidVentaActual),
+                _viewModel.ClaveVentaTerminal,
                 _viewModel.FolioVentaActual,
                 terminales,
                 _viewModel.NombreClienteVenta()
             );
 
+
+        // Se anota ANTES de cobrar: si se apaga el equipo con el cobro en la
+        // terminal, al volver la venta sigue avisando. Solo se quita si la
+        // terminal contesta que no cobró o cuando el pago queda registrado.
+        // En la misma ventana se puede intentar en varias terminales.
+        var enDuda = new System.Collections.Generic.List<NovaCoreESDM.Services.Offline.CobroIncierto>();
+
+        ventana.AlIntentarCobro = terminal =>
+        {
+            var cobro = _viewModel.MarcarCobroTarjetaIncierto(saldoACobrar, terminal.Id);
+
+            enDuda.Remove(cobro);
+            enDuda.Add(cobro);
+        };
+
+        ventana.AlNoCobrar = () =>
+        {
+            if (enDuda.Count == 0)
+                return;
+
+            _viewModel.QuitarCobroTarjetaIncierto(enDuda[^1]);
+            enDuda.RemoveAt(enDuda.Count - 1);
+        };
 
         var confirmado =
             await ventana
@@ -1064,9 +1168,22 @@ public sealed class FlujoCobro
         }
 
 
-        // Volvió atrás, rechazo o cancelación: la venta sigue igual.
         if (!confirmado || resultado is null || !resultado.Aprobado)
-            return true;
+        {
+            // Volvió atrás, rechazo o cancelación: la venta sigue igual.
+            if (enDuda.Count == 0)
+                return true;
+
+            // Se mandó el cobro y la terminal no aclaró si lo hizo.
+            _viewModel.MensajeError =
+                $"No se sabe si la terminal cobró ${enDuda[^1].Importe:N2}. Revísala antes de cobrar de otra forma; " +
+                "si no cobró, vuelve a presionar Cobrar.";
+
+            return false;
+        }
+
+        if (resultado.EsDirecto)
+            resultado.IdCobroIncierto = enDuda.LastOrDefault()?.Id;
 
 
         // Si el cajero no lo escribió, se usa el titular que dio el banco.

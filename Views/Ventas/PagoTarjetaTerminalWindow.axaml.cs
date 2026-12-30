@@ -45,6 +45,12 @@ public partial class PagoTarjetaTerminalWindow : Window
     /// <summary>null = el cajero salió sin cobrar.</summary>
     public ResultadoCobroTarjeta? Resultado { get; private set; }
 
+    /// <summary>Se llama justo antes de que la terminal pueda cobrar.</summary>
+    public Action<TerminalPagoConfiguration>? AlIntentarCobro { get; set; }
+
+    /// <summary>La terminal contestó que ese cobro no se hizo (rechazo, cancelación, error antes de cobrar).</summary>
+    public Action? AlNoCobrar { get; set; }
+
     /// <summary>Nombre del cliente o titular que capturó el cajero (opcional).</summary>
     public string NombreCliente => (CajaNombreCliente.Text ?? string.Empty).Trim();
 
@@ -223,14 +229,25 @@ public partial class PagoTarjetaTerminalWindow : Window
 
         EntrarEnProcesando(terminal, "Enviando el cobro a la terminal…");
 
+        // Si no llega a intentarlo, este envío no aclara un cobro anterior.
+        var intentado = false;
+
         try
         {
             var envio = await _client.EnviarCobroAsync(
                 terminal, _claveVenta, _folio, _importe,
-                NovaCoreESDM.Models.Session.PosSession.Usuario);
+                NovaCoreESDM.Models.Session.PosSession.Usuario,
+                () =>
+                {
+                    intentado = true;
+                    AlIntentarCobro?.Invoke(terminal);
+                });
 
             if (!envio.Ok || envio.Dato is null)
             {
+                if (intentado && !envio.ResultadoIncierto)
+                    AlNoCobrar?.Invoke();
+
                 SalirDeProcesando(envio.SinComunicacion
                     ? envio.Mensaje + " Si la terminal ya mostró el importe, cancélalo ahí antes de reintentar."
                     : envio.Mensaje);
@@ -309,6 +326,8 @@ public partial class PagoTarjetaTerminalWindow : Window
                         ? CodigosRespuestaBanco.Texto(cobro.Banco?.CodigoRespuesta)
                         : cobro.MotivoRechazo;
 
+                AlNoCobrar?.Invoke();
+
                 SalirDeProcesando(
                     "La terminal rechazó el pago" +
                     (string.IsNullOrWhiteSpace(motivo) ? "." : $": {motivo.TrimEnd('.')}."));
@@ -317,12 +336,14 @@ public partial class PagoTarjetaTerminalWindow : Window
 
             if (cobro.Estado == EstadoCobroTerminal.Cancelado)
             {
+                AlNoCobrar?.Invoke();
                 SalirDeProcesando("El cobro fue cancelado en la terminal.");
                 return;
             }
 
             if (cobro.Estado == EstadoCobroTerminal.Error)
             {
+                AlNoCobrar?.Invoke();
                 SalirDeProcesando("La terminal reportó un error y no cobró.");
                 return;
             }
