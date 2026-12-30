@@ -866,6 +866,8 @@ public class TicketVentaService
     }
 
 
+    private const int TantosRetirosCorte = 3;
+
     public async Task<bool> ImprimirCorteAsync(DatosCorte d)
     {
         string tienda;
@@ -876,7 +878,9 @@ public class TicketVentaService
         // Dos tickets: el corte completo y el de retiros con el cierre del efectivo.
         var bytes = new List<byte>();
         bytes.AddRange(ConstruirCorte(d, tienda));
-        bytes.AddRange(ConstruirCorteRetiros(d, tienda));
+        // Retiros de caja: 3 tantos al cerrar el turno, uno al reimprimir.
+        for (var i = 0; i < (d.EsReimpresion ? 1 : TantosRetirosCorte); i++)
+            bytes.AddRange(ConstruirCorteRetiros(d, tienda));
         return await _printerService.ImprimirAsync(bytes.ToArray(), $"Corte {folio}");
     }
 
