@@ -31,11 +31,15 @@ public class ClienteSaldo
     [JsonPropertyName("correo")] public string? Correo { get; set; }
     [JsonPropertyName("saldo")] public decimal Saldo { get; set; }
     [JsonPropertyName("saldo_pendiente")] public decimal SaldoPendiente { get; set; }
+    [JsonPropertyName("tiene_credito_activo")] public bool? TieneCreditoActivo { get; set; }
 
     public bool TieneSaldo => Saldo > 0;
     public bool TienePendiente => SaldoPendiente > 0;
     public string TextoPendiente => TienePendiente ? $"+${SaldoPendiente:N2} por validar" : string.Empty;
     public bool SinSaldo => Saldo <= 0;
+
+    /// <summary>Con crédito activo sus abonos van a Abono a crédito (F7).</summary>
+    public bool ConCreditoActivo => TieneCreditoActivo == true;
 
     public string TextoNombre =>
         string.IsNullOrWhiteSpace(NombreComercial) || NombreComercial == Nombre
@@ -76,6 +80,9 @@ public class EstadoSaldoCliente
     [JsonPropertyName("saldo_pendiente")] public decimal SaldoPendiente { get; set; }
 
     [JsonPropertyName("movimientos")] public List<MovimientoSaldo> Movimientos { get; set; } = new();
+
+    /// <summary>true = el cliente tiene crédito activo: sus abonos van a Abono a crédito (null = servidor anterior).</summary>
+    [JsonPropertyName("tiene_credito_activo")] public bool? TieneCreditoActivo { get; set; }
 }
 
 
@@ -105,7 +112,7 @@ public class MovimientoSaldo
 
     public string TextoTipo => TipoNormal switch
     {
-        "DEPOSITO" => EsRechazado ? "Depósito rechazado (no se sumó)" : EsPendiente ? "Depósito (por validar)" : "Depósito",
+        "DEPOSITO" => EsRechazado ? "Depósito anulado" : EsPendiente ? "Depósito (por validar)" : "Depósito",
         "USO" => "Compra",
         "DEVOLUCION" => "Devuelto en efectivo",
         "REVERSA" => "Regresó a su saldo",
@@ -282,8 +289,8 @@ public sealed record FormaPagoSaldo(string Clave, string Texto, bool RequiereRef
         new FormaPagoSaldo("01", "Efectivo", false, false),
         new FormaPagoSaldo("04", "Tarjeta de crédito", true, false),
         new FormaPagoSaldo("28", "Tarjeta de débito", true, false),
-        new FormaPagoSaldo("03", "Transferencia", true, true, NovaCoreESDM.Models.Ventas.FormasPagoPos.TipoTransferencia),
-        new FormaPagoSaldo("02", "Cheque", true, true),
-        new FormaPagoSaldo("03", "Depósito bancario", true, true, NovaCoreESDM.Models.Ventas.FormasPagoPos.TipoDeposito)
+        new FormaPagoSaldo("03", "Transferencia", true, false, NovaCoreESDM.Models.Ventas.FormasPagoPos.TipoTransferencia),
+        new FormaPagoSaldo("02", "Cheque", true, false),
+        new FormaPagoSaldo("03", "Depósito bancario", true, false, NovaCoreESDM.Models.Ventas.FormasPagoPos.TipoDeposito)
     };
 }

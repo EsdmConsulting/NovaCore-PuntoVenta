@@ -393,6 +393,21 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         // ya se pueden borrar los respaldos .anterior de la actualización.
         NovaCoreESDM.Services.Actualizacion.ActualizacionService.ConfirmarArranque("inicio de sesión");
 
+        // Abono a crédito ↔ Abono a monedero: cada cliente va en la pantalla
+        // que le toca según tenga o no crédito activo; se pasa con el cliente abierto.
+        AbonoCreditoModulo.IrAMonedero = async (idCliente, nombre) =>
+        {
+            await NavegarAsync("Saldos");
+            if (VistaActual == SaldosModulo)
+                await SaldosModulo.AbrirClientePorIdAsync(idCliente, nombre);
+        };
+        SaldosModulo.IrACredito = async (idCliente, nombre) =>
+        {
+            await NavegarAsync("AbonoCredito");
+            if (VistaActual == AbonoCreditoModulo)
+                await AbonoCreditoModulo.AbrirClientePorIdAsync(idCliente, nombre);
+        };
+
         RetiroEfectivoModulo.VolverAVender = () =>
         {
             NovaCoreESDM.Services.Retiros.AlertaEfectivo.RevisarAhora();
@@ -820,7 +835,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                     "Abono a crédito";
 
                 SubtituloPagina =
-                    "Recibe abonos de clientes con adeudo y emite su comprobante (F7)";
+                    "Clientes CON crédito activo: abonos a su cuenta y su comprobante (F7)";
 
                 await AbonoCreditoModulo.IniciarAsync();
 
@@ -833,10 +848,10 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                     SaldosModulo;
 
                 TituloPagina =
-                    "Saldos de clientes";
+                    "Abono a monedero";
 
                 SubtituloPagina =
-                    "El cliente deposita dinero y lo usa después en sus compras con la forma de pago «Saldo» (Ctrl+F7)";
+                    "Clientes SIN crédito: depositan dinero y lo usan después en sus compras con la forma de pago «Saldo» (Ctrl+F7)";
 
                 await SaldosModulo.IniciarAsync();
 

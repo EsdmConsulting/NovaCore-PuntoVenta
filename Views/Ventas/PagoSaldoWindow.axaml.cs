@@ -119,7 +119,7 @@ public partial class PagoSaldoWindow : Window
         {
             Error(r.Data.SaldoPendiente > 0
                 ? $"{cliente.Nombre} tiene ${r.Data.SaldoPendiente:N2} por validar, pero todavía no lo puede usar."
-                : $"{cliente.Nombre} no tiene saldo. Puede depositar en «Saldos de clientes» (Ctrl+F7).");
+                : $"{cliente.Nombre} no tiene saldo. Puede depositar en «Abono a monedero» (Ctrl+F7).");
             return;
         }
 

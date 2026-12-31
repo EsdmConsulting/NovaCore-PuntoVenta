@@ -31,6 +31,15 @@ public class ClienteConAdeudo
     [JsonPropertyName("saldo_vencido")] public decimal SaldoVencido { get; set; }
     [JsonPropertyName("semaforo")] public string? Semaforo { get; set; }
 
+    /// <summary>false = sin crédito activo: sus abonos van a Abono a monedero.</summary>
+    [JsonPropertyName("tiene_linea")] public bool? TieneLinea { get; set; }
+
+    [JsonPropertyName("tiene_credito_activo")] public bool? TieneCreditoActivo { get; set; }
+    [JsonPropertyName("puede_abonar_credito")] public bool? PuedeAbonarCredito { get; set; }
+
+    /// <summary>No puede abonar a crédito (sin crédito activo ni deuda abonable): va a Abono a monedero.</summary>
+    public bool SinCreditoActivo => (PuedeAbonarCredito ?? TieneLinea) == false;
+
     public bool TieneVencido => SaldoVencido > 0;
 
     public string Iniciales
@@ -75,6 +84,15 @@ public class ClienteAbono
     [JsonPropertyName("rfc")] public string? Rfc { get; set; }
     [JsonPropertyName("correo")] public string? Correo { get; set; }
     [JsonPropertyName("telefono")] public string? Telefono { get; set; }
+
+    /// <summary>Línea activa (estado 1).</summary>
+    [JsonPropertyName("tiene_credito_activo")] public bool? TieneCreditoActivo { get; set; }
+
+    /// <summary>
+    /// true con crédito activo, o con la línea suspendida/vencida mientras tenga
+    /// deuda abonable (entonces el tope es abonable_total, sin saldo a favor).
+    /// </summary>
+    [JsonPropertyName("puede_abonar_credito")] public bool? PuedeAbonarCredito { get; set; }
 }
 
 
@@ -278,6 +296,9 @@ public class RepAbono
 
     public bool Timbrado => string.Equals(Estado, "TIMBRADO", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(Uuid);
     public bool NoAplica => string.IsNullOrWhiteSpace(Estado) || string.Equals(Estado, "NO_APLICA", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Cheque/transferencia (o varias cuentas bancarias): lo emite Facturación.</summary>
+    public bool EnRevision => RequiereRevision || string.Equals(Estado, "REVISION", StringComparison.OrdinalIgnoreCase);
 }
 
 
@@ -389,11 +410,13 @@ public sealed record FormaPagoAbono(string Clave, string Nombre, bool RequiereRe
 
     public static readonly IReadOnlyList<FormaPagoAbono> Todas = new[]
     {
+        // Todas se aplican al momento: Crédito ya no valida transferencias,
+        // cheques ni depósitos (31/12/2026). El estado real lo manda el servidor.
         new FormaPagoAbono("01", "Efectivo", false, false),
         new FormaPagoAbono("04", "Tarjeta de crédito", true, false),
         new FormaPagoAbono("28", "Tarjeta de débito", true, false),
-        new FormaPagoAbono("03", "Transferencia", true, true, NovaCoreESDM.Models.Ventas.FormasPagoPos.TipoTransferencia),
-        new FormaPagoAbono("02", "Cheque nominativo", true, true),
-        new FormaPagoAbono("03", "Depósito bancario", true, true, NovaCoreESDM.Models.Ventas.FormasPagoPos.TipoDeposito)
+        new FormaPagoAbono("03", "Transferencia", true, false, NovaCoreESDM.Models.Ventas.FormasPagoPos.TipoTransferencia),
+        new FormaPagoAbono("02", "Cheque nominativo", true, false),
+        new FormaPagoAbono("03", "Depósito bancario", true, false, NovaCoreESDM.Models.Ventas.FormasPagoPos.TipoDeposito)
     };
 }

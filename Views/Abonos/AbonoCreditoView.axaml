@@ -25,6 +25,9 @@
                     <Border Padding="6,1" CornerRadius="6" Background="#FEE2E2" HorizontalAlignment="Right" IsVisible="{Binding TieneVencido}">
                         <TextBlock Text="{Binding SaldoVencido, StringFormat='Vencido ${0:N2}'}" FontSize="11" FontWeight="Bold" Foreground="#B91C1C"/>
                     </Border>
+                    <Border Padding="6,1" CornerRadius="6" Background="#E0F2FE" HorizontalAlignment="Right" IsVisible="{Binding SinCreditoActivo}">
+                        <TextBlock Text="Sin crédito · usar Monedero" FontSize="11" FontWeight="Bold" Foreground="#0369A1"/>
+                    </Border>
                 </StackPanel>
             </Grid>
         </DataTemplate>
@@ -391,6 +394,26 @@
                 </Grid>
 
                 <StackPanel Grid.Row="1" Spacing="6">
+                    <!-- Sin crédito activo: sus abonos van a Abono a monedero -->
+                    <Border CornerRadius="12" Padding="14,10" Background="#FEF2F2" BorderBrush="#F87171" BorderThickness="2"
+                            IsVisible="{Binding SinCreditoActivo}">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                            <PathIcon Width="22" Height="22" Foreground="#B91C1C" VerticalAlignment="Center"
+                                      Data="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                <TextBlock Text="SIN CRÉDITO ACTIVO" Foreground="#B91C1C" FontSize="12" FontWeight="Black"/>
+                                <TextBlock Text="Este cliente no tiene crédito activo. Regístralo en Abono a monedero."
+                                           Foreground="#7F1D1D" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <Button Grid.Column="2" Classes="chico" Content="Ir a Abono a monedero" VerticalAlignment="Center"
+                                    Command="{Binding IrAMonederoCommand}"/>
+                        </Grid>
+                    </Border>
+                    <Border Classes="dato" Background="#FFF7E6" BorderBrush="#FCD9A0" BorderThickness="1"
+                            IsVisible="{Binding LineaNoActiva}">
+                        <TextBlock Text="{Binding TextoLineaNoActiva}" Foreground="#9A3412"
+                                   FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    </Border>
                     <Border Classes="dato" Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1"
                             IsVisible="{Binding HayBloqueo}">
                         <TextBlock Text="{Binding TextoBloqueo, StringFormat='Crédito bloqueado: {0}'}"

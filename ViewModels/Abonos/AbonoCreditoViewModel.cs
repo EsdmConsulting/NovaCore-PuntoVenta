@@ -65,6 +65,9 @@ public partial class AbonoCreditoViewModel : ViewModelBase
     /// <summary>Tarjeta: revisar tipo, autorización y cliente (importe, esDébito, referencia, cliente).</summary>
     public Func<decimal, bool, string, string, Task<bool>>? SolicitarRevisionTarjeta { get; set; }
 
+    /// <summary>Cliente sin crédito activo: abre Abono a monedero con este cliente (id, nombre).</summary>
+    public Func<int, string, Task>? IrAMonedero { get; set; }
+
 
     // ---------------- Búsqueda ----------------
 
@@ -103,6 +106,11 @@ public partial class AbonoCreditoViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(NombreCliente));
         OnPropertyChanged(nameof(DetalleCliente));
+        OnPropertyChanged(nameof(SinCreditoActivo));
+        OnPropertyChanged(nameof(HayAvisoCredito));
+        OnPropertyChanged(nameof(LineaNoActiva));
+        OnPropertyChanged(nameof(TextoLineaNoActiva));
+        OnPropertyChanged(nameof(PuedeConfirmar));
     }
 
     public string DetalleCliente =>
@@ -131,7 +139,34 @@ public partial class AbonoCreditoViewModel : ViewModelBase
         (SaldoFavorPendiente > 0 ? $" · ${SaldoFavorPendiente:N2} por validar" : string.Empty);
 
     public string? AvisoCredito => string.IsNullOrWhiteSpace(EstadoCuenta?.Credito.Aviso) ? null : EstadoCuenta!.Credito.Aviso;
-    public bool HayAvisoCredito => AvisoCredito is not null;
+    public bool HayAvisoCredito => AvisoCredito is not null && !SinCreditoActivo;
+
+    /// <summary>
+    /// Sin crédito activo no se reciben abonos a crédito: van a Abono a monedero
+    /// (31/12/2026). El servidor también lo rechaza (CLIENTE_SIN_CREDITO).
+    /// </summary>
+    public bool SinCreditoActivo =>
+        EstadoCuenta is { } e && (e.Cliente?.PuedeAbonarCredito ?? e.Credito.TieneLinea) == false;
+
+    /// <summary>
+    /// Línea suspendida o vencida con deuda: sí abona, pero solo hasta lo que
+    /// debe (sin saldo a favor). El servidor lo rechaza con MONTO_EXCEDE_SALDO.
+    /// </summary>
+    public bool LineaNoActiva =>
+        EstadoCuenta is { } e && !SinCreditoActivo && e.Cliente?.TieneCreditoActivo == false;
+
+    public string TextoLineaNoActiva =>
+        $"Su crédito no está activo: solo puede abonar a lo que debe (hasta ${SaldoAbonable:N2}). Lo demás va en Abono a monedero.";
+
+    public const string TextoSinCreditoActivo =
+        "Este cliente no tiene crédito activo. Regístralo en Abono a monedero.";
+
+    [RelayCommand]
+    private async Task IrAMonederoAsync()
+    {
+        if (EstadoCuenta?.Cliente is { } c && IrAMonedero is not null)
+            await IrAMonedero(c.Id, NombreCliente);
+    }
 
     public ObservableCollection<MovimientoSaldoFavor> MovimientosSaldoFavor { get; } = new();
     public bool HayMovimientosSaldoFavor => MovimientosSaldoFavor.Count > 0;
@@ -225,7 +260,7 @@ public partial class AbonoCreditoViewModel : ViewModelBase
     /// <summary>Notas marcadas: el monto pasa lo abonable de esas notas (en automático, lo que pase va a saldo a favor).</summary>
     private bool _excedeSaldo;
 
-    public bool PuedeConfirmar => HayCliente && !EstaCargando && Resultado is null && MontoCalculado > 0 && !_excedeSaldo;
+    public bool PuedeConfirmar => HayCliente && !SinCreditoActivo && !EstaCargando && Resultado is null && MontoCalculado > 0 && !_excedeSaldo;
 
 
     // =========================================================
@@ -356,6 +391,11 @@ public partial class AbonoCreditoViewModel : ViewModelBase
     }
 
 
+    /// <summary>Abre un cliente por id (al venir de Abono a monedero).</summary>
+    public Task AbrirClientePorIdAsync(int idCliente, string nombre) =>
+        AbrirClienteAsync(new ClienteConAdeudo { Id = idCliente, Nombre = nombre });
+
+
     [RelayCommand]
     public async Task AbrirClienteAsync(ClienteConAdeudo? cliente)
     {
@@ -426,6 +466,10 @@ public partial class AbonoCreditoViewModel : ViewModelBase
         OnPropertyChanged(nameof(TextoSaldoFavor));
         OnPropertyChanged(nameof(AvisoCredito));
         OnPropertyChanged(nameof(HayAvisoCredito));
+        OnPropertyChanged(nameof(SinCreditoActivo));
+        OnPropertyChanged(nameof(LineaNoActiva));
+        OnPropertyChanged(nameof(TextoLineaNoActiva));
+        OnPropertyChanged(nameof(PuedeConfirmar));
         OnPropertyChanged(nameof(HayMovimientosSaldoFavor));
         OnPropertyChanged(nameof(SinDocumentos));
         Recalcular();
@@ -587,11 +631,15 @@ public partial class AbonoCreditoViewModel : ViewModelBase
             // Notas marcadas: no se puede pasar de lo que deben esas notas.
             // Automático (FIFO): lo que pase de lo abonable queda a favor.
             var abonable = ModoManual ? candidatos.Sum(d => d.SaldoAbonable) : SaldoAbonableFifo(candidatos);
-            _excedeSaldo = ModoManual && monto > abonable;
-            ExcedenteFavor = !ModoManual && monto > abonable ? monto.Value - abonable : 0m;
-            MensajeError = _excedeSaldo && candidatos.Count > 0
-                ? $"El abono no puede ser mayor que lo abonable de las notas marcadas (${abonable:N2}). Para dejar el resto a favor, usa el modo automático."
-                : string.Empty;
+            // Línea no activa: tampoco en automático se deja saldo a favor.
+            _excedeSaldo = (ModoManual || LineaNoActiva) && monto > abonable;
+            ExcedenteFavor = !ModoManual && !LineaNoActiva && monto > abonable ? monto.Value - abonable : 0m;
+            MensajeError = !_excedeSaldo ? string.Empty
+                : LineaNoActiva
+                    ? $"Su crédito no está activo: el abono no puede pasar de lo que debe (${abonable:N2}). El resto, regístralo en Abono a monedero."
+                    : candidatos.Count > 0
+                        ? $"El abono no puede ser mayor que lo abonable de las notas marcadas (${abonable:N2}). Para dejar el resto a favor, usa el modo automático."
+                        : string.Empty;
 
             NuevoUuid();
             OnPropertyChanged(nameof(TextoExcedente));
@@ -651,6 +699,12 @@ public partial class AbonoCreditoViewModel : ViewModelBase
             return;
 
         MensajeError = string.Empty;
+
+        if (SinCreditoActivo)
+        {
+            MensajeError = TextoSinCreditoActivo;
+            return;
+        }
 
         var candidatos = Documentos.Where(d => d.MontoAplicar > 0).ToList();
 
@@ -801,7 +855,8 @@ public partial class AbonoCreditoViewModel : ViewModelBase
                 null => string.Empty,
                 { Timbrado: true } r => $"Complemento de pago {r.SerieFolio} timbrado (UUID {r.Uuid}).",
                 { NoAplica: true } => string.Empty,
-                { RequiereRevision: true } r => $"Complemento de pago: respuesta dudosa del SAT, lo revisa Facturación. {r.Mensaje}",
+                // Cheque/transferencia, varias cuentas bancarias o respuesta dudosa del SAT: lo emite Facturación (no es error de la caja).
+                { EnRevision: true } r => $"Complemento de pago pendiente de Facturación: lo timbra desde REP. {r.Mensaje}".TrimEnd(),
                 var r => $"Complemento de pago pendiente: {r.Mensaje} Se reintenta solo; Facturación lo da seguimiento."
             };
 

@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NovaCoreESDM.Models.Saldos;
 using NovaCoreESDM.Models.Session;
+using NovaCoreESDM.Services.Abonos;
 using NovaCoreESDM.Services.Saldos;
 
 namespace NovaCoreESDM.ViewModels.Saldos;
@@ -21,6 +22,7 @@ namespace NovaCoreESDM.ViewModels.Saldos;
 public partial class SaldosViewModel : ViewModelBase
 {
     private readonly SaldosService _servicio = new();
+    private readonly AbonosService _abonos = new();
     private CancellationTokenSource? _busqueda;
 
     /// <summary>Mismo uuid mientras no cambie el depósito: un reintento no lo duplica.</summary>
@@ -45,6 +47,9 @@ public partial class SaldosViewModel : ViewModelBase
     /// <summary>Tarjeta: revisar tipo, autorización y cliente (importe, esDébito, referencia, cliente).</summary>
     public Func<decimal, bool, string, string, Task<bool>>? SolicitarRevisionTarjeta { get; set; }
     public Func<DevolucionSaldo, Task<bool>>? ImprimirDevolucion { get; set; }
+
+    /// <summary>Cliente con crédito activo: abre Abono a crédito con este cliente (id, nombre).</summary>
+    public Func<int, string, Task>? IrACredito { get; set; }
 
 
     // ---------------- Búsqueda ----------------
@@ -92,6 +97,25 @@ public partial class SaldosViewModel : ViewModelBase
 
     public bool PuedeDevolver => TieneSaldo && !EstaCargando && PosSession.TieneTurnoActivo;
 
+    /// <summary>
+    /// Con crédito activo no se reciben abonos a monedero: van a Abono a crédito
+    /// (31/12/2026). El servidor también lo rechaza (CLIENTE_CON_CREDITO).
+    /// La devolución de un saldo que ya tiene sí se permite.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PuedeDepositar))]
+    private bool conCreditoActivo;
+
+    public const string TextoConCreditoActivo =
+        "Este cliente tiene crédito activo. Regístralo en Abono a crédito.";
+
+    [RelayCommand]
+    private async Task IrACreditoAsync()
+    {
+        if (Estado?.Cliente is { } c && IrACredito is not null)
+            await IrACredito(c.Id, NombreCliente);
+    }
+
 
     // ---------------- Depósito ----------------
 
@@ -138,7 +162,7 @@ public partial class SaldosViewModel : ViewModelBase
     [ObservableProperty]
     private string mensajeExito = string.Empty;
 
-    public bool PuedeDepositar => HayCliente && !EstaCargando && Monto > 0;
+    public bool PuedeDepositar => HayCliente && !ConCreditoActivo && !EstaCargando && Monto > 0;
 
     public bool HayDepositosTurno => DepositosTurno.Count > 0;
 
@@ -301,6 +325,11 @@ public partial class SaldosViewModel : ViewModelBase
     }
 
 
+    /// <summary>Abre un cliente por id (al venir de Abono a crédito).</summary>
+    public Task AbrirClientePorIdAsync(int idCliente, string nombre) =>
+        AbrirClienteAsync(new ClienteSaldo { Id = idCliente, Nombre = nombre });
+
+
     /// <summary>Vuelve a leer saldo e historial. false = no se pudo.</summary>
     private async Task<bool> RefrescarAsync(int idCliente)
     {
@@ -312,8 +341,31 @@ public partial class SaldosViewModel : ViewModelBase
             return false;
         }
 
+        var mismoCliente = Estado?.Cliente?.Id == idCliente;
         CargarEstado(respuesta.Data);
+        ConCreditoActivo = await TieneCreditoActivoAsync(respuesta.Data, idCliente, mismoCliente ? ConCreditoActivo : null);
         return true;
+    }
+
+
+    /// <summary>
+    /// ¿Tiene crédito activo? Lo dice el servidor en el estado del saldo; uno
+    /// anterior no lo manda y se pregunta al estado de cuenta de abonos
+    /// (tiene_linea). Sin respuesta no se bloquea: el servidor decide.
+    /// </summary>
+    private async Task<bool> TieneCreditoActivoAsync(EstadoSaldoCliente estado, int idCliente, bool? anterior)
+    {
+        if ((estado.TieneCreditoActivo ?? estado.Cliente?.TieneCreditoActivo) is bool delServidor)
+            return delServidor;
+
+        if (anterior is bool yaSabido)
+            return yaSabido;
+
+        var cuenta = await _abonos.EstadoCuentaAsync(idCliente);
+        if (cuenta.Ok && cuenta.Data is { } c)
+            return c.Cliente?.TieneCreditoActivo == true;
+
+        return false;
     }
 
 
@@ -336,6 +388,7 @@ public partial class SaldosViewModel : ViewModelBase
     private void CambiarCliente()
     {
         Estado = null;
+        ConCreditoActivo = false;
         Movimientos.Clear();
         MensajeError = string.Empty;
         MensajeExito = string.Empty;
@@ -395,6 +448,12 @@ public partial class SaldosViewModel : ViewModelBase
 
         MensajeError = string.Empty;
         MensajeExito = string.Empty;
+
+        if (ConCreditoActivo)
+        {
+            MensajeError = TextoConCreditoActivo;
+            return;
+        }
 
         if (!PosSession.TieneTurnoActivo)
         {

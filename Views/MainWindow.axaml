@@ -290,7 +290,7 @@
                                 </Border>
                                 <TextBlock Grid.Column="1"
                                            Classes="etiqueta textoMenu"
-                                           Text="Saldos de clientes"/>
+                                           Text="Abono a monedero"/>
                             </Grid>
                         </Button>
 
