@@ -3687,6 +3687,16 @@ private async Task<bool> RegistrarPagoTarjetaAsync(
 /// <summary>Saldo del cliente antes de la nota a crédito (para el ticket).</summary>
 private decimal? _saldoAnteriorCredito;
 
+/// <summary>Venta mixta: lo que el cliente pagó de contado antes de dejar el resto a crédito.</summary>
+private decimal _abonoInicialCredito;
+
+/// <summary>
+/// Lo que queda a crédito: el total, o lo que falta si ya se dio un abono
+/// inicial de contado (venta mixta).
+/// </summary>
+public decimal MontoACredito =>
+    TienePagosParciales ? SaldoPendiente : Total;
+
 public async Task<bool> FinalizarVentaCreditoAsync()
 {
     // =====================================================
@@ -3696,7 +3706,17 @@ public async Task<bool> FinalizarVentaCreditoAsync()
     // Sin internet (o venta que ya se hace en la caja): crédito con la
     // copia local; se registra en cartera al sincronizar.
     if (EsVentaSinConexion || !ConexionService.EstaEnLinea)
+    {
+        // La venta mixta (abono + resto a crédito) necesita al servidor.
+        if (TienePagosParciales)
+        {
+            MensajeError =
+                "Sin internet no se puede dejar el resto a crédito. Cobra lo que falta con otra forma de pago o espera a que regrese el internet.";
+            return false;
+        }
+
         return await FinalizarVentaCreditoLocalAsync();
+    }
 
 
     if (IdVentaActual <= 0)
@@ -3792,12 +3812,15 @@ public async Task<bool> FinalizarVentaCreditoAsync()
             "====================================");
 
 
+        // Venta mixta: lo pagado de contado sale en el comprobante como abono inicial.
+        _abonoInicialCredito = TienePagosParciales ? MontoPagadoActual : 0m;
+
         // Saldo antes de esta nota, para el comprobante de crédito
         // (si no responde, el ticket sale sin saldos).
         _saldoAnteriorCredito = null;
         try
         {
-            var estado = await _creditoService.ConsultarEstadoAsync(ClientePosSeleccionado.Id, Total);
+            var estado = await _creditoService.ConsultarEstadoAsync(ClientePosSeleccionado.Id, MontoACredito);
             if (estado.Res == 1 && estado.Data is not null)
                 _saldoAnteriorCredito = estado.Data.SaldoDeudor;
         }
@@ -4349,9 +4372,11 @@ public async Task<bool> FinalizarVentaAsync()
         {
             ticket.CreditoCliente = ClientePosSeleccionado?.Nombre ?? string.Empty;
             ticket.CreditoSaldoAnterior = _saldoAnteriorCredito;
+            ticket.CreditoAbonoInicial = _abonoInicialCredito;
         }
 
         _saldoAnteriorCredito = null;
+        _abonoInicialCredito = 0m;
 
 
         // =====================================================
@@ -4793,11 +4818,12 @@ public async Task<bool> ConsultarCreditoActualAsync()
     // CONSULTAR MOTOR CENTRAL
     // =====================================================
 
+    // Venta mixta: el crédito solo tiene que alcanzar para lo que falta.
     var resultado =
         await _creditoService
             .ConsultarEstadoAsync(
                 ClientePosSeleccionado.Id,
-                Total
+                MontoACredito
             );
 
 
@@ -4904,11 +4930,12 @@ public async Task<EstadoCreditoResponse?>
     }
 
 
+    // Venta mixta: el crédito solo tiene que alcanzar para lo que falta.
     var resultado =
         await _creditoService
             .ConsultarEstadoAsync(
                 ClientePosSeleccionado.Id,
-                Total
+                MontoACredito
             );
 
 

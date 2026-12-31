@@ -1,0 +1,53 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="NovaCoreESDM.Views.Documentos.CancelarCobroDocumentoWindow"
+        Title="Cancelar cobro"
+        Icon="/Assets/Brand/esdm-app-icon.ico"
+        Width="520"
+        SizeToContent="Height"
+        CanResize="False"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="#F4F6F8">
+
+    <Border Margin="16" Padding="22" Background="White" BorderBrush="#E6EAEE" BorderThickness="1" CornerRadius="16">
+        <StackPanel Spacing="12">
+            <TextBlock Text="Cancelar cobro" FontSize="20" FontWeight="Bold" Foreground="#0B1220"/>
+
+            <Border Background="#FEF2F2" CornerRadius="12" Padding="14,10">
+                <TextBlock x:Name="DatosTextBlock" FontSize="15" LineHeight="24" Foreground="#7F1D1D" TextWrapping="Wrap"/>
+            </Border>
+
+            <TextBlock Text="Se regresa el dinero al cliente y el documento vuelve a quedar por cobrar. Lo autoriza un supervisor distinto del cajero."
+                       FontSize="12" Foreground="#64748B" TextWrapping="Wrap"/>
+
+            <StackPanel Spacing="4">
+                <TextBlock Text="MOTIVO (OBLIGATORIO)" FontSize="11" FontWeight="Bold" Foreground="#64748B"/>
+                <TextBox x:Name="MotivoTextBox" Height="42" CornerRadius="10" MaxLength="200" Watermark="Ej. se cobró con la forma de pago equivocada"/>
+            </StackPanel>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="USUARIO DEL SUPERVISOR" FontSize="11" FontWeight="Bold" Foreground="#64748B"/>
+                    <TextBox x:Name="UsuarioTextBox" Height="42" CornerRadius="10"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Text="CONTRASEÑA" FontSize="11" FontWeight="Bold" Foreground="#64748B"/>
+                    <TextBox x:Name="PasswordTextBox" Height="42" CornerRadius="10" PasswordChar="●"/>
+                </StackPanel>
+            </Grid>
+
+            <TextBlock x:Name="ErrorTextBlock" FontSize="12" FontWeight="SemiBold" Foreground="#B91C1C" TextWrapping="Wrap" IsVisible="False"/>
+
+            <Grid ColumnDefinitions="*,2*" ColumnSpacing="10">
+                <Button Content="Regresar (Esc)" Height="48" CornerRadius="12" FontWeight="SemiBold"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                        Click="No_Click"/>
+                <Button Grid.Column="1" Content="Cancelar el cobro (Enter)" Height="48" CornerRadius="12"
+                        Background="#B91C1C" Foreground="White" FontWeight="Bold"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                        Click="Si_Click"/>
+            </Grid>
+        </StackPanel>
+    </Border>
+</Window>

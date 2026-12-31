@@ -35,6 +35,13 @@ public class ResumenTurnoData
     [JsonPropertyName("saldos_clientes")]
     public ResumenTurnoSaldos? SaldosClientes { get; set; }
 
+    /// <summary>
+    /// Cotizaciones / Remisiones cobradas en caja. Ya vienen sumadas en caja y
+    /// cobros (efectivo en ventas_efectivo y efectivo_esperado): no se suman otra vez.
+    /// </summary>
+    [JsonPropertyName("documentos_cobrados")]
+    public ResumenTurnoDocumentosCobrados? DocumentosCobrados { get; set; }
+
     [JsonPropertyName("cobros")]
     public ResumenTurnoCobros? Cobros { get; set; }
 
@@ -195,6 +202,34 @@ public class ResumenTurnoSaldos
     /// <summary>Ventas pagadas con saldo (no es dinero que entre hoy a la caja).</summary>
     [JsonPropertyName("ventas_con_saldo")]
     public ResumenTurnoTotal? VentasConSaldo { get; set; }
+}
+
+public class ResumenTurnoDocumentosCobrados
+{
+    [JsonPropertyName("cantidad")] public int Cantidad { get; set; }
+    [JsonPropertyName("efectivo")] public decimal Efectivo { get; set; }
+    [JsonPropertyName("tarjetas_credito")] public decimal TarjetasCredito { get; set; }
+    [JsonPropertyName("tarjetas_debito")] public decimal TarjetasDebito { get; set; }
+    [JsonPropertyName("tarjetas")] public decimal Tarjetas { get; set; }
+    /// <summary>Incluye los depósitos.</summary>
+    [JsonPropertyName("transferencias")] public decimal Transferencias { get; set; }
+    [JsonPropertyName("depositos")] public decimal Depositos { get; set; }
+    [JsonPropertyName("cheques")] public decimal Cheques { get; set; }
+    /// <summary>Anticipo ya cobrado antes en otro lado: no es ingreso del turno.</summary>
+    [JsonPropertyName("anticipo_aplicado")] public decimal AnticipoAplicado { get; set; }
+    [JsonPropertyName("total_cobrado")] public decimal TotalCobrado { get; set; }
+    [JsonPropertyName("detalle")] public List<DocumentoCobradoTurno> Detalle { get; set; } = new();
+}
+
+public class DocumentoCobradoTurno
+{
+    [JsonPropertyName("id_cobro")] public int IdCobro { get; set; }
+    [JsonPropertyName("folio_cobro")] public string? FolioCobro { get; set; }
+    [JsonPropertyName("estado")] public string? Estado { get; set; }
+    [JsonPropertyName("remision")] public string? Remision { get; set; }
+    [JsonPropertyName("cotizacion")] public string? Cotizacion { get; set; }
+    [JsonPropertyName("cliente")] public string? Cliente { get; set; }
+    [JsonPropertyName("total")] public decimal Total { get; set; }
 }
 
 public class ResumenTurnoTotal

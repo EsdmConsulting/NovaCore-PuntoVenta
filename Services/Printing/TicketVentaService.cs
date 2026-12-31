@@ -734,6 +734,80 @@ public class TicketVentaService
     }
 
 
+    // =========================================================
+    // COBRO DE COTIZACIÓN / REMISIÓN EN CAJA
+    // =========================================================
+
+    public async Task<bool> ImprimirCobroDocumentoAsync(NovaCoreESDM.Models.Documentos.CobroDocumento c, bool esReimpresion = false)
+    {
+        var bytes = new List<byte>();
+        bytes.AddRange(ConstruirCobroDocumento(c, "ORIGINAL - CLIENTE", esReimpresion));
+        bytes.AddRange(ConstruirCobroDocumento(c, "COPIA - CAJA", esReimpresion));
+        return await _printerService.ImprimirAsync(bytes.ToArray(), $"Cobro {c.TextoFolio}");
+    }
+
+
+    public byte[] ConstruirCobroDocumento(NovaCoreESDM.Models.Documentos.CobroDocumento c, string tanto, bool esReimpresion = false)
+    {
+        var formato = _formatoService.Obtener();
+        var ancho = formato.AnchoCaracteres;
+        var bytes = new List<byte>();
+
+        EncabezadoSaldo(bytes, formato, esReimpresion,
+            c.EstaCancelado ? "COBRO CANCELADO" : c.EsCredito ? "REMISION A CREDITO" : "COBRO DE REMISION", c.TextoFolio, tanto);
+
+        Izquierda(bytes);
+        DatosSaldo(bytes, ancho, c.Fecha, c.TextoCaja, c.Cajero, c.Cliente?.Nombre, c.Cliente?.Rfc);
+
+        Negrita(bytes, true);
+        if (!string.IsNullOrWhiteSpace(c.Remision?.Folio))
+            AgregarTexto(bytes, AlinearDosColumnas("Remision:", c.Remision!.Folio!, ancho));
+        Negrita(bytes, false);
+        if (!string.IsNullOrWhiteSpace(c.Cotizacion?.Folio))
+            AgregarTexto(bytes, AlinearDosColumnas("Cotizacion:", c.Cotizacion!.Folio!, ancho));
+
+        Separador(bytes, ancho);
+
+        if (c.EsCredito)
+        {
+            AgregarTexto(bytes, "Queda a credito: se paga en Credito\ny Cobranza.\n");
+        }
+        else
+        {
+            foreach (var p in c.Pagos)
+            {
+                AgregarTexto(bytes, AlinearDosColumnas(p.TextoForma + ":", $"${p.Monto:N2}", ancho));
+                var detalle = string.Join(" ", new[]
+                {
+                    string.IsNullOrWhiteSpace(p.TextoReferencia) ? null : $"Ref. {p.TextoReferencia}",
+                    p.Banco
+                }.Where(t => !string.IsNullOrWhiteSpace(t)));
+                if (detalle.Length > 0)
+                    AgregarTexto(bytes, $"  {detalle}\n");
+            }
+        }
+
+        Separador(bytes, ancho);
+        Negrita(bytes, true);
+        AgregarTexto(bytes, AlinearDosColumnas(c.EsCredito ? "TOTAL A CREDITO:" : "TOTAL COBRADO:", $"${c.Total:N2}", ancho));
+        Negrita(bytes, false);
+
+        if (c.EstaCancelado && c.Cancelacion is { } can)
+        {
+            Separador(bytes, ancho);
+            AgregarTexto(bytes, $"Cancelado: {can.Motivo}\n");
+            if (!string.IsNullOrWhiteSpace(can.Supervisor))
+                AgregarTexto(bytes, $"Autorizo: {can.Supervisor}\n");
+        }
+
+        PieSaldo(bytes, formato, c.TextoFolio,
+            tanto.StartsWith("ORIGINAL") ? "Firma de quien recibe (caja)" : "Firma del cliente",
+            "Conserve este comprobante.");
+
+        return bytes.ToArray();
+    }
+
+
     public async Task<bool> ImprimirDevolucionSaldoAsync(NovaCoreESDM.Models.Saldos.DevolucionSaldo d, bool esReimpresion = false)
     {
         var bytes = new List<byte>();
@@ -992,12 +1066,34 @@ public class TicketVentaService
             Linea("Total depositado:", M(ds.Total));
         }
 
+        // ---------------- COTIZACIONES / REMISIONES ----------------
+        // Ya vienen sumadas en caja y cobros: aquí solo se desglosan.
+        if (r?.DocumentosCobrados is { Cantidad: > 0 } dc)
+        {
+            Titulo($"COTIZACIONES / REMISIONES ({dc.Cantidad})");
+            if (dc.Efectivo != 0m) Linea("Efectivo:", M(dc.Efectivo));
+            if (dc.TarjetasCredito != 0m) Linea("Tarjeta credito:", M(dc.TarjetasCredito));
+            if (dc.TarjetasDebito != 0m) Linea("Tarjeta debito:", M(dc.TarjetasDebito));
+            if (dc.Transferencias - dc.Depositos != 0m) Linea("Transferencia:", M(dc.Transferencias - dc.Depositos));
+            if (dc.Depositos != 0m) Linea("Deposito:", M(dc.Depositos));
+            if (dc.Cheques != 0m) Linea("Cheque:", M(dc.Cheques));
+            Negrita(bytes, true);
+            Linea("TOTAL COBRADO:", M(dc.TotalCobrado));
+            Negrita(bytes, false);
+            if (dc.AnticipoAplicado != 0m) Linea("Aplicado de anticipo:", M(dc.AnticipoAplicado));
+            foreach (var doc in dc.Detalle)
+                Linea($"  {doc.Remision ?? doc.FolioCobro}", M(doc.Total));
+        }
+
         // ---------------- EFECTIVO ----------------
         if (r?.Caja is { } c)
         {
             Titulo("EFECTIVO EN CAJA");
             Linea("Fondo inicial:", M(c.FondoInicial));
-            Linea("+ Ventas en efectivo:", M(c.VentasEfectivo));
+            // ventas_efectivo ya trae el efectivo de cotizaciones/remisiones: se muestra aparte.
+            var efectivoDocumentos = Math.Min(r.DocumentosCobrados?.Efectivo ?? 0m, c.VentasEfectivo);
+            Linea("+ Ventas en efectivo:", M(c.VentasEfectivo - efectivoDocumentos));
+            if (efectivoDocumentos != 0m) Linea("+ Cotiz./remisiones:", M(efectivoDocumentos));
             if (c.Ingresos != 0m) Linea("+ Ingresos:", M(c.Ingresos));
             // caja.egresos ya incluye el saldo devuelto a clientes: va aparte.
             var saldoDevuelto = r.SaldosClientes?.Devoluciones?.Total ?? 0m;
@@ -2263,21 +2359,36 @@ public class TicketVentaService
         if (!string.IsNullOrWhiteSpace(ticket.CreditoCliente))
             AgregarTexto(bytes, AlinearDosColumnas("Cliente:", ticket.CreditoCliente, ancho));
 
+        // Venta mixta: abono inicial de contado y el resto a crédito.
+        var abono = Math.Min(Math.Max(ticket.CreditoAbonoInicial, 0m), ticket.Total);
+        var aCredito = ticket.Total - abono;
+
         if (ticket.CreditoSaldoAnterior is { } anterior)
-        {
             AgregarTexto(bytes, AlinearDosColumnas("Saldo anterior:", $"${anterior:N2}", ancho));
-            AgregarTexto(bytes, AlinearDosColumnas("Importe de la nota:", $"${ticket.Total:N2}", ancho));
+
+        AgregarTexto(bytes, AlinearDosColumnas("Importe de la nota:", $"${ticket.Total:N2}", ancho));
+
+        if (abono > 0)
+        {
+            AgregarTexto(bytes, AlinearDosColumnas("Abono inicial:", $"-${abono:N2}", ancho));
             Negrita(bytes, true);
-            AgregarTexto(bytes, AlinearDosColumnas("SALDO ACTUAL:", $"${anterior + ticket.Total:N2}", ancho));
+            AgregarTexto(bytes, AlinearDosColumnas("A CREDITO:", $"${aCredito:N2}", ancho));
             Negrita(bytes, false);
         }
-        else
-            AgregarTexto(bytes, AlinearDosColumnas("Importe de la nota:", $"${ticket.Total:N2}", ancho));
+
+        if (ticket.CreditoSaldoAnterior is { } previo)
+        {
+            Negrita(bytes, true);
+            AgregarTexto(bytes, AlinearDosColumnas("SALDO ACTUAL:", $"${previo + aCredito:N2}", ancho));
+            Negrita(bytes, false);
+        }
 
         Centrar(bytes);
         AgregarTexto(bytes, "\n\n\n_____________________________\n");
         AgregarTexto(bytes, "Firma de conformidad del cliente\n");
-        AgregarTexto(bytes, "Acepto el cargo de esta nota a mi\ncuenta de credito.\n");
+        AgregarTexto(bytes, abono > 0
+            ? "Acepto el cargo del resto de esta\nnota a mi cuenta de credito.\n"
+            : "Acepto el cargo de esta nota a mi\ncuenta de credito.\n");
     }
 
 

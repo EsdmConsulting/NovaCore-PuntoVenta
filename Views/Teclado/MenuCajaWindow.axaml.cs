@@ -29,6 +29,7 @@ public partial class MenuCajaWindow : Window
             ("Reimpresion", "Reimpresión de tickets"),
             ("AbonoCredito", "Abono a crédito"),
             ("Saldos", "Abono a monedero"),
+            ("DocumentosCobro", "Cotizaciones / Remisiones"),
             ("Transferencias", "Transferencias entre bodegas"),
             ("Cortes", "Cortes de caja"),
             ("Cancelaciones", "Cancelaciones"),

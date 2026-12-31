@@ -14,6 +14,7 @@ using NovaCoreESDM.ViewModels.Surtido;
 using NovaCoreESDM.ViewModels.Transferencias;
 using NovaCoreESDM.ViewModels.Abonos;
 using NovaCoreESDM.ViewModels.Saldos;
+using NovaCoreESDM.ViewModels.Documentos;
 using NovaCoreESDM.ViewModels.Retiros;
 using NovaCoreESDM.ViewModels.Configuracion;
 using NovaCoreESDM.ViewModels.Cortes;
@@ -55,6 +56,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     public AbonoCreditoViewModel AbonoCreditoModulo { get; } = new();
 
     public SaldosViewModel SaldosModulo { get; } = new();
+
+    public DocumentosCobroViewModel DocumentosCobroModulo { get; } = new();
 
     public RetiroEfectivoViewModel RetiroEfectivoModulo { get; } = new();
 
@@ -148,6 +151,10 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
                 OnPropertyChanged(
                     nameof(EsSaldos)
+                );
+
+                OnPropertyChanged(
+                    nameof(EsDocumentosCobro)
                 );
 
                 OnPropertyChanged(
@@ -341,6 +348,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
     public bool EsSaldos =>
         VistaActual is SaldosViewModel;
+
+    public bool EsDocumentosCobro =>
+        VistaActual is DocumentosCobroViewModel;
 
 
     public bool EsRetiroEfectivo =>
@@ -854,6 +864,22 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                     "Clientes SIN crédito: depositan dinero y lo usan después en sus compras con la forma de pago «Saldo» (Ctrl+F7)";
 
                 await SaldosModulo.IniciarAsync();
+
+                break;
+
+
+            case "DocumentosCobro":
+
+                VistaActual =
+                    DocumentosCobroModulo;
+
+                TituloPagina =
+                    "Cotizaciones / Remisiones";
+
+                SubtituloPagina =
+                    "Cobra en caja las cotizaciones y remisiones marcadas «Se paga en caja»: entra al turno y al corte con su folio";
+
+                await DocumentosCobroModulo.IniciarAsync();
 
                 break;
 

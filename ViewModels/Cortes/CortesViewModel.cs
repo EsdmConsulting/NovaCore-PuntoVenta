@@ -899,6 +899,7 @@ public partial class CortesViewModel
             // ====================================================
 
             CargarSaldosClientes(resumen.SaldosClientes);
+            CargarDocumentosCobrados(resumen.DocumentosCobrados);
 
 
             // ====================================================
@@ -1366,6 +1367,7 @@ public partial class CortesViewModel
             0m;
 
         CargarSaldosClientes(null);
+        CargarDocumentosCobrados(null);
 
 
         OtrosIngresos =
@@ -1646,6 +1648,29 @@ public partial class CortesViewModel
     // ============================================================
 
     public System.Collections.ObjectModel.ObservableCollection<NovaCoreESDM.Models.Turno.DevolucionSaldoTurno> DevolucionesSaldoDetalle { get; } = new();
+
+
+    // ============================================================
+    // COTIZACIONES / REMISIONES cobradas en caja (ya sumadas en el resumen)
+    // ============================================================
+
+    private NovaCoreESDM.Models.Turno.ResumenTurnoDocumentosCobrados? _documentosCobrados;
+
+    public bool HayDocumentosCobrados => _documentosCobrados is { Cantidad: > 0 };
+
+    public string DocumentosCobradosTexto =>
+        _documentosCobrados is not { Cantidad: > 0 } d ? string.Empty
+        : $"Cotizaciones / Remisiones ({d.Cantidad}): {d.TotalCobrado:C2} · efectivo {d.Efectivo:C2} · tarjeta {d.Tarjetas:C2} · " +
+          $"transferencia {d.Transferencias:C2}" + (d.Cheques > 0 ? $" · cheque {d.Cheques:C2}" : string.Empty) +
+          (d.AnticipoAplicado > 0 ? $" · de anticipo {d.AnticipoAplicado:C2} (no es ingreso)" : string.Empty) +
+          " (ya incluido arriba)";
+
+    private void CargarDocumentosCobrados(NovaCoreESDM.Models.Turno.ResumenTurnoDocumentosCobrados? documentos)
+    {
+        _documentosCobrados = documentos;
+        OnPropertyChanged(nameof(HayDocumentosCobrados));
+        OnPropertyChanged(nameof(DocumentosCobradosTexto));
+    }
 
     private decimal _depositosSaldoEfectivo;
     private decimal _depositosSaldoOtros;

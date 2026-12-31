@@ -298,8 +298,8 @@
                                 </Border>
                             </Grid>
                             <StackPanel Grid.Row="2" Spacing="3" Margin="0,8,0,0">
-                                <TextBlock Classes="tituloMetodo" Text="Crédito"/>
-                                <TextBlock Classes="detalleMetodo" Text="Usar línea de crédito del cliente"/>
+                                <TextBlock x:Name="TextoTituloCredito" Classes="tituloMetodo" Text="Crédito"/>
+                                <TextBlock x:Name="TextoDetalleCredito" Classes="detalleMetodo" Text="Usar línea de crédito del cliente"/>
                             </StackPanel>
                         </Grid>
                     </Button>

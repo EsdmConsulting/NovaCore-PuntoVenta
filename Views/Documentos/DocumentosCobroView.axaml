@@ -1,0 +1,428 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:NovaCoreESDM.ViewModels.Documentos"
+        xmlns:models="using:NovaCoreESDM.Models.Documentos"
+        xmlns:ventas="using:NovaCoreESDM.Models.Ventas"
+        x:Class="NovaCoreESDM.Views.Documentos.DocumentosCobroView"
+        x:DataType="vm:DocumentosCobroViewModel"
+        x:Name="Root"
+        Background="#F4F6F8">
+
+    <UserControl.Resources>
+        <DataTemplate x:Key="TarjetaDocumento" x:DataType="models:DocumentoPorCobrar">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="10,0,12,0" MinHeight="62">
+                <Border Width="40" Height="40" CornerRadius="12" Background="#EDE9FE" VerticalAlignment="Center">
+                    <PathIcon Width="20" Height="20" Foreground="#6D28D9"
+                              Data="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Border Padding="6,1" CornerRadius="6" Background="#F1F5F9">
+                            <TextBlock Text="{Binding TextoTipo}" FontSize="11" FontWeight="Bold" Foreground="#475569"/>
+                        </Border>
+                        <TextBlock Text="{Binding Folio}" FontSize="15" FontWeight="Bold" Foreground="#0F172A"/>
+                    </StackPanel>
+                    <TextBlock Text="{Binding NombreCliente}" FontSize="13" Foreground="#334155" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding TextoDetalle}" FontSize="11" Foreground="#64748B" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+                <TextBlock Grid.Column="2" Text="{Binding TextoACobrar}" FontSize="16" FontWeight="Bold" Foreground="#0F172A" VerticalAlignment="Center"/>
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <UserControl.Styles>
+        <Style Selector="Border.tarjeta">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E6EAEE"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="Padding" Value="16"/>
+        </Style>
+        <Style Selector="Border.dato">
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Padding" Value="12,8"/>
+        </Style>
+        <Style Selector="TextBlock.etiqueta">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="LetterSpacing" Value="0.6"/>
+            <Setter Property="Foreground" Value="#64748B"/>
+        </Style>
+        <Style Selector="TextBox.campo">
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Background" Value="White"/>
+        </Style>
+        <Style Selector="Border.tecla">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Padding" Value="6,1"/>
+        </Style>
+        <Style Selector="Border.tecla TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#334155"/>
+        </Style>
+        <Style Selector="Button.chico">
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="CornerRadius" Value="999"/>
+            <Setter Property="Background" Value="#EEF2F6"/>
+            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+        </Style>
+        <Style Selector="Button.confirmar">
+            <Setter Property="Height" Value="54"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Background" Value="#6D28D9"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.confirmar:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#5B21B6"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.confirmar:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#DDD6FE"/>
+            <Setter Property="Foreground" Value="#F5F3FF"/>
+        </Style>
+        <Style Selector="Button.devolver">
+            <Setter Property="Padding" Value="14,8"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#FCA5A5"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="#B91C1C"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="ListBox.lista ListBoxItem">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E6EAEE"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <Style Selector="ListBox.lista ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#EDE9FE"/>
+            <Setter Property="BorderBrush" Value="#6D28D9"/>
+        </Style>
+        <Style Selector="ListBox.formas ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="ListBox.formas ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="ListBox.formas ListBoxItem">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0,0,6,6"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        </Style>
+        <Style Selector="Border.forma">
+            <Setter Property="Height" Value="70"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Border.forma PathIcon">
+            <Setter Property="Foreground" Value="#475569"/>
+        </Style>
+        <Style Selector="Border.forma TextBlock">
+            <Setter Property="Foreground" Value="#475569"/>
+        </Style>
+        <Style Selector="ListBox.formas ListBoxItem:pointerover Border.forma">
+            <Setter Property="BorderBrush" Value="#C4B5FD"/>
+        </Style>
+        <Style Selector="ListBox.formas ListBoxItem:selected Border.forma">
+            <Setter Property="Background" Value="#6D28D9"/>
+            <Setter Property="BorderBrush" Value="#6D28D9"/>
+        </Style>
+        <Style Selector="ListBox.formas ListBoxItem:selected Border.forma PathIcon">
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="ListBox.formas ListBoxItem:selected Border.forma TextBlock">
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Grid Margin="22,14" RowDefinitions="Auto,Auto,*" RowSpacing="12">
+
+        <!-- Sin conexión: esta pantalla no trabaja sin internet -->
+        <Border Classes="dato" Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1" IsVisible="{Binding SinConexion}">
+            <TextBlock Text="Sin conexión con el servidor: las cotizaciones y remisiones se consultan y cobran solo con internet."
+                       Foreground="#9F1239" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
+        </Border>
+
+        <!-- ================= BUSCADOR / DOCUMENTO ELEGIDO ================= -->
+        <Panel Grid.Row="1">
+            <Border Classes="tarjeta" Padding="14,10" IsVisible="{Binding SinDocumento}">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                    <PathIcon Width="20" Height="20" Foreground="#6D28D9"
+                              Data="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+                    <TextBox x:Name="BusquedaTextBox" Grid.Column="1" Classes="campo" Height="46" FontSize="17"
+                             Text="{Binding TextoBusqueda}"
+                             Watermark="Folio de la cotización o remisión, o nombre del cliente"/>
+                    <Button Grid.Column="2" Classes="chico" Content="Actualizar" VerticalAlignment="Center" Command="{Binding ActualizarCommand}"/>
+                </Grid>
+            </Border>
+
+            <Border Classes="tarjeta" Padding="16,10" IsVisible="{Binding HayDocumento}">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="14">
+                    <Border Width="44" Height="44" CornerRadius="12" Background="#6D28D9" VerticalAlignment="Center">
+                        <PathIcon Width="22" Height="22" Foreground="White"
+                                  Data="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="{Binding Documento.TextoTipo, FallbackValue=''}" FontSize="13" FontWeight="Bold" Foreground="#6D28D9"/>
+                            <TextBlock Text="{Binding Documento.Folio, FallbackValue=''}" FontSize="18" FontWeight="Bold" Foreground="#0F172A"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding Documento.NombreCliente, FallbackValue=''}" FontSize="14" Foreground="#334155" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding Documento.TextoDetalle, FallbackValue=''}" FontSize="12" Foreground="#64748B"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,8,0">
+                        <TextBlock Classes="etiqueta" Text="A COBRAR" HorizontalAlignment="Right"/>
+                        <TextBlock Text="{Binding TextoACobrar}" FontSize="30" FontWeight="Bold" Foreground="#0F172A" HorizontalAlignment="Right"/>
+                    </StackPanel>
+                    <Button Grid.Column="3" Classes="chico" Content="Otro documento (F2)" VerticalAlignment="Center"
+                            Command="{Binding CambiarDocumentoCommand}"/>
+                </Grid>
+            </Border>
+        </Panel>
+
+        <!-- ================= CUERPO ================= -->
+        <Grid Grid.Row="2" ColumnDefinitions="*,440" ColumnSpacing="14">
+
+            <!-- ======== IZQUIERDA: lista / detalle ======== -->
+            <Border Classes="tarjeta">
+                <Panel>
+                    <!-- Lista de documentos por cobrar -->
+                    <Grid RowDefinitions="Auto,*" RowSpacing="8" IsVisible="{Binding SinDocumento}">
+                        <TextBlock Text="{Binding TextoEstadoBusqueda}" FontSize="12" Foreground="#64748B"/>
+                        <ListBox x:Name="DocumentosListBox" Grid.Row="1" Classes="lista" Background="Transparent"
+                                 ItemsSource="{Binding Documentos}" SelectedItem="{Binding DocumentoSeleccionado}"
+                                 ItemTemplate="{StaticResource TarjetaDocumento}"/>
+                    </Grid>
+
+                    <!-- Documento elegido: crédito, anticipo y partidas -->
+                    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="10" IsVisible="{Binding HayDocumento}">
+                        <StackPanel Spacing="6">
+                            <Border Classes="dato" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1">
+                                <TextBlock Text="{Binding TextoCredito}" FontSize="12" FontWeight="SemiBold" Foreground="#334155" TextWrapping="Wrap"/>
+                            </Border>
+                            <Border Classes="dato" Background="#EAF7EF" BorderBrush="#BBE5C8" BorderThickness="1" IsVisible="{Binding HayAnticipo}">
+                                <TextBlock Text="{Binding TextoAnticipo}" FontSize="12" FontWeight="SemiBold" Foreground="#0B6B33" TextWrapping="Wrap"/>
+                            </Border>
+                            <Border Classes="dato" Background="#F5F3FF" BorderBrush="#DDD6FE" BorderThickness="1"
+                                    IsVisible="{Binding Documento.EsCotizacion, FallbackValue=False}">
+                                <TextBlock Text="Al cobrar se genera la Nota de Remisión de esta cotización." FontSize="12" FontWeight="SemiBold" Foreground="#5B21B6" TextWrapping="Wrap"/>
+                            </Border>
+                        </StackPanel>
+                        <TextBlock Grid.Row="1" Classes="etiqueta" Text="PARTIDAS" IsVisible="{Binding HayPartidas}"/>
+                        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" IsVisible="{Binding HayPartidas}">
+                            <ItemsControl ItemsSource="{Binding Documento.Partidas, FallbackValue={x:Null}}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:PartidaDocumento">
+                                        <Grid ColumnDefinitions="90,*,Auto" ColumnSpacing="10" Margin="4,6">
+                                            <TextBlock Text="{Binding TextoCantidad}" FontSize="13" Foreground="#475569"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Descripcion}" FontSize="13" Foreground="#0F172A" TextWrapping="Wrap"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding TextoImporte}" FontSize="13" FontWeight="Bold" Foreground="#0F172A"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+                </Panel>
+            </Border>
+
+            <!-- ======== DERECHA: cobro / resultado / cobros del turno ======== -->
+            <Border Grid.Column="1" Classes="tarjeta">
+                <Panel>
+                    <!-- Cobro -->
+                    <Grid RowDefinitions="*,Auto" RowSpacing="10" IsVisible="{Binding HayDocumento}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Spacing="10" Margin="0,0,10,0">
+                                <Panel IsVisible="{Binding !HayResultado}">
+                                <StackPanel Spacing="10">
+                                    <StackPanel Spacing="10">
+                                        <Border Classes="dato" Background="#F5F3FF">
+                                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="4">
+                                                <TextBlock Text="Total" FontSize="13" Foreground="#334155"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding TextoACobrar}" FontSize="13" Foreground="#334155" HorizontalAlignment="Right"/>
+                                                <TextBlock Grid.Row="1" Text="Pagado" FontSize="13" Foreground="#15803D"/>
+                                                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding TextoPagado}" FontSize="13" FontWeight="Bold" Foreground="#15803D" HorizontalAlignment="Right"/>
+                                                <TextBlock Grid.Row="2" Text="Falta" FontSize="16" FontWeight="Bold" Foreground="#0F172A"/>
+                                                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding TextoRestante}" FontSize="16" FontWeight="Bold" Foreground="#6D28D9" HorizontalAlignment="Right"/>
+                                            </Grid>
+                                        </Border>
+
+                                        <!-- Pagos ya capturados -->
+                                        <ItemsControl ItemsSource="{Binding Pagos}" IsVisible="{Binding HayPagos}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="models:PagoCapturado">
+                                                    <Border Classes="dato" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" Margin="0,0,0,6">
+                                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                                                            <StackPanel>
+                                                                <TextBlock Text="{Binding TextoForma}" FontSize="13" FontWeight="Bold" Foreground="#0F172A"/>
+                                                                <TextBlock Text="{Binding TextoDetalle}" FontSize="11" Foreground="#64748B"/>
+                                                            </StackPanel>
+                                                            <TextBlock Grid.Column="1" Text="{Binding TextoMonto}" FontSize="14" FontWeight="Bold" Foreground="#15803D" VerticalAlignment="Center"/>
+                                                            <Button Grid.Column="2" Classes="chico" Content="Quitar" VerticalAlignment="Center"
+                                                                    Command="{ReflectionBinding DataContext.QuitarPagoCommand, ElementName=Root}" CommandParameter="{Binding}"/>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <StackPanel Spacing="10" IsVisible="{Binding FaltaPagar}">
+                                            <TextBlock Classes="etiqueta" Text="¿CON QUÉ PAGA?"/>
+                                            <ListBox x:Name="FormaListBox" Classes="formas" ItemsSource="{Binding FormasPago}" SelectedItem="{Binding FormaPago}"
+                                                     Background="Transparent">
+                                                <ListBox.Resources>
+                                                    <SolidColorBrush x:Key="SystemControlHighlightListAccentLowBrush" Color="Transparent"/>
+                                                    <SolidColorBrush x:Key="SystemControlHighlightListAccentMediumBrush" Color="Transparent"/>
+                                                    <SolidColorBrush x:Key="SystemControlHighlightListAccentHighBrush" Color="Transparent"/>
+                                                    <SolidColorBrush x:Key="SystemControlHighlightListLowBrush" Color="Transparent"/>
+                                                    <SolidColorBrush x:Key="SystemControlHighlightListMediumBrush" Color="Transparent"/>
+                                                </ListBox.Resources>
+                                                <ListBox.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <UniformGrid Columns="4"/>
+                                                    </ItemsPanelTemplate>
+                                                </ListBox.ItemsPanel>
+                                                <ListBox.ItemTemplate>
+                                                    <DataTemplate x:DataType="models:FormaPagoDocumento">
+                                                        <Border Classes="forma">
+                                                            <StackPanel Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                                <PathIcon Width="20" Height="20" Data="{Binding Icono}" HorizontalAlignment="Center"/>
+                                                                <TextBlock Text="{Binding Nombre}" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ListBox.ItemTemplate>
+                                            </ListBox>
+
+                                            <TextBlock Classes="etiqueta" Text="MONTO DE ESTE PAGO"/>
+                                            <TextBox x:Name="MontoTextBox" Text="{Binding TextoMonto}"
+                                                     Height="54" FontSize="26" FontWeight="Bold" CornerRadius="14"
+                                                     HorizontalContentAlignment="Right" VerticalContentAlignment="Center"
+                                                     Watermark="$0.00"/>
+
+                                            <StackPanel Spacing="4" IsVisible="{Binding PideCuenta}">
+                                                <TextBlock Classes="etiqueta" Text="CUENTA A LA QUE PAGÓ"/>
+                                                <ComboBox ItemsSource="{Binding Cuentas}" SelectedItem="{Binding Cuenta}" HorizontalAlignment="Stretch"
+                                                          PlaceholderText="Elige la cuenta">
+                                                    <ComboBox.ItemTemplate>
+                                                        <DataTemplate x:DataType="ventas:CuentaTransferencia">
+                                                            <TextBlock Text="{Binding TextoCuenta}"/>
+                                                        </DataTemplate>
+                                                    </ComboBox.ItemTemplate>
+                                                </ComboBox>
+                                            </StackPanel>
+
+                                            <StackPanel Spacing="4" IsVisible="{Binding PideReferencia}">
+                                                <TextBlock Classes="etiqueta" Text="{Binding EtiquetaReferencia}"/>
+                                                <TextBox x:Name="ReferenciaTextBox" Classes="campo" Text="{Binding Referencia}" MaxLength="60"/>
+                                            </StackPanel>
+
+                                            <Button Classes="chico" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Height="40"
+                                                    Content="Agregar este pago (Enter)" Command="{Binding AgregarPagoCommand}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </StackPanel>
+                                </Panel>
+
+                                <!-- Resultado -->
+                                <StackPanel Spacing="10" IsVisible="{Binding HayResultado}">
+                                    <Border Classes="dato" Background="#EAF7EF" BorderBrush="#BBE5C8" BorderThickness="1">
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="{Binding Resultado.TextoFolio, FallbackValue=''}" FontSize="24" FontWeight="Bold" Foreground="#0B6B33"/>
+                                            <TextBlock Text="{Binding TextoResultado}" FontSize="13" Foreground="#14532D" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                        <Button Classes="chico" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Height="40"
+                                                Content="Reimprimir" Command="{Binding ReimprimirCommand}"/>
+                                        <Button Grid.Column="1" Classes="chico" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Height="40"
+                                                Content="Siguiente documento (F2)" Command="{Binding SiguienteCommand}"/>
+                                    </Grid>
+                                </StackPanel>
+
+                                <Border Classes="dato" Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1"
+                                        IsVisible="{Binding MensajeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                    <TextBlock Text="{Binding MensajeError}" Foreground="#9F1239" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                        <StackPanel Grid.Row="1" Spacing="6">
+                            <ProgressBar IsIndeterminate="True" Height="3" MinHeight="3" Foreground="#6D28D9" IsVisible="{Binding EstaCargando}"/>
+                            <Button Classes="confirmar" Content="{Binding TextoBotonCobrar}" Command="{Binding CobrarCommand}"
+                                    IsEnabled="{Binding PuedeCobrar}" IsVisible="{Binding !HayResultado}"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Sin documento: cobros del turno -->
+                    <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="8" IsVisible="{Binding SinDocumento}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="etiqueta" Text="COBROS DE ESTE TURNO" VerticalAlignment="Center"/>
+                            <Button Grid.Column="1" Classes="chico" Content="Actualizar" Command="{Binding CargarCobrosTurnoCommand}"/>
+                        </Grid>
+                        <TextBlock Grid.Row="1" Text="{Binding TextoTotalTurno}" FontSize="13" FontWeight="Bold" Foreground="#0F172A" IsVisible="{Binding HayCobrosTurno}"/>
+                        <StackPanel Grid.Row="2" Spacing="6">
+                            <Border Classes="dato" Background="#EAF7EF" BorderBrush="#BBE5C8" BorderThickness="1"
+                                    IsVisible="{Binding TextoResultado, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                <TextBlock Text="{Binding TextoResultado}" Foreground="#14532D" FontSize="12" TextWrapping="Wrap"/>
+                            </Border>
+                            <Border Classes="dato" Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1"
+                                    IsVisible="{Binding MensajeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                <TextBlock Text="{Binding MensajeError}" Foreground="#9F1239" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            </Border>
+                        </StackPanel>
+                        <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding CobrosTurno}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:CobroDocumento">
+                                        <Border Classes="dato" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" Margin="0,0,0,6">
+                                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="4">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding TextoRenglon}" FontSize="13" FontWeight="Bold" Foreground="#0F172A" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock FontSize="11" Foreground="#64748B">
+                                                        <Run Text="{Binding TextoFolio}"/><Run Text=" · "/><Run Text="{Binding TextoHora}"/><Run Text=" · "/><Run Text="{Binding TextoEstado}"/>
+                                                    </TextBlock>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Text="{Binding TextoMonto}" FontSize="14" FontWeight="Bold" Foreground="{Binding ColorMonto}" VerticalAlignment="Center"/>
+                                                <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                                                    <Button Classes="chico" Content="Reimprimir"
+                                                            Command="{ReflectionBinding DataContext.ReimprimirCommand, ElementName=Root}" CommandParameter="{Binding}"/>
+                                                    <Button Classes="chico" Content="Cancelar" IsVisible="{Binding MostrarCancelar}"
+                                                            Command="{ReflectionBinding DataContext.CancelarCobroCommand, ElementName=Root}" CommandParameter="{Binding}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+                </Panel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

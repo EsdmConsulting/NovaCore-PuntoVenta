@@ -29,9 +29,19 @@ public partial class CreditoVentaWindow : Window
         string codigoCliente,
         string rfcCliente,
         decimal totalVenta,
-        EstadoCreditoData credito)
+        EstadoCreditoData credito,
+        decimal abonoInicial = 0m)
     {
         InitializeComponent();
+
+        // Venta mixta: el cliente ya dio un abono de contado; solo el resto va a crédito.
+        if (abonoInicial > 0m)
+        {
+            TextoEtiquetaTotalVenta.Text = "QUEDA A CRÉDITO";
+            TextoAbonoInicial.Text =
+                $"Nota ${abonoInicial + totalVenta:N2} · abono inicial ${abonoInicial:N2}";
+            TextoAbonoInicial.IsVisible = true;
+        }
 
 
         // =====================================================

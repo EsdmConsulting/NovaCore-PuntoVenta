@@ -312,15 +312,22 @@ public partial class CobroWindow : Window
             !valido
                 ? $"Escribe un monto entre $0.01 y ${TotalVenta:N2}."
                 : parcial
-                    ? $"Pago dividido: se cobrarán ${MontoACobrar:N2} con el método que elijas y quedarán ${TotalVenta - MontoACobrar:N2} por cobrar."
-                    : "Para dividir el pago, escribe una parte y elige el método. Lo que falte se cobra después con otro método.";
+                    ? $"Pago dividido: se cobrarán ${MontoACobrar:N2} con el método que elijas y quedarán ${TotalVenta - MontoACobrar:N2} por cobrar (con otro método o a crédito)."
+                    : "Para dividir el pago, escribe una parte y elige el método. Lo que falte se cobra después con otro método o se deja a crédito.";
 
         TextoAyudaMonto.Foreground = Avalonia.Media.Brush.Parse(
             !valido ? "#B91C1C" : parcial ? "#15803D" : "#64748B");
 
-        // El crédito es por toda la venta.
+        // El crédito es por lo que falta: toda la venta o, si ya se dio un
+        // abono de contado, el resto (venta mixta).
         BotonCredito.IsEnabled =
-            _creditoPermitido && valido && !parcial && !_viewModel.TienePagosParciales;
+            _creditoPermitido && valido && !parcial;
+
+        var mixta = _viewModel.TienePagosParciales;
+        TextoTituloCredito.Text = mixta ? "Resto a crédito" : "Crédito";
+        TextoDetalleCredito.Text = mixta
+            ? $"Abono ${_viewModel.MontoPagadoActual:N2} y ${TotalVenta:N2} a crédito"
+            : "Usar línea de crédito del cliente";
     }
 
     private bool _creditoPermitido = true;
@@ -690,9 +697,20 @@ public partial class CobroWindow : Window
         if (!MontoValido())
             return;
 
-        if (MontoACobrar < TotalVenta || _viewModel.TienePagosParciales)
+        if (MontoACobrar < TotalVenta)
         {
-            MostrarMensaje("El crédito es por el total de la venta: no se puede combinar con otros pagos.");
+            MostrarMensaje(_viewModel.TienePagosParciales
+                ? $"A crédito se deja todo lo que falta (${TotalVenta:N2}). Para dar otro abono, cóbralo primero con otro método."
+                : "Para dar un abono inicial, cóbralo primero con otro método; después elige «Resto a crédito».");
+            return;
+        }
+
+        // Venta mixta sin internet: el abono ya está cobrado, pero el resto a
+        // crédito necesita al servidor.
+        if (_viewModel.TienePagosParciales &&
+            (_viewModel.EsVentaSinConexion || !NovaCoreESDM.Services.Offline.ConexionService.EstaEnLinea))
+        {
+            MostrarMensaje("Sin internet no se puede dejar el resto a crédito. Cobra lo que falta con otro método o espera a que regrese el internet.");
             return;
         }
 
@@ -808,7 +826,8 @@ public partial class CobroWindow : Window
                     cliente.Codigo,
                     cliente.Rfc,
                     TotalVenta,
-                    resultado.Data
+                    resultado.Data,
+                    _viewModel.TienePagosParciales ? _viewModel.MontoPagadoActual : 0m
                 );
 
 

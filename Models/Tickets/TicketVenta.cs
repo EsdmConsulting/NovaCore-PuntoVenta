@@ -154,6 +154,9 @@ public class TicketVenta
     /// <summary>Saldo del cliente antes de esta nota (null = no se pudo consultar).</summary>
     public decimal? CreditoSaldoAnterior { get; set; }
 
+    /// <summary>Venta mixta: lo pagado de contado antes de dejar el resto a crédito.</summary>
+    public decimal CreditoAbonoInicial { get; set; }
+
     public bool EsCredito =>
         (FormaPago ?? string.Empty).StartsWith("Cr", StringComparison.OrdinalIgnoreCase) &&
         (FormaPago ?? string.Empty).Contains("dito", StringComparison.OrdinalIgnoreCase);
