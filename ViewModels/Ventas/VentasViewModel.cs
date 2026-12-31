@@ -3691,6 +3691,13 @@ private decimal? _saldoAnteriorCredito;
 private decimal _abonoInicialCredito;
 
 /// <summary>
+/// Venta mixta (abono de contado + resto a crédito). APAGADA hasta que el
+/// servidor (ventas/finalizar) descuente el abono: hoy mandaría a crédito el
+/// total y el cliente quedaría cobrado dos veces.
+/// </summary>
+public static readonly bool VentaMixtaCreditoHabilitada = false;
+
+/// <summary>
 /// Lo que queda a crédito: el total, o lo que falta si ya se dio un abono
 /// inicial de contado (venta mixta).
 /// </summary>
@@ -3723,6 +3730,14 @@ public async Task<bool> FinalizarVentaCreditoAsync()
     {
         MensajeError =
             "No existe una venta activa.";
+
+        return false;
+    }
+
+    if (TienePagosParciales && !VentaMixtaCreditoHabilitada)
+    {
+        MensajeError =
+            "El crédito es por el total de la venta: no se puede combinar con otros pagos.";
 
         return false;
     }
